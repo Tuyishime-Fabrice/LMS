@@ -1,10 +1,9 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The official DATA+ Academy lock-up (target, dart, "DATA+", "ACADEMY").
- * Until DATA+ supplies the logo as SVG, these images are cut from the intro's poster frame
- * (public/brand/intro/intro-poster.jpg) with the background made transparent; see DESIGN_SYSTEM.md.
- * `compact` shows the target and dart alone; `tone="light"` is for dark green surfaces.
+ * The official DATA+ logo: the D with the plus cut out of it, and "DATA +".
+ * Vector files traced from the artwork DATA+ supplied (assets-src/brand/dataplus-logo-green.png);
+ * see DESIGN_SYSTEM.md. `compact` shows the D alone; `tone="light"` is for dark green surfaces.
  */
 export function Brand({ compact = false, tone = "dark", className }: { compact?: boolean; tone?: "dark" | "light"; className?: string }) {
   const light = tone === "light";
@@ -12,11 +11,11 @@ export function Brand({ compact = false, tone = "dark", className }: { compact?:
     return (
       <span className={cn("flex items-center", className)}>
         <img
-          src={light ? "/brand/dataplus-academy-mark-light.webp" : "/brand/dataplus-academy-mark.webp"}
+          src={light ? "/brand/dataplus-mark-light.svg" : "/brand/dataplus-mark.svg"}
           alt="DATA+ Academy"
-          width={36}
-          height={36}
-          className="h-9 w-9 shrink-0 object-contain"
+          width={30}
+          height={32}
+          className="h-8 w-auto shrink-0"
         />
       </span>
     );
@@ -24,11 +23,11 @@ export function Brand({ compact = false, tone = "dark", className }: { compact?:
   return (
     <span className={cn("flex items-center", className)}>
       <img
-        src={light ? "/brand/dataplus-academy-logo-light.webp" : "/brand/dataplus-academy-logo.webp"}
+        src={light ? "/brand/dataplus-logo-light.svg" : "/brand/dataplus-logo.svg"}
         alt="DATA+ Academy"
-        width={91}
-        height={48}
-        className="h-12 w-auto shrink-0"
+        width={98}
+        height={36}
+        className="h-9 w-auto shrink-0"
       />
     </span>
   );

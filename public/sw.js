@@ -5,7 +5,7 @@
  * - Built files (/assets/*, hashed) and images: cache first.
  * - API calls, Supabase and payment traffic are never cached.
  */
-const VERSION = 'dataplus-v1';
+const VERSION = 'dataplus-v2'; // v2: new logo and icons under the same file names
 const SHELL = `${VERSION}-shell`;
 const STATIC = `${VERSION}-static`;
 
