@@ -124,6 +124,26 @@ These are described in the [README](../README.md) and each needs only keys added
 - **Notification emails**: `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET`
 - **Mobile Money payments**: the `XENTRIPAY_…` variables in `.env.example`
 
+## Sample data (optional)
+
+To see every page with content before real courses exist, load the sample academy: the same people and courses as the demo (Aline, Théo, Grace, Diane and eight learners; four courses with lessons, quizzes and capstones; a cohort with live sessions; grades, certificates, payments and instalments, coupons, a bundle, scholarships, announcements, messages, testimonials, student projects, partner requests, tracks and competitions). Dates move to around the day you load it.
+
+1. Open [`supabase/seed/sample_data.sql`](../supabase/seed/sample_data.sql), click **Raw**, copy everything.
+2. Supabase **SQL Editor** → **New query** → paste → **Run**.
+3. The result lists four accounts (learner, teacher, admin, facilitator) and **one password for all of them**, made up during that run. Note it: it is shown only once. To see a page as a learner or teacher, sign in with one of those emails in a private window.
+
+Before you take real learners or payments, remove it:
+
+1. Open [`supabase/seed/remove_sample_data.sql`](../supabase/seed/remove_sample_data.sql), copy, paste into a new SQL Editor query, **Run**.
+2. It removes the sample accounts and everything that belongs to them or to the sample courses, including any enrolment in a sample course. Real records that a sample account only approved or graded stay.
+
+Things to know while it is loaded:
+
+- The sample courses are published and priced, so visitors see them and could try to buy one. If a real learner pays for a sample course, the removal script stops and asks you to deal with that payment first.
+- The sample coupons work only on the sample Excel course.
+- The sample emails end in `@dataplus-demo.test` and can never receive mail. No email is sent to anyone when the sample is loaded.
+- Loading it twice is refused; remove it first to load a fresh copy.
+
 ## 9. Tell me when it is done
 
 Send me the **Project URL** (it is not secret) so `supabase/config.toml` can name the new project. The site itself has no built-in project any more: it reads only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. If either is missing from a build, pages stay empty and the browser console says *Supabase is not configured*; add the variables in Vercel and redeploy.
@@ -133,7 +153,7 @@ Send me the **Project URL** (it is not secret) so `supabase/config.toml` can nam
 | What you see | What to do |
 |---|---|
 | Sign-up fails with *Database error saving new user* | Step 2 did not finish. Run `setup.sql` again. |
-| The site still shows the sample academy (Aline, Théo, Grace) | `VITE_DEMO_MODE` is set in Vercel. Delete it and redeploy. |
+| The site still shows the sample academy (Aline, Théo, Grace) | Either the sample data is loaded (remove it as above) or `VITE_DEMO_MODE` is set in Vercel (delete it and redeploy). |
 | *Invalid API key*, or pages stay empty | A key was copied wrongly, or the site was not redeployed after step 5. |
 | The browser console says *Supabase is not configured* | `VITE_SUPABASE_URL` or `VITE_SUPABASE_PUBLISHABLE_KEY` is missing for that environment (Production or Preview). Add it and redeploy. |
 | Email links open the wrong site or a "page not found" | Check the Site URL and Redirect URLs in step 3. |
@@ -144,4 +164,4 @@ Send me the **Project URL** (it is not secret) so `supabase/config.toml` can nam
 
 `setup.sql` is only for a new, empty project. Once the site is live, changes come as new files in `supabase/migrations`. Apply each one on its own in the SQL Editor, after a backup, as the README explains.
 
-For developers: `setup.sql` is generated from the migrations by `scripts/build-supabase-setup.sh` and checked by `scripts/check-supabase-setup.sh`. Both need a disposable local Postgres. Regenerate it whenever a migration is added.
+For developers: `setup.sql` is generated from the migrations by `scripts/build-supabase-setup.sh` and checked by `scripts/check-supabase-setup.sh`. Both need a disposable local Postgres. Regenerate it whenever a migration is added. `supabase/seed/sample_data.sql` is generated from the demo data (`src/demo/seed.ts`) by `node --experimental-strip-types scripts/build-sample-data.mjs`; regenerate it when the demo data changes. The check script also loads and removes it.
