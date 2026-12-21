@@ -97,7 +97,7 @@ export async function downloadCertificatePdf(certificate: Certificate, language:
 
   const logo = await imageDataUrl("/images/dataplus-logo.png");
   if (logo) {
-    const height = 26;
+    const height = 13; // the logo is wide (about 2.7 : 1)
     const width = (logo.width / logo.height) * height;
     doc.addImage(logo.data, "PNG", (W - width) / 2, 21, width, height);
   }

@@ -29,7 +29,7 @@ export function CertificatePreview({ certificate, className }: { certificate: Ce
         <div className="absolute inset-[3%] border-[0.35em] border-forest" />
         <div className="absolute inset-[4.2%] border border-primary" />
         <div className="relative flex h-full flex-col items-center px-[10%] pb-[7%] pt-[8%]">
-          <img src="/images/dataplus-logo.png" alt="DATA+" className="h-[14%] w-auto object-contain" />
+          <img src="/images/dataplus-logo.png" alt="DATA+" className="h-[7%] w-auto object-contain" />
           <p className="mt-[1.2%] text-[1em] text-muted-foreground">DATA+ Academy</p>
           <p className="mt-[1.5%] font-serif text-[2.9em] font-bold leading-none text-forest">
             {t("certificate.title", "Certificate of Completion")}

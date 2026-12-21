@@ -40,9 +40,13 @@ Body line height 1.6; public pages use 16 to 18 px body. `.text-page-title` 24â†
 Elevation: hairline borders on the page; `--shadow-float` only on layers that float (menus, dialogs, popovers).
 
 ## Logo
-`<Brand>` (`src/components/shell/Brand.tsx`) shows the official lock-up: target, dart, "DATA+", "ACADEMY".
-No SVG was supplied, so `public/brand/dataplus-academy-logo(-light).webp` and the compact mark are cut from the
-intro poster frame with the background made transparent. **Replace with the official SVG when DATA+ sends it.**
+`<Brand>` (`src/components/shell/Brand.tsx`) shows the official logo supplied by DATA+: the D with the plus cut out,
+and "DATA +", in logo green `#123D34` (cream `#F7F4EA` on dark green surfaces). `compact` shows the D alone (collapsed sidebar).
+Files: `public/brand/dataplus-logo(-light).svg` and `public/brand/dataplus-mark(-light).svg`, traced from the supplied
+artwork in `assets-src/brand/dataplus-logo-green.png` and `dataplus-mark-black.png` (sources, never shipped).
+Favicon: the black D (`public/favicon.svg`, white in dark browser themes; `favicon.ico`, `favicon.png`). App icons
+(`apple-touch-icon.png`, `icon-192/512.png`, `icon-maskable-512.png`) put the black D on white; the share image is
+`public/brand/og-image.png`; the certificate uses `public/images/dataplus-logo.png`. Re-trace from vector originals if DATA+ sends them.
 
 ## Plus motif
 `<PlusMotif variant="trail|centred|stepped" size tone="light|dark" animate={false|"once"|"loop"} layersLit={0..3}>`
