@@ -121,6 +121,12 @@ npm run build:demo
 
 To put the demo on Vercel, set `VITE_DEMO_MODE=true` in that project's environment variables. Never set it on the real site: it replaces the database with sample data. The data lives in `src/demo/seed.ts` and the stand-in backend in `src/demo/backend.ts`; a normal build contains neither.
 
+The same sample academy can be loaded into a real Supabase project, to see every page with content before real courses exist: see **Sample data** in [docs/supabase-setup.md](docs/supabase-setup.md). `supabase/seed/sample_data.sql` loads it and `supabase/seed/remove_sample_data.sql` removes it. After changing `src/demo/seed.ts`, regenerate it:
+
+```bash
+node --experimental-strip-types scripts/build-sample-data.mjs
+```
+
 ## AI tutor
 
 Learners open **Help** inside a lesson and ask the tutor a question. It answers in the learner's language, knows which lesson they are on, and gives hints instead of answers on graded work.

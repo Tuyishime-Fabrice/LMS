@@ -318,7 +318,7 @@ export function createSeed(assetBase: string): Tables {
     submission(2, id(10), l4, 9, 91, "Excellent. Clear note, and you counted rows before and after.", null),
     submission(3, id(11), l4, 8, null, null, "I was not sure about the blank quantities, I left them."),
     submission(4, id(13), l4, 9, 74, "The duplicates are gone, but some amounts are still stored as text. Check column F.", null),
-    submission(5, id(16), l4, 12, 95, "Very thorough.", null),
+    submission(5, id(16), l4, 12, 95, "Very thorough: all five checks applied, and your note explains each change.", null),
     submission(6, id(10), l6, 1, null, null, "Summary attached, top product is cooking oil."),
     submission(7, id(16), l6, 2, null, null, null),
   ];
@@ -458,13 +458,13 @@ export function createSeed(assetBase: string): Tables {
   ];
   const coupons = [
     {
-      id: id(1900), code: "WELCOME5000", description: "Welcome discount", discount_type: "fixed", discount_value: 5000, currency: "RWF",
-      coupon_type: "promo", applies_to: "all", course_id: null, bundle_id: null, is_active: true, max_uses: 100, max_uses_per_user: 1, uses_count: 14,
+      id: id(1900), code: "WELCOME5000", description: "Welcome discount on the Excel and Power BI course", discount_type: "fixed", discount_value: 5000, currency: "RWF",
+      coupon_type: "promo", applies_to: "course", course_id: excel.id, bundle_id: null, is_active: true, max_uses: 100, max_uses_per_user: 1, uses_count: 14,
       min_purchase_amount: null, valid_from: at(-30), valid_until: at(30), created_by: DEMO_IDS.admin, created_at: at(-30), updated_at: at(-30),
     },
     {
       id: id(1901), code: "COOP20", description: "Cooperatives partner discount", discount_type: "percent", discount_value: 20, currency: "RWF",
-      coupon_type: "partner", applies_to: "course", course_id: excel.id, bundle_id: null, is_active: true, max_uses: 40, max_uses_per_user: 1, uses_count: 6,
+      coupon_type: "promo", applies_to: "course", course_id: excel.id, bundle_id: null, is_active: true, max_uses: 40, max_uses_per_user: 1, uses_count: 6,
       min_purchase_amount: null, valid_from: at(-10), valid_until: null, created_by: DEMO_IDS.admin, created_at: at(-10), updated_at: at(-10),
     },
   ];
