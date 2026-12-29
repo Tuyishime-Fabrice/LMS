@@ -273,11 +273,11 @@ export function PurchaseDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
-                    <div className="p-3 bg-green-50 rounded-lg border border-green-200 space-y-1">
+                    <div className="p-3 bg-success-surface rounded-lg border border-success/30 space-y-1">
                         {earlyBird?.active && (
-                            <div className="flex items-center justify-between text-sm text-orange-700">
+                            <div className="flex items-center justify-between text-sm text-warning-ink">
                                 <span>Early bird price</span>
-                                <span className="line-through text-gray-400 mr-2">
+                                <span className="line-through text-muted-foreground mr-2">
                                     {formatPrice(earlyBird.regularPrice, item.currency)}
                                 </span>
                                 <span>{formatPrice(earlyBird.price, item.currency)}</span>
@@ -285,51 +285,51 @@ export function PurchaseDialog({
                         )}
                         {appliedCoupon?.discountAmount ? (
                             <>
-                                <div className="flex items-center justify-between text-sm text-gray-600">
+                                <div className="flex items-center justify-between text-sm text-muted-foreground">
                                     <span>{isInstalmentDeposit ? "Deposit" : "Subtotal"}</span>
                                     <span>{formatPrice(chargeBase, item.currency)}</span>
                                 </div>
                                 {isInstalmentDeposit && (
-                                    <div className="flex items-center justify-between text-xs text-gray-500">
+                                    <div className="flex items-center justify-between text-xs text-muted-foreground">
                                         <span>Full course price</span>
                                         <span>{formatPrice(listPrice, item.currency)}</span>
                                     </div>
                                 )}
-                                <div className="flex items-center justify-between text-sm text-emerald-700">
+                                <div className="flex items-center justify-between text-sm text-success-ink">
                                     <span className="flex items-center gap-1">
                                         <Tag className="h-3.5 w-3.5" />
                                         {appliedCoupon.code}
                                     </span>
                                     <span>-{formatPrice(appliedCoupon.discountAmount, displayCurrency)}</span>
                                 </div>
-                                <div className="flex items-center justify-between pt-1 border-t border-green-200">
-                                    <span className="text-sm font-medium text-gray-700">Total due now</span>
-                                    <span className="text-xl font-bold text-green-700">
+                                <div className="flex items-center justify-between pt-1 border-t border-success/30">
+                                    <span className="text-sm font-medium text-slate-green">Total due now</span>
+                                    <span className="text-xl font-semibold text-success-ink">
                                         {formatPrice(displayAmount, displayCurrency)}
                                     </span>
                                 </div>
                             </>
                         ) : isInstalmentDeposit ? (
                             <>
-                                <div className="flex items-center justify-between text-sm text-gray-600">
+                                <div className="flex items-center justify-between text-sm text-muted-foreground">
                                     <span>Full course price</span>
                                     <span>{formatPrice(listPrice, item.currency)}</span>
                                 </div>
-                                <div className="flex items-center justify-between text-sm text-gray-600">
+                                <div className="flex items-center justify-between text-sm text-muted-foreground">
                                     <span>Deposit ({depositPercent}%)</span>
                                     <span>{formatPrice(chargeBase, item.currency)}</span>
                                 </div>
-                                <div className="flex items-center justify-between pt-1 border-t border-green-200">
-                                    <span className="text-sm font-medium text-gray-700">Due now</span>
-                                    <span className="text-xl font-bold text-green-700">
+                                <div className="flex items-center justify-between pt-1 border-t border-success/30">
+                                    <span className="text-sm font-medium text-slate-green">Due now</span>
+                                    <span className="text-xl font-semibold text-success-ink">
                                         {formatPrice(chargeBase, item.currency)}
                                     </span>
                                 </div>
                             </>
                         ) : (
                             <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium text-gray-700">Total</span>
-                                <span className="text-xl font-bold text-green-700">
+                                <span className="text-sm font-medium text-slate-green">Total</span>
+                                <span className="text-xl font-semibold text-success-ink">
                                     {formatPrice(chargeBase, item.currency)}
                                 </span>
                             </div>
@@ -350,17 +350,17 @@ export function PurchaseDialog({
                                         }}
                                         className="grid grid-cols-2 gap-2"
                                     >
-                                        <label className="flex items-center gap-2 border rounded-lg p-3 cursor-pointer has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
+                                        <label className="flex items-center gap-2 border rounded-lg p-3 cursor-pointer has-[:checked]:border-success has-[:checked]:bg-success-surface">
                                             <RadioGroupItem value="full" />
                                             <span className="text-sm font-medium">Pay in full</span>
                                         </label>
-                                        <label className="flex items-center gap-2 border rounded-lg p-3 cursor-pointer has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
+                                        <label className="flex items-center gap-2 border rounded-lg p-3 cursor-pointer has-[:checked]:border-success has-[:checked]:bg-success-surface">
                                             <RadioGroupItem value="instalment" />
                                             <span className="text-sm font-medium">Instalments</span>
                                         </label>
                                     </RadioGroup>
                                     {paymentTrack === "instalment" && (
-                                        <p className="text-xs text-gray-500">
+                                        <p className="text-xs text-muted-foreground">
                                             Pay a deposit now; remaining instalments are due monthly.
                                         </p>
                                     )}
@@ -398,7 +398,7 @@ export function PurchaseDialog({
                                     )}
                                 </div>
                                 {appliedCoupon?.valid && (
-                                    <p className="text-xs text-emerald-700">Coupon applied successfully</p>
+                                    <p className="text-xs text-success-ink">Coupon applied successfully</p>
                                 )}
                             </div>
                             )}
@@ -410,22 +410,22 @@ export function PurchaseDialog({
                                     type="button"
                                     onClick={() => setPaymentMethod("momo")}
                                     className={`w-full flex items-center gap-3 p-4 rounded-lg border-2 transition-all ${paymentMethod === "momo"
-                                        ? "border-green-500 bg-green-50"
-                                        : "border-gray-200 hover:border-gray-300"
+                                        ? "border-success bg-success-surface"
+                                        : "border-border hover:border-eucalyptus"
                                         }`}
                                 >
                                     <div
-                                        className={`w-10 h-10 rounded-full flex items-center justify-center ${paymentMethod === "momo" ? "bg-green-500 text-white" : "bg-gray-100 text-gray-500"
+                                        className={`w-10 h-10 rounded-full flex items-center justify-center ${paymentMethod === "momo" ? "bg-success text-white" : "bg-muted text-muted-foreground"
                                             }`}
                                     >
                                         <Smartphone className="h-5 w-5" />
                                     </div>
                                     <div className="text-left">
                                         <p className="font-semibold">MTN Mobile Money</p>
-                                        <p className="text-xs text-gray-500">Rwanda MoMo / Airtel (RWF only)</p>
+                                        <p className="text-xs text-muted-foreground">Rwanda MoMo / Airtel (RWF only)</p>
                                     </div>
                                     {paymentMethod === "momo" && (
-                                        <CheckCircle className="h-5 w-5 text-green-500 ml-auto" />
+                                        <CheckCircle className="h-5 w-5 text-success ml-auto" />
                                     )}
                                 </button>
 
@@ -435,38 +435,38 @@ export function PurchaseDialog({
                                     disabled={!CARD_PAYMENT_ENABLED}
                                     className={`w-full flex items-center gap-3 p-4 rounded-lg border-2 transition-all ${
                                         !CARD_PAYMENT_ENABLED
-                                            ? "border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed"
+                                            ? "border-border bg-muted/60 opacity-60 cursor-not-allowed"
                                             : paymentMethod === "card"
-                                              ? "border-blue-500 bg-blue-50"
-                                              : "border-gray-200 hover:border-gray-300"
+                                              ? "border-info bg-info-surface"
+                                              : "border-border hover:border-eucalyptus"
                                     }`}
                                 >
                                     <div
                                         className={`w-10 h-10 rounded-full flex items-center justify-center ${
                                             !CARD_PAYMENT_ENABLED
-                                                ? "bg-gray-100 text-gray-400"
+                                                ? "bg-muted text-muted-foreground"
                                                 : paymentMethod === "card"
-                                                  ? "bg-blue-500 text-white"
-                                                  : "bg-gray-100 text-gray-500"
+                                                  ? "bg-info text-white"
+                                                  : "bg-muted text-muted-foreground"
                                         }`}
                                     >
                                         <CreditCard className="h-5 w-5" />
                                     </div>
                                     <div className="text-left">
-                                        <p className="font-semibold text-gray-500">Card Payment</p>
-                                        <p className="text-xs text-gray-400">
+                                        <p className="font-semibold text-muted-foreground">Card Payment</p>
+                                        <p className="text-xs text-muted-foreground">
                                             {CARD_PAYMENT_ENABLED
                                                 ? "Visa, Mastercard via XentriPay"
                                                 : "Coming soon — use MoMo for now"}
                                         </p>
                                     </div>
                                     {!CARD_PAYMENT_ENABLED && (
-                                        <span className="ml-auto text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
+                                        <span className="ml-auto text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
                                             Soon
                                         </span>
                                     )}
                                     {CARD_PAYMENT_ENABLED && paymentMethod === "card" && (
-                                        <CheckCircle className="h-5 w-5 text-blue-500 ml-auto" />
+                                        <CheckCircle className="h-5 w-5 text-info ml-auto" />
                                     )}
                                 </button>
                             </div>
@@ -477,7 +477,7 @@ export function PurchaseDialog({
                                         {paymentMethod === "momo" ? "MTN MoMo Phone Number" : "Phone Number"}
                                     </Label>
                                     <div className="relative">
-                                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                         <Input
                                             id="phone"
                                             type="tel"
@@ -487,7 +487,7 @@ export function PurchaseDialog({
                                             className="pl-10"
                                         />
                                     </div>
-                                    <p className="text-xs text-gray-500">
+                                    <p className="text-xs text-muted-foreground">
                                         {paymentMethod === "momo"
                                             ? "Rwanda MTN/Airtel number only (e.g. 0788123456 or +250788123456)"
                                             : "Any phone number — local or international (e.g. +1 555 123 4567)"}
@@ -496,13 +496,13 @@ export function PurchaseDialog({
                             )}
 
                             {error && (
-                                <p className="text-sm text-red-600 flex items-center gap-1">
+                                <p className="text-sm text-destructive flex items-center gap-1">
                                     <XCircle className="h-4 w-4" /> {error}
                                 </p>
                             )}
 
                             <Button
-                                className="w-full bg-[#006d2c] hover:bg-[#005523] text-white h-12 text-base"
+                                className="w-full bg-forest hover:bg-primary-hover text-white h-12 text-base"
                                 onClick={handleInitiatePayment}
                                 disabled={authLoading}
                             >
@@ -515,34 +515,34 @@ export function PurchaseDialog({
 
                     {step === "confirming" && (
                         <div className="text-center py-6 space-y-4">
-                            <div className="w-16 h-16 rounded-full bg-amber-50 flex items-center justify-center mx-auto border-2 border-amber-200">
+                            <div className="w-16 h-16 rounded-full bg-warning-surface flex items-center justify-center mx-auto border-2 border-warning/30">
                                 {paymentMethod === "momo" ? (
-                                    <Smartphone className="h-8 w-8 text-amber-600" />
+                                    <Smartphone className="h-8 w-8 text-warning" />
                                 ) : (
-                                    <CreditCard className="h-8 w-8 text-amber-600" />
+                                    <CreditCard className="h-8 w-8 text-warning" />
                                 )}
                             </div>
                             <p className="font-semibold text-lg">Confirm your payment</p>
                             {paymentMethod === "momo" ? (
-                                <p className="text-gray-600 text-sm leading-relaxed">
+                                <p className="text-muted-foreground text-sm leading-relaxed">
                                     A payment prompt has been sent to your phone.
                                     <br />
                                     <strong>Open MTN MoMo</strong> and approve the request to complete your purchase.
                                 </p>
                             ) : (
-                                <p className="text-gray-600 text-sm leading-relaxed">
+                                <p className="text-muted-foreground text-sm leading-relaxed">
                                     Complete your payment on the secure card checkout page.
                                     <br />
                                     Enter your card details to confirm your purchase.
                                 </p>
                             )}
                             {gatewayMessage && (
-                                <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-3 leading-relaxed">
+                                <p className="text-sm text-success-ink bg-success-surface border border-success/30 rounded-lg p-3 leading-relaxed">
                                     {gatewayMessage}
                                 </p>
                             )}
-                            <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
-                                <Loader2 className="h-4 w-4 animate-spin text-green-600" />
+                            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                                <Loader2 className="h-4 w-4 animate-spin text-success" />
                                 Waiting for payment confirmation…
                             </div>
                             {referenceId && (
@@ -558,22 +558,22 @@ export function PurchaseDialog({
 
                     {step === "processing" && (
                         <div className="text-center py-6 space-y-4">
-                            <Loader2 className="h-12 w-12 animate-spin text-green-600 mx-auto" />
+                            <Loader2 className="h-12 w-12 animate-spin text-success mx-auto" />
                             <p className="font-semibold text-lg">Starting payment…</p>
                         </div>
                     )}
 
                     {step === "success" && (
                         <div className="text-center py-6 space-y-4">
-                            <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-                                <CheckCircle className="h-10 w-10 text-green-600" />
+                            <div className="w-16 h-16 rounded-full bg-success-surface flex items-center justify-center mx-auto">
+                                <CheckCircle className="h-10 w-10 text-success" />
                             </div>
                             <p className="font-semibold text-lg">Payment Complete!</p>
-                            <p className="text-gray-500 text-sm">
+                            <p className="text-muted-foreground text-sm">
                                 You have been enrolled in the {type}. You can now access all course content.
                             </p>
                             <Button
-                                className="w-full bg-[#006d2c] hover:bg-[#005523] text-white"
+                                className="w-full bg-forest hover:bg-primary-hover text-white"
                                 onClick={() => {
                                     onOpenChange(false);
                                     onSuccess?.();
@@ -586,21 +586,21 @@ export function PurchaseDialog({
 
                     {step === "failed" && (
                         <div className="text-center py-6 space-y-4">
-                            <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto">
-                                <XCircle className="h-10 w-10 text-red-600" />
+                            <div className="w-16 h-16 rounded-full bg-destructive-surface flex items-center justify-center mx-auto">
+                                <XCircle className="h-10 w-10 text-destructive" />
                             </div>
                             <p className="font-semibold text-lg">Payment Failed</p>
-                            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-left space-y-1">
-                                <p className="text-sm text-red-700 font-medium">
+                            <div className="bg-destructive-surface border border-destructive/30 rounded-lg p-3 text-left space-y-1">
+                                <p className="text-sm text-destructive-ink font-medium">
                                     {error || "Something went wrong. Please try again."}
                                 </p>
                                 {referenceId && (
-                                    <p className="text-xs text-red-500 font-mono">
+                                    <p className="text-xs text-destructive font-mono">
                                         Ref: {referenceId}
                                     </p>
                                 )}
                             </div>
-                            <p className="text-xs text-gray-400">
+                            <p className="text-xs text-muted-foreground">
                                 If the problem persists, contact support with the reference above.
                             </p>
                             <div className="flex gap-2">
@@ -608,7 +608,7 @@ export function PurchaseDialog({
                                     Cancel
                                 </Button>
                                 <Button
-                                    className="flex-1 bg-[#006d2c] hover:bg-[#005523] text-white"
+                                    className="flex-1 bg-forest hover:bg-primary-hover text-white"
                                     onClick={() => {
                                         setStep("method");
                                         setError(null);

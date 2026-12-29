@@ -101,13 +101,13 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-10">
+    <div className="min-h-screen flex items-center justify-center bg-muted/60 px-4 py-10">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-3">
           <Button
             type="button"
             variant="ghost"
-            className="w-fit px-0 text-gray-600 hover:text-[#006d2c]"
+            className="w-fit px-0 text-muted-foreground hover:text-forest"
             onClick={() => navigate("/auth")}
           >
             <ArrowLeft className="h-4 w-4" />
@@ -123,8 +123,8 @@ const ResetPassword = () => {
         <CardContent className="space-y-5">
           {checkingSession ? (
             <div className="py-8 text-center">
-              <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-2 border-gray-300 border-t-[#006d2c]" />
-              <p className="text-sm text-gray-600">Verifying reset link...</p>
+              <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-2 border-border border-t-forest" />
+              <p className="text-sm text-muted-foreground">Verifying reset link...</p>
             </div>
           ) : !hasRecoverySession ? (
             <>
@@ -135,7 +135,7 @@ const ResetPassword = () => {
               </Alert>
               <Button
                 type="button"
-                className="w-full bg-black hover:bg-[#006d2c] text-white"
+                className="w-full bg-forest hover:bg-primary-hover text-white"
                 onClick={() => navigate("/forgot-password")}
               >
                 Request a new reset link
@@ -159,7 +159,7 @@ const ResetPassword = () => {
                   <button
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -183,7 +183,7 @@ const ResetPassword = () => {
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword((value) => !value)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground"
                     aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
                   >
                     {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -194,7 +194,7 @@ const ResetPassword = () => {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-black hover:bg-[#006d2c] text-white"
+                className="w-full bg-forest hover:bg-primary-hover text-white"
               >
                 {loading ? "Updating..." : "Update password"}
               </Button>

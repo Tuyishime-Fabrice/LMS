@@ -163,18 +163,18 @@ export default function AdminScholarships() {
             <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
                 <AdminSidebar />
                 <div className="flex-1 flex flex-col overflow-hidden p-4">
-                    <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
+                    <header className="bg-card rounded-xl border border-border mb-6">
                         <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <SidebarTrigger className="text-white" />
                                     <div className="text-white">
-                                        <h1 className="text-3xl font-bold mb-1">Scholarship Applications</h1>
+                                        <h1 className="text-3xl font-semibold mb-1">Scholarship Applications</h1>
                                         <p className="text-white/90 text-sm">Review applications and issue scholarship codes</p>
                                     </div>
                                 </div>
                                 <Select value={filter} onValueChange={setFilter}>
-                                    <SelectTrigger className="w-40 bg-white">
+                                    <SelectTrigger className="w-40 bg-card">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -210,7 +210,7 @@ export default function AdminScholarships() {
                                 </TableRow>
                             ) : applications.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-8 text-gray-500">
+                                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                                         No applications found
                                     </TableCell>
                                 </TableRow>
@@ -219,7 +219,7 @@ export default function AdminScholarships() {
                                     <TableRow key={app.id}>
                                         <TableCell>
                                             <div className="font-medium">{app.full_name}</div>
-                                            <div className="text-xs text-gray-500">{app.email}</div>
+                                            <div className="text-xs text-muted-foreground">{app.email}</div>
                                         </TableCell>
                                         <TableCell className="text-sm">{app.course_title}</TableCell>
                                         <TableCell>
@@ -229,7 +229,7 @@ export default function AdminScholarships() {
                                         </TableCell>
                                         <TableCell>
                                             {app.generated_code ? (
-                                                <code className="text-xs bg-emerald-50 px-2 py-1 rounded">{app.generated_code}</code>
+                                                <code className="text-xs bg-success-surface px-2 py-1 rounded">{app.generated_code}</code>
                                             ) : "—"}
                                         </TableCell>
                                         <TableCell>

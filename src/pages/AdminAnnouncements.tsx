@@ -2,21 +2,18 @@ import { z } from "zod";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
-import { Bell, Plus, Trash2, Users, GraduationCap, UserCheck } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AppShell } from "@/components/shell/AppShell";
+import { format } from "date-fns";
+import { Megaphone } from "lucide-react";
+import { EmptyState, Field, PageHeader, PageSkeleton, StatusPill } from "@/components/shell/page";
 
 interface Announcement {
   id: string;
@@ -99,102 +96,90 @@ export default function AdminAnnouncements() {
     } catch (error: any) { toast.error("Failed to update"); }
   };
 
-  const getAudienceIcon = (audience: string) => {
-    if (audience === "students") return <GraduationCap className="h-4 w-4" />;
-    if (audience === "teachers") return <UserCheck className="h-4 w-4" />;
-    return <Users className="h-4 w-4" />;
-  };
+  if (loading) return <AppShell role="admin"><PageSkeleton stats={false} /></AppShell>;
 
-  const getAudienceBadge = (audience: string) => {
-    const colors = { students: "bg-blue-100 text-blue-800", teachers: "bg-purple-100 text-purple-800", all: "bg-green-100 text-green-800" };
-    return <Badge className={colors[audience as keyof typeof colors] || "bg-gray-100"}>{audience}</Badge>;
-  };
-
-  if (loading) return <LoadingSpinner />;
+  const newAnnouncement = <Button onClick={() => setShowCreateDialog(true)}><Plus />New announcement</Button>;
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
-        <AdminSidebar />
-        <div className="flex-1 flex flex-col p-4">
-          <header className="bg-white rounded-2xl shadow mb-6">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-2xl">
-              <div className="flex items-center justify-between flex-wrap gap-4">
-                <div className="flex items-center gap-4">
-                  <SidebarTrigger className="text-white" />
-                  <div className="text-white"><h1 className="text-2xl font-bold">Announcements</h1><p className="text-sm opacity-90">Create and manage announcements</p></div>
+    <AppShell role="admin">
+      <PageHeader title="Announcements" description="Messages to students, teachers or everyone." actions={newAnnouncement} />
+
+      {announcements.length === 0 ? (
+        <EmptyState icon={Megaphone} title="No announcements yet" description="Write the first one and choose who should see it." action={newAnnouncement} />
+      ) : (
+        <ul className="surface divide-y">
+          {announcements.map((announcement) => (
+            <li key={announcement.id} className="grid gap-x-8 gap-y-4 px-5 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-6">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-card-title">{announcement.title}</h2>
+                  <StatusPill tone={announcement.is_active ? "green" : "neutral"}>{announcement.is_active ? "Active" : "Inactive"}</StatusPill>
                 </div>
-                <Button onClick={() => setShowCreateDialog(true)} className="bg-white text-[#006d2c] hover:bg-gray-100"><Plus className="h-4 w-4 mr-2" />New Announcement</Button>
+                <p className="mt-0.5 text-meta">
+                  {audienceLabels[announcement.target_audience] || announcement.target_audience} · {format(new Date(announcement.created_at), "d MMM yyyy")}
+                </p>
+                <p className="mt-2.5 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-slate-green">{announcement.message}</p>
               </div>
-            </div>
-          </header>
-          <main className="flex-1 overflow-auto">
-            <div className="max-w-5xl mx-auto space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card><CardContent className="p-6 flex justify-between items-center"><div><p className="text-sm text-gray-600">Total</p><p className="text-3xl font-bold text-blue-600">{announcements.length}</p></div><Bell className="h-10 w-10 text-blue-500" /></CardContent></Card>
-                <Card><CardContent className="p-6 flex justify-between items-center"><div><p className="text-sm text-gray-600">Active</p><p className="text-3xl font-bold text-green-600">{announcements.filter(a => a.is_active).length}</p></div><Bell className="h-10 w-10 text-green-500" /></CardContent></Card>
-                <Card><CardContent className="p-6 flex justify-between items-center"><div><p className="text-sm text-gray-600">Inactive</p><p className="text-3xl font-bold text-gray-600">{announcements.filter(a => !a.is_active).length}</p></div><Bell className="h-10 w-10 text-gray-400" /></CardContent></Card>
+              <div className="flex items-start gap-1">
+                <Button size="sm" variant="outline" onClick={() => toggleActive(announcement)}>{announcement.is_active ? "Deactivate" : "Activate"}</Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                  aria-label={`Delete ${announcement.title}`}
+                  onClick={() => { setSelectedAnnouncement(announcement); setShowDeleteDialog(true); }}
+                >
+                  <Trash2 />
+                </Button>
               </div>
-              <Card><CardContent className="p-0">
-                <Table>
-                  <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Audience</TableHead><TableHead>Status</TableHead><TableHead>Created</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {announcements.length === 0 ? <TableRow><TableCell colSpan={5} className="text-center py-8 text-gray-500">No announcements yet</TableCell></TableRow> : announcements.map(a => (
-                      <TableRow key={a.id}>
-                        <TableCell><p className="font-medium">{a.title}</p><p className="text-sm text-gray-500 line-clamp-1">{a.message}</p></TableCell>
-                        <TableCell><div className="flex items-center gap-2">{getAudienceIcon(a.target_audience)}{getAudienceBadge(a.target_audience)}</div></TableCell>
-                        <TableCell><Badge className={a.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{a.is_active ? "Active" : "Inactive"}</Badge></TableCell>
-                        <TableCell className="text-sm text-gray-500">{new Date(a.created_at).toLocaleDateString()}</TableCell>
-                        <TableCell>
-                          <div className="flex gap-2">
-                            <Button size="sm" variant="outline" onClick={() => toggleActive(a)}>{a.is_active ? "Deactivate" : "Activate"}</Button>
-                            <Button size="sm" variant="destructive" onClick={() => { setSelectedAnnouncement(a); setShowDeleteDialog(true); }}><Trash2 className="h-4 w-4" /></Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent></Card>
-            </div>
-          </main>
-        </div>
-      </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
-
-      {/* Create Dialog */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Create Announcement</DialogTitle><DialogDescription>Send a message to students, teachers, or everyone</DialogDescription></DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2"><Label>Title</Label><Input placeholder="Announcement title..." value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-            <div className="space-y-2"><Label>Message</Label><Textarea placeholder="Write your announcement..." value={message} onChange={(e) => setMessage(e.target.value)} rows={4} /></div>
-            <div className="space-y-2">
-              <Label>Target Audience</Label>
+          <DialogHeader>
+            <DialogTitle>New announcement</DialogTitle>
+            <DialogDescription>It appears in the notifications of the people you choose.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-5">
+            <Field label="Audience" htmlFor="audience">
               <Select value={targetAudience} onValueChange={setTargetAudience}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="audience"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all"><div className="flex items-center gap-2"><Users className="h-4 w-4" />Everyone</div></SelectItem>
-                  <SelectItem value="students"><div className="flex items-center gap-2"><GraduationCap className="h-4 w-4" />Students Only</div></SelectItem>
-                  <SelectItem value="teachers"><div className="flex items-center gap-2"><UserCheck className="h-4 w-4" />Teachers Only</div></SelectItem>
+                  {Object.entries(audienceLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
+            <Field label="Title" htmlFor="announcement-title">
+              <Input id="announcement-title" value={title} onChange={(event) => setTitle(event.target.value)} />
+            </Field>
+            <Field label="Message" htmlFor="announcement-message">
+              <Textarea id="announcement-message" rows={5} value={message} onChange={(event) => setMessage(event.target.value)} />
+            </Field>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>
-            <Button onClick={handleCreate} disabled={processing || !title.trim() || !message.trim()} className="bg-[#006d2c] hover:bg-[#005523]">{processing ? "Creating..." : "Create"}</Button>
+            <Button onClick={handleCreate} disabled={processing || !title.trim() || !message.trim()}>{processing ? "Sending..." : "Send announcement"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
-          <AlertDialogHeader><AlertDialogTitle>Delete Announcement</AlertDialogTitle><AlertDialogDescription>Are you sure? This cannot be undone.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">{processing ? "Deleting..." : "Delete"}</AlertDialogAction></AlertDialogFooter>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this announcement?</AlertDialogTitle>
+            <AlertDialogDescription>"{selectedAnnouncement?.title}" will be removed for everyone. This cannot be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={handleDelete}>{processing ? "Deleting..." : "Delete"}</AlertDialogAction>
+          </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SidebarProvider>
+    </AppShell>
   );
 }
+
+const audienceLabels: Record<string, string> = { all: "Everyone", students: "Students only", teachers: "Teachers only" };

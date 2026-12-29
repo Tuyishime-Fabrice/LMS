@@ -1,38 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
 import { Button } from "@/components/ui/button";
-import {
-  Users,
-  GraduationCap,
-  BookOpen,
-  TrendingUp,
-  UserCheck,
-  AlertCircle,
-  Activity,
-  DollarSign,
-  Pencil,
-  ClipboardList,
-  Award,
-  ArrowRight
-} from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import { BookOpen, UserCheck, Pencil, ClipboardList, Award, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
+import { AppShell } from "@/components/shell/AppShell";
 import {
-  LineChart,
-  Line,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend
-} from "recharts";
+  EmptyState, PageHeader, PageSkeleton, Panel, SectionHeader, StatStrip,
+} from "@/components/shell/page";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GrowthChart, type GrowthPoint } from "@/components/admin/GrowthChart";
+import { Link } from "react-router-dom";
+import { Ban, Check, Plus } from "lucide-react";
 
 type TimePeriod = "week" | "month" | "year";
 
@@ -68,8 +47,7 @@ const AdminDashboard = () => {
     onlineUsers: 0,
     activeThisWeek: 0,
   });
-  const [userGrowth, setUserGrowth] = useState<any[]>([]);
-  const [courseStats, setCourseStats] = useState<any[]>([]);
+  const [userGrowth, setUserGrowth] = useState<GrowthPoint[]>([]);
   const [timePeriod, setTimePeriod] = useState<TimePeriod>("week");
 
   useEffect(() => {
@@ -198,7 +176,6 @@ const AdminDashboard = () => {
       }
 
       await fetchUserGrowth();
-      await fetchCourseStats();
     } catch (error: any) {
       console.error("Error fetching stats:", error);
       toast.error("Failed to load dashboard stats");
@@ -295,366 +272,100 @@ const AdminDashboard = () => {
     }
   };
 
-  const fetchCourseStats = async () => {
-    // Mock data for now
-    const mockData = [
-      { name: "Active", value: stats.totalCourses - stats.pendingCourses },
-      { name: "Pending", value: stats.pendingCourses },
-    ];
-    setCourseStats(mockData);
-  };
+  if (loading) return <AppShell role="admin"><PageSkeleton /></AppShell>;
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  const attention = [
+    { count: stats.pendingTeachers, label: "Teacher applications to review", to: "/admin/teacher-approvals", icon: UserCheck },
+    { count: stats.pendingCourses, label: "Courses waiting for approval", to: "/admin/courses", icon: BookOpen },
+    { count: stats.suspendedUsers, label: "Suspended accounts", to: "/admin/users", icon: Ban },
+  ].filter((item) => item.count > 0);
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-        <AdminSidebar 
-          pendingTeachers={stats.pendingTeachers}
-          pendingCourses={stats.pendingCourses}
-        />
+    <AppShell role="admin">
+      <PageHeader
+        title="Overview"
+        description="People, courses and activity across the Academy."
+        actions={<Button onClick={() => navigate("/create-course")}><Plus />Create course</Button>}
+      />
 
-        <div className="flex-1 flex flex-col overflow-hidden p-4">
-          {/* Header */}
-          <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6 overflow-hidden">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <SidebarTrigger className="text-white" />
-                  <div className="text-white">
-                    <h1 className="text-3xl font-bold mb-1">Admin Dashboard</h1>
-                    <p className="text-white/90 text-sm">Platform Overview & Management</p>
-                  </div>
-                </div>
-              </div>
+      <StatStrip stats={[
+        { label: "Users", value: stats.totalUsers, hint: `${stats.activeThisWeek} active this week`, onClick: () => navigate("/admin/users") },
+        { label: "Students", value: stats.totalStudents, hint: `${stats.onlineStudents} online now` },
+        { label: "Teachers", value: stats.totalTeachers, hint: `${stats.onlineTeachers} online now` },
+        { label: "Courses", value: stats.totalCourses, hint: `${stats.pendingCourses} pending review`, onClick: () => navigate("/admin/courses") },
+      ]} />
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <Panel
+          title="User growth"
+          description="Accounts on the platform at the end of each period."
+          action={
+            <Tabs value={timePeriod} onValueChange={(value) => setTimePeriod(value as TimePeriod)}>
+              <TabsList className="h-9">
+                <TabsTrigger value="week">Week</TabsTrigger>
+                <TabsTrigger value="month">Month</TabsTrigger>
+                <TabsTrigger value="year">Year</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          }
+        >
+          <GrowthChart data={userGrowth} />
+        </Panel>
+
+        <Panel flush title="Needs attention">
+          {attention.length === 0 ? (
+            <EmptyState bare icon={Check} title="Nothing waiting" description="New applications and course reviews show up here." />
+          ) : (
+            <ul className="divide-y">
+              {attention.map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to} className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-leaf/50">
+                    <span className="tabular flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-lime font-display text-lg font-semibold text-forest">{item.count}</span>
+                    <span className="min-w-0 flex-1 text-sm font-medium leading-5 text-forest">{item.label}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-forest" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <dl className="grid grid-cols-2 divide-x border-t">
+            <div className="px-5 py-4">
+              <dt className="text-meta">Online now</dt>
+              <dd className="tabular mt-1 font-display text-xl font-semibold text-forest">{stats.onlineUsers}</dd>
             </div>
-          </header>
-
-          <main className="flex-1 overflow-y-auto px-2">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Stats Grid - Row 1 */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card className="bg-gradient-to-br from-blue-500/10 to-blue-500/5 border-blue-500/20">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-                    <Users className="h-4 w-4 text-blue-500" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{stats.totalUsers}</div>
-                    <p className="text-xs text-muted-foreground">
-                      {stats.activeThisWeek} active this week
-                    </p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-green-500/20">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">Students</CardTitle>
-                    <GraduationCap className="h-4 w-4 text-green-500" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{stats.totalStudents}</div>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                      {stats.onlineStudents} online now
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-500/10 to-purple-500/5 border-purple-500/20">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">Teachers</CardTitle>
-                    <UserCheck className="h-4 w-4 text-purple-500" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{stats.totalTeachers}</div>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
-                      {stats.onlineTeachers} online now
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-orange-500/10 to-orange-500/5 border-orange-500/20">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">Courses</CardTitle>
-                    <BookOpen className="h-4 w-4 text-orange-500" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{stats.totalCourses}</div>
-                    <p className="text-xs text-muted-foreground">
-                      {stats.pendingCourses} pending review
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Online Status Card */}
-              <Card className="bg-gradient-to-br from-emerald-500/10 to-teal-500/5 border-emerald-500/20">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-emerald-500" />
-                    Currently Online
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="text-center p-3 bg-white/50 rounded-lg">
-                      <div className="text-2xl font-bold text-emerald-600">{stats.onlineUsers}</div>
-                      <p className="text-xs text-muted-foreground">Total Online</p>
-                    </div>
-                    <div className="text-center p-3 bg-white/50 rounded-lg">
-                      <div className="text-2xl font-bold text-green-600">{stats.onlineStudents}</div>
-                      <p className="text-xs text-muted-foreground">Students</p>
-                    </div>
-                    <div className="text-center p-3 bg-white/50 rounded-lg">
-                      <div className="text-2xl font-bold text-purple-600">{stats.onlineTeachers}</div>
-                      <p className="text-xs text-muted-foreground">Teachers</p>
-                    </div>
-                  </div>
-                  <p className="text-xs text-center text-muted-foreground mt-3">
-                    Active in the last 15 minutes
-                  </p>
-                </CardContent>
-              </Card>
-
-              {/* Charts */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* User Growth Chart */}
-                <Card>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle>User Growth</CardTitle>
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant={timePeriod === "week" ? "default" : "outline"}
-                          onClick={() => setTimePeriod("week")}
-                          className={timePeriod === "week" ? "bg-[#006d2c] hover:bg-[#005a24]" : ""}
-                        >
-                          Week
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={timePeriod === "month" ? "default" : "outline"}
-                          onClick={() => setTimePeriod("month")}
-                          className={timePeriod === "month" ? "bg-[#006d2c] hover:bg-[#005a24]" : ""}
-                        >
-                          Month
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={timePeriod === "year" ? "default" : "outline"}
-                          onClick={() => setTimePeriod("year")}
-                          className={timePeriod === "year" ? "bg-[#006d2c] hover:bg-[#005a24]" : ""}
-                        >
-                          Year
-                        </Button>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <ResponsiveContainer width="100%" height={300}>
-                      <LineChart data={userGrowth}>
-                        <CartesianGrid strokeDasharray="3 3" />
-                        <XAxis dataKey="date" />
-                        <YAxis />
-                        <Tooltip />
-                        <Legend />
-                        <Line 
-                          type="monotone" 
-                          dataKey="students" 
-                          stroke="#10b981" 
-                          strokeWidth={2}
-                          name="Students"
-                        />
-                        <Line 
-                          type="monotone" 
-                          dataKey="teachers" 
-                          stroke="#8b5cf6" 
-                          strokeWidth={2}
-                          name="Teachers"
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </CardContent>
-                </Card>
-
-                {/* Quick Actions */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Quick Actions</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {stats.pendingTeachers > 0 && (
-                      <div 
-                        className="flex items-center justify-between p-4 bg-purple-50 border border-purple-200 rounded-lg cursor-pointer hover:bg-purple-100 transition-colors"
-                        onClick={() => navigate("/admin/teacher-approvals")}
-                      >
-                        <div className="flex items-center gap-3">
-                          <UserCheck className="h-5 w-5 text-purple-600" />
-                          <div>
-                            <p className="font-semibold text-sm">Pending Teacher Approvals</p>
-                            <p className="text-xs text-gray-600">{stats.pendingTeachers} waiting for review</p>
-                          </div>
-                        </div>
-                        <AlertCircle className="h-5 w-5 text-purple-600" />
-                      </div>
-                    )}
-
-                    {stats.pendingCourses > 0 && (
-                      <div 
-                        className="flex items-center justify-between p-4 bg-orange-50 border border-orange-200 rounded-lg cursor-pointer hover:bg-orange-100 transition-colors"
-                        onClick={() => navigate("/admin/courses")}
-                      >
-                        <div className="flex items-center gap-3">
-                          <BookOpen className="h-5 w-5 text-orange-600" />
-                          <div>
-                            <p className="font-semibold text-sm">Pending Course Reviews</p>
-                            <p className="text-xs text-gray-600">{stats.pendingCourses} courses to review</p>
-                          </div>
-                        </div>
-                        <AlertCircle className="h-5 w-5 text-orange-600" />
-                      </div>
-                    )}
-
-                    {stats.suspendedUsers > 0 && (
-                      <div 
-                        className="flex items-center justify-between p-4 bg-red-50 border border-red-200 rounded-lg cursor-pointer hover:bg-red-100 transition-colors"
-                        onClick={() => navigate("/admin/users")}
-                      >
-                        <div className="flex items-center gap-3">
-                          <AlertCircle className="h-5 w-5 text-red-600" />
-                          <div>
-                            <p className="font-semibold text-sm">Suspended Users</p>
-                            <p className="text-xs text-gray-600">{stats.suspendedUsers} accounts suspended</p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {stats.pendingTeachers === 0 && stats.pendingCourses === 0 && stats.suspendedUsers === 0 && (
-                      <div className="text-center py-8 text-gray-500">
-                        <Activity className="h-12 w-12 mx-auto mb-2 text-gray-300" />
-                        <p className="text-sm">No pending actions</p>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Course Management */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Course Management</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div
-                      onClick={() => navigate("/admin/courses")}
-                      className="group cursor-pointer p-4 rounded-lg border border-gray-200 hover:border-[#006d2c] hover:bg-green-50/50 transition-all"
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="w-10 h-10 rounded-lg bg-[#006d2c]/10 flex items-center justify-center">
-                          <BookOpen className="h-5 w-5 text-[#006d2c]" />
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-[#006d2c] group-hover:translate-x-1 transition-all" />
-                      </div>
-                      <p className="font-semibold text-sm text-gray-900">All Courses</p>
-                      <p className="text-xs text-gray-600 mt-0.5">View, approve, manage</p>
-                    </div>
-
-                    <div
-                      onClick={() => navigate("/create-course")}
-                      className="group cursor-pointer p-4 rounded-lg border border-gray-200 hover:border-blue-500 hover:bg-blue-50/50 transition-all"
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-                          <Pencil className="h-5 w-5 text-blue-600" />
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
-                      </div>
-                      <p className="font-semibold text-sm text-gray-900">Create / Edit Course</p>
-                      <p className="text-xs text-gray-600 mt-0.5">Build or update content</p>
-                    </div>
-
-                    <div
-                      onClick={() => navigate("/admin/grades")}
-                      className="group cursor-pointer p-4 rounded-lg border border-gray-200 hover:border-purple-500 hover:bg-purple-50/50 transition-all"
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
-                          <ClipboardList className="h-5 w-5 text-purple-600" />
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-purple-600 group-hover:translate-x-1 transition-all" />
-                      </div>
-                      <p className="font-semibold text-sm text-gray-900">Grades & Quizzes</p>
-                      <p className="text-xs text-gray-600 mt-0.5">Quiz, assignment, capstone</p>
-                    </div>
-
-                    <div
-                      onClick={() => navigate("/admin/certificates")}
-                      className="group cursor-pointer p-4 rounded-lg border border-gray-200 hover:border-orange-500 hover:bg-orange-50/50 transition-all"
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
-                          <Award className="h-5 w-5 text-orange-600" />
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-orange-600 group-hover:translate-x-1 transition-all" />
-                      </div>
-                      <p className="font-semibold text-sm text-gray-900">Certificates</p>
-                      <p className="text-xs text-gray-600 mt-0.5">Issue & manage</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* System Health */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>System Health</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div className="flex items-center gap-3 p-4 bg-green-50 rounded-lg">
-                      <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                      <div>
-                        <p className="text-sm font-semibold">System Status</p>
-                        <p className="text-xs text-gray-600">All systems operational</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-4 bg-blue-50 rounded-lg">
-                      <TrendingUp className="h-5 w-5 text-blue-600" />
-                      <div>
-                        <p className="text-sm font-semibold">Active This Week</p>
-                        <p className="text-xs text-gray-600">{stats.activeThisWeek} users</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-4 bg-emerald-50 rounded-lg">
-                      <Activity className="h-5 w-5 text-emerald-600" />
-                      <div>
-                        <p className="text-sm font-semibold">Online Now</p>
-                        <p className="text-xs text-gray-600">{stats.onlineUsers} users</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-4 bg-red-50 rounded-lg">
-                      <AlertCircle className="h-5 w-5 text-red-600" />
-                      <div>
-                        <p className="text-sm font-semibold">Suspended</p>
-                        <p className="text-xs text-gray-600">{stats.suspendedUsers} accounts</p>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+            <div className="px-5 py-4">
+              <dt className="text-meta">Active this week</dt>
+              <dd className="tabular mt-1 font-display text-xl font-semibold text-forest">{stats.activeThisWeek}</dd>
             </div>
-          </main>
-        </div>
+          </dl>
+        </Panel>
       </div>
-    </SidebarProvider>
+
+      <section aria-labelledby="course-management" className="mt-10">
+        <SectionHeader id="course-management" title="Course management" />
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {shortcuts.map((shortcut) => (
+            <li key={shortcut.to}>
+              <Link to={shortcut.to} className="surface surface-interactive group flex h-full items-start gap-3.5 px-5 py-4">
+                <shortcut.icon className="mt-0.5 h-5 w-5 shrink-0 text-eucalyptus group-hover:text-forest" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block text-card-title">{shortcut.title}</span>
+                  <span className="mt-0.5 block text-meta">{shortcut.detail}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </AppShell>
   );
 };
+
+const shortcuts = [
+  { title: "All courses", detail: "View, approve and manage", to: "/admin/courses", icon: BookOpen },
+  { title: "Course builder", detail: "Build or update content", to: "/create-course", icon: Pencil },
+  { title: "Grades and quizzes", detail: "Quiz, assignment, capstone", to: "/admin/grades", icon: ClipboardList },
+  { title: "Certificates", detail: "Issue and manage", to: "/admin/certificates", icon: Award },
+];
 
 export default AdminDashboard;

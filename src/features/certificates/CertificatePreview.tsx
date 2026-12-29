@@ -25,17 +25,17 @@ export function CertificatePreview({ certificate, className }: { certificate: Ce
 
   return (
     <div className={cn("@container w-full", className)} style={{ containerType: "inline-size" }}>
-      <div className="relative aspect-[297/210] w-full overflow-hidden bg-[#FCFCF9] text-center" style={{ fontSize: "1.6cqw" }}>
+      <div className="relative aspect-[297/210] w-full overflow-hidden bg-background text-center" style={{ fontSize: "1.6cqw" }}>
         <div className="absolute inset-[3%] border-[0.35em] border-forest" />
         <div className="absolute inset-[4.2%] border border-primary" />
         <div className="relative flex h-full flex-col items-center px-[10%] pb-[7%] pt-[8%]">
           <img src="/images/dataplus-logo.png" alt="DataPlus" className="h-[14%] w-auto object-contain" />
           <p className="mt-[1.2%] text-[1em] text-muted-foreground">DataPlus Academy</p>
-          <p className="mt-[1.5%] font-serif text-[2.9em] font-bold leading-none text-forest">
+          <p className="mt-[1.5%] font-serif text-[2.9em] font-semibold leading-none text-forest">
             {t("certificate.title", "Certificate of Completion")}
           </p>
           <p className="mt-[2.4%] text-[1.1em] text-muted-foreground">{t("certificate.awardedTo", "This certificate is awarded to")}</p>
-          <p className="mt-[1%] border-b border-primary px-[4%] pb-[0.6%] font-serif text-[3.2em] font-bold italic leading-tight text-primary">
+          <p className="mt-[1%] border-b border-primary px-[4%] pb-[0.6%] font-serif text-[3.2em] font-semibold italic leading-tight text-primary">
             {certificate.holderName}
           </p>
           <p className="mt-[1.8%] text-[1.1em] text-muted-foreground">{t("certificate.for", "for successfully completing the programme")}</p>
@@ -62,7 +62,7 @@ export function CertificatePreview({ certificate, className }: { certificate: Ce
           )}
         </div>
         {certificate.status === "revoked" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/70">
+          <div className="absolute inset-0 flex items-center justify-center bg-card">
             <span className="-rotate-12 border-[0.2em] border-destructive px-[3%] py-[1%] font-display text-[4em] font-semibold text-destructive">
               {t("certificate.revoked", "Revoked")}
             </span>

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { addDays, format, isToday, isTomorrow, startOfDay, type Locale } from "date-fns";
 import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Megaphone, PlayCircle, UsersRound } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
-import { EmptyState, ErrorState, PageHeader, ProgressBar, SectionHeader, SkeletonBlock, StatusPill } from "@/components/shell/page";
+import { DateTile, EmptyState, ErrorState, PageHeader, ProgressBar, SectionHeader, SkeletonBlock, StatusPill } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
 import { JoinCohortDialog } from "@/components/JoinCohortDialog";
 import { StudentInstalments } from "@/components/StudentInstalments";
@@ -24,18 +24,13 @@ function ContinueLearning({ course }: { course: EnrolledCourse }) {
   const { t } = useTranslation();
   const started = course.completedLessons > 0 || Boolean(course.lastActivityAt);
   return (
-    <section aria-labelledby="continue-heading" className="relative overflow-hidden rounded-2xl bg-forest text-forest-foreground">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
-        style={{ backgroundImage: "radial-gradient(currentColor 1px, transparent 1px)", backgroundSize: "18px 18px" }}
-      />
-      <div className="relative grid gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto] md:items-center">
-        <div className="min-w-0">
-          <p id="continue-heading" className="text-sm font-medium text-[hsl(140_45%_75%)]">
+    <section aria-labelledby="continue-heading" className="on-forest overflow-hidden rounded-xl bg-forest text-forest-foreground">
+      <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+        <div className="min-w-0 p-6 sm:p-8 lg:p-10">
+          <p id="continue-heading" className="text-sm font-medium text-sage">
             {started ? t("home.continue.label", "Continue learning") : t("home.continue.startLabel", "Start learning")}
           </p>
-          <h2 className="mt-2 font-display text-2xl font-semibold leading-tight tracking-tight text-white sm:text-[1.75rem]">
+          <h2 className="mt-2 font-display text-2xl font-semibold leading-tight tracking-[-0.025em] text-white sm:text-[1.875rem]">
             {course.title}
           </h2>
           {course.resumeLesson && (
@@ -55,14 +50,16 @@ function ContinueLearning({ course }: { course: EnrolledCourse }) {
             </div>
             <ProgressBar value={course.progress} tone="onForest" label={t("home.continue.progressLabel", "Course progress")} />
           </div>
-          <Button asChild size="lg" className="mt-6 bg-white text-forest hover:bg-white/90">
+          <Button asChild size="lg" variant="accent" className="mt-7">
             <Link to={resumeHref(course)}>
               {started ? t("home.continue.cta", "Continue learning") : t("home.continue.startCta", "Start course")}
               <ArrowRight />
             </Link>
           </Button>
         </div>
-        <CourseThumb src={course.thumbnailUrl} title={course.title} className="hidden aspect-[4/3] w-64 rounded-xl ring-1 ring-white/10 md:block lg:w-72" />
+        <div className="relative hidden min-h-[17rem] md:block">
+          <CourseThumb src={course.thumbnailUrl} title={course.title} eager className="absolute inset-0 rounded-none" />
+        </div>
       </div>
     </section>
   );
@@ -89,7 +86,7 @@ function CourseRow({ course }: { course: EnrolledCourse }) {
           </span>
         </span>
         {course.completed
-          ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+          ? <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden />
           : <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
       </Link>
     </li>
@@ -109,10 +106,7 @@ function UpcomingItem({ event }: { event: CalendarEvent }) {
   const isSession = event.kind === "session";
   return (
     <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
-      <span className="flex w-11 shrink-0 flex-col items-center self-start rounded-lg bg-muted py-1.5 leading-none">
-        <span className="text-[0.6875rem] font-medium text-muted-foreground">{format(event.start, "MMM", { locale })}</span>
-        <span className="tabular mt-1 font-display text-lg font-semibold text-forest">{format(event.start, "d")}</span>
-      </span>
+      <DateTile date={event.start} locale={locale} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-forest">{event.title}</span>
         <span className="mt-0.5 block truncate text-meta">
@@ -130,12 +124,12 @@ function UpcomingItem({ event }: { event: CalendarEvent }) {
           )}
         </span>
         {isSession && event.link && !event.cancelled && (
-          <a href={event.link} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm font-semibold text-primary hover:underline">
+          <a href={event.link} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm font-semibold text-forest hover:underline">
             {t("calendar2.join", "Join session")}
           </a>
         )}
         {!isSession && event.href && (
-          <Link to={event.href} className="mt-2 inline-flex text-sm font-semibold text-primary hover:underline">
+          <Link to={event.href} className="mt-2 inline-flex text-sm font-semibold text-forest hover:underline">
             {t("calendar2.open", "Open")}
           </Link>
         )}
@@ -181,7 +175,7 @@ const StudentDashboard = () => {
       />
 
       {courses.isLoading ? (
-        <SkeletonBlock className="h-64 rounded-2xl" />
+        <SkeletonBlock className="h-64 rounded-xl" />
       ) : courses.isError ? (
         <ErrorState
           title={t("home.error.title", "Your courses could not be loaded")}
@@ -207,14 +201,14 @@ const StudentDashboard = () => {
         />
       )}
 
-      <div className="mt-6 empty:hidden"><StudentInstalments /></div>
+      <StudentInstalments className="mt-6" />
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section>
           <SectionHeader
             title={t("home.courses.title", "My courses")}
             action={list.length > 0 && (
-              <Link to="/student/my-courses" className="text-sm font-semibold text-primary hover:underline">
+              <Link to="/student/my-courses" className="text-sm font-semibold text-forest hover:underline">
                 {t("home.courses.viewAll", "View all")}
               </Link>
             )}
@@ -237,7 +231,7 @@ const StudentDashboard = () => {
             <SectionHeader
               title={t("home.week.title", "Coming up")}
               action={
-                <Link to="/student/schedule" className="text-sm font-semibold text-primary hover:underline">
+                <Link to="/student/schedule" className="text-sm font-semibold text-forest hover:underline">
                   {t("home.week.calendar", "Calendar")}
                 </Link>
               }
@@ -264,7 +258,7 @@ const StudentDashboard = () => {
               <ul className="surface divide-y">
                 {announcements.data!.map((item) => (
                   <li key={item.id} className="flex gap-3 p-4">
-                    <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-eucalyptus" />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-forest">{item.title}</p>
                       <p className="mt-0.5 line-clamp-2 text-sm leading-6 text-muted-foreground">{item.message}</p>

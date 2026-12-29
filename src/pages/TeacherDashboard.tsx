@@ -1,69 +1,32 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Users, BookOpen, Calendar as CalendarIcon, Layers, PlayCircle } from "lucide-react";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { TeacherSidebar } from "@/components/TeacherSidebar";
-import { TeacherHeader } from "@/components/TeacherHeader";
-import { Badge } from "@/components/ui/badge";
+import { Plus, BookOpen } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { CourseCard } from "@/components/CourseCard";
 import { toast } from "sonner";
-import { useActivityTracker } from "@/hooks/useActivityTracker";
 import { useTranslation } from 'react-i18next';
-
-// Skeleton Components
-const StatCardSkeleton = () => (
-  <Card>
-    <CardHeader className="flex flex-row items-center justify-between pb-2">
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-4 w-4 rounded" />
-    </CardHeader>
-    <CardContent>
-      <Skeleton className="h-8 w-16 mb-1" />
-      <Skeleton className="h-3 w-20" />
-    </CardContent>
-  </Card>
-);
-
-const CourseCardSkeleton = () => (
-  <Card className="overflow-hidden">
-    <Skeleton className="h-32 w-full" />
-    <CardContent className="p-4 space-y-3">
-      <Skeleton className="h-5 w-3/4" />
-      <Skeleton className="h-4 w-1/2" />
-      <div className="flex gap-2">
-        <Skeleton className="h-6 w-16 rounded-full" />
-        <Skeleton className="h-6 w-16 rounded-full" />
-      </div>
-    </CardContent>
-  </Card>
-);
-
-const UpcomingClassSkeleton = () => (
-  <div className="flex items-start gap-3 p-3 rounded-lg bg-gray-50">
-    <Skeleton className="w-12 h-12 rounded-lg" />
-    <div className="flex-1 space-y-2">
-      <Skeleton className="h-4 w-32" />
-      <Skeleton className="h-3 w-24" />
-    </div>
-  </div>
-);
+import { Link } from "react-router-dom";
+import { format } from "date-fns";
+import { CalendarDays } from "lucide-react";
+import { AppShell } from "@/components/shell/AppShell";
+import {
+  DateTile, EmptyState, PageHeader, PageSkeleton, SectionHeader, SkeletonBlock, StatStrip,
+} from "@/components/shell/page";
+import { CourseCardSkeleton } from "@/components/CourseCard";
+import { useDateLocale } from "@/features/learning/hooks";
 
 const TeacherDashboard = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const locale = useDateLocale();
   const { user, profile, loading: authLoading } = useAuth();
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [courses, setCourses] = useState<any[]>([]);
   const [scheduledClasses, setScheduledClasses] = useState<any[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
-
-  useActivityTracker();
 
   useEffect(() => {
     if (!authLoading) {
@@ -149,255 +112,102 @@ const TeacherDashboard = () => {
     setDataLoading(false);
   };
 
-  const formatClassDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return {
-      day: d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(),
-      date: d.getDate(),
-      time: d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-    };
-  };
-
   // Stats calculations
   const totalStudents = courses.reduce((sum, c) => sum + (c.enrolled_count || 0), 0);
   const totalLessons = courses.reduce((sum, c) => sum + (c.lesson_count || 0), 0);
   const totalChapters = courses.reduce((sum, c) => sum + (c.chapter_count || 0), 0);
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-2 border-gray-300 border-t-[#006d2c] mx-auto mb-3"></div>
-          <p className="text-gray-500 text-sm">{t('common.loading')}</p>
-        </div>
-      </div>
-    );
-  }
-
+  if (authLoading) return <AppShell role="teacher"><PageSkeleton /></AppShell>;
   if (!user) return null;
 
+  const firstName = profile?.full_name?.split(' ')[0];
+  const createCourse = (
+    <Button onClick={() => navigate("/create-course")}>
+      <Plus />
+      {t('courses.createCourse')}
+    </Button>
+  );
+
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
-        <TeacherSidebar />
+    <AppShell role="teacher">
+      <PageHeader
+        title={firstName ? `${t('teacher.dashboard.welcomeBack')}, ${firstName}` : t('teacher.dashboard.welcomeBack')}
+        description={t('teacher.dashboard.happeningToday')}
+        actions={createCourse}
+      />
 
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <TeacherHeader
-            title={`${t('teacher.dashboard.welcomeBack')}, ${profile?.full_name?.split(' ')[0] || t('onboarding.teacher')}`}
-            subtitle={t('teacher.dashboard.happeningToday')}
-            loading={dataLoading}
-          />
+      <StatStrip
+        loading={dataLoading}
+        stats={[
+          { label: t('nav.courses'), value: courses.length },
+          { label: t('nav.students'), value: totalStudents, onClick: () => navigate("/teacher/students") },
+          { label: t('teacher.dashboard.chapters'), value: totalChapters },
+          { label: t('teacher.dashboard.lessons'), value: totalLessons },
+        ]}
+      />
 
-          <main className="flex-1 overflow-y-auto p-4">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Stats */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {dataLoading ? (
-                  <>
-                    <StatCardSkeleton />
-                    <StatCardSkeleton />
-                    <StatCardSkeleton />
-                    <StatCardSkeleton />
-                  </>
-                ) : (
-                  <>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium text-gray-600">{t('nav.courses')}</CardTitle>
-                        <BookOpen className="h-4 w-4 text-gray-400" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{courses.length}</div>
-                        <p className="text-xs text-gray-500">{t('teacher.dashboard.activeCourses')}</p>
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium text-gray-600">{t('nav.students')}</CardTitle>
-                        <Users className="h-4 w-4 text-gray-400" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{totalStudents}</div>
-                        <p className="text-xs text-gray-500">{t('courses.enrolled')}</p>
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium text-gray-600">{t('teacher.dashboard.lessons')}</CardTitle>
-                        <PlayCircle className="h-4 w-4 text-gray-400" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{totalLessons}</div>
-                        <p className="text-xs text-gray-500">{t('teacher.dashboard.totalLessons')}</p>
-                      </CardContent>
-                    </Card>
-
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium text-gray-600">{t('teacher.dashboard.chapters')}</CardTitle>
-                        <Layers className="h-4 w-4 text-gray-400" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{totalChapters}</div>
-                        <p className="text-xs text-gray-500">{t('teacher.dashboard.totalChapters')}</p>
-                      </CardContent>
-                    </Card>
-                  </>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Main Content */}
-                <div className="lg:col-span-2 space-y-6">
-                  {/* Quick Action */}
-                  <Card className="bg-[#006d2c] text-white">
-                    <CardContent className="p-5">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h3 className="font-semibold mb-1">{t('teacher.dashboard.readyToCreate')}</h3>
-                          <p className="text-sm text-white/80">{t('teacher.dashboard.shareKnowledge')}</p>
-                        </div>
-                        <Button
-                          onClick={() => navigate("/create-course")}
-                          className="bg-white text-[#006d2c] hover:bg-gray-100"
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          {t('courses.createCourse')}
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Courses */}
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <CardTitle className="text-lg">{t('teacher.dashboard.myCourses')}</CardTitle>
-                          <CardDescription>{t('teacher.dashboard.manageEdit')}</CardDescription>
-                        </div>
-                        {!dataLoading && courses.length > 0 && (
-                          <Badge variant="secondary">{courses.length}</Badge>
-                        )}
-                      </div>
-                    </CardHeader>
-                    <CardContent>
-                      {dataLoading ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <CourseCardSkeleton />
-                          <CourseCardSkeleton />
-                          <CourseCardSkeleton />
-                        </div>
-                      ) : courses.length === 0 ? (
-                        <div className="text-center py-10">
-                          <BookOpen className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                          <h3 className="font-medium text-gray-900 mb-1">{t('teacher.dashboard.noCourses')}</h3>
-                          <p className="text-sm text-gray-500 mb-4">{t('teacher.dashboard.createFirst')}</p>
-                          <Button onClick={() => navigate("/create-course")} className="bg-[#006d2c] hover:bg-[#005523]">
-                            <Plus className="h-4 w-4 mr-2" />
-                            {t('courses.createCourse')}
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {courses.map((course, index) => {
-                            const gradients = [
-                              'from-blue-500 to-purple-600',
-                              'from-green-500 to-teal-600',
-                              'from-orange-500 to-red-600',
-                              'from-pink-500 to-rose-600',
-                              'from-indigo-500 to-blue-600',
-                              'from-yellow-500 to-orange-600',
-                            ];
-                            return (
-                              <CourseCard
-                                key={course.id}
-                                course={course}
-                                onClick={() => navigate(`/course/${course.id}`)}
-                                onEdit={() => navigate(`/create-course?edit=${course.id}`)}
-                                gradient={gradients[index % gradients.length]}
-                                showTeacher={false}
-                              />
-                            );
-                          })}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                </div>
-
-                {/* Sidebar */}
-                <div className="space-y-6">
-                  {/* Calendar */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base">{t('teacher.dashboard.calendar')}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <Calendar
-                        mode="single"
-                        selected={date}
-                        onSelect={setDate}
-                        className="rounded-md w-full"
-                        modifiers={{
-                          scheduled: scheduledClasses.map(sc => new Date(sc.scheduled_time))
-                        }}
-                        modifiersStyles={{
-                          scheduled: {
-                            backgroundColor: '#006d2c',
-                            color: 'white',
-                            borderRadius: '50%'
-                          }
-                        }}
-                      />
-                    </CardContent>
-                  </Card>
-
-                  {/* Upcoming Classes */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base">{t('teacher.dashboard.upcomingClasses')}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {dataLoading ? (
-                        <>
-                          <UpcomingClassSkeleton />
-                          <UpcomingClassSkeleton />
-                        </>
-                      ) : scheduledClasses.length === 0 ? (
-                        <div className="text-center py-6">
-                          <CalendarIcon className="h-8 w-8 text-gray-300 mx-auto mb-2" />
-                          <p className="text-sm text-gray-500">{t('schedule.noUpcomingClasses')}</p>
-                        </div>
-                      ) : (
-                        scheduledClasses.slice(0, 3).map((classItem) => {
-                          const { day, date: classDate, time } = formatClassDate(classItem.scheduled_time);
-                          return (
-                            <div key={classItem.id} className="flex items-start gap-3 p-3 rounded-lg bg-gray-50 hover:bg-gray-100 transition-colors">
-                              <div className="w-12 h-12 rounded-lg bg-white border flex flex-col items-center justify-center text-center">
-                                <span className="text-[10px] font-medium text-gray-500">{day}</span>
-                                <span className="text-lg font-bold text-gray-900">{classDate}</span>
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <h5 className="font-medium text-sm text-gray-900 truncate">{classItem.title}</h5>
-                                <p className="text-xs text-gray-500 truncate">{classItem.courses?.title}</p>
-                                <p className="text-xs text-gray-400 mt-1">{time}</p>
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
+      <div className="grid gap-x-8 gap-y-10 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <section aria-labelledby="my-courses">
+          <SectionHeader id="my-courses" title={t('teacher.dashboard.myCourses')} />
+          {dataLoading ? (
+            <div className="grid gap-5 sm:grid-cols-2">{[0, 1].map((item) => <CourseCardSkeleton key={item} />)}</div>
+          ) : courses.length === 0 ? (
+            <EmptyState icon={BookOpen} title={t('teacher.dashboard.noCourses')} description={t('teacher.dashboard.createFirst')} action={createCourse} />
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2">
+              {courses.map((course) => (
+                <CourseCard key={course.id} course={course} headingLevel="h3" onEdit={() => navigate(`/create-course?edit=${course.id}`)} />
+              ))}
             </div>
-          </main>
+          )}
+        </section>
+
+        <div className="grid content-start gap-8 sm:grid-cols-2 xl:grid-cols-1">
+          <section aria-labelledby="upcoming-classes">
+            <SectionHeader
+              id="upcoming-classes"
+              title={t('teacher.dashboard.upcomingClasses')}
+              action={<Link to="/teacher/schedule" className="text-sm font-semibold text-forest hover:underline">{t('teacher.dashboard.calendar')}</Link>}
+            />
+            <div className="surface px-5 py-4">
+              {dataLoading ? (
+                <div className="space-y-3"><SkeletonBlock className="h-12" /><SkeletonBlock className="h-12" /></div>
+              ) : scheduledClasses.length === 0 ? (
+                <EmptyState bare icon={CalendarDays} title={t('schedule.noUpcomingClasses')} className="py-6" />
+              ) : (
+                <ul className="divide-y">
+                  {scheduledClasses.slice(0, 3).map((classItem) => {
+                    const start = new Date(classItem.scheduled_time);
+                    return (
+                      <li key={classItem.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                        <DateTile date={start} locale={locale} />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-forest">{classItem.title}</p>
+                          <p className="mt-0.5 truncate text-meta">{classItem.courses?.title}</p>
+                          <p className="mt-0.5 text-meta">{format(start, "EEEE, HH:mm", { locale })}</p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          <section aria-label={t('teacher.dashboard.calendar')} className="surface self-start px-4 py-4">
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={setDate}
+              locale={locale}
+              className="w-full p-0"
+              modifiers={{ scheduled: scheduledClasses.map((sc) => new Date(sc.scheduled_time)) }}
+              modifiersClassNames={{ scheduled: "[&:not([aria-selected])]:bg-sage/60 font-semibold text-forest" }}
+            />
+          </section>
         </div>
       </div>
-    </SidebarProvider>
+    </AppShell>
   );
 };
 

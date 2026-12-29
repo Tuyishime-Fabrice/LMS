@@ -1,19 +1,17 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, BookOpen, Eye, GraduationCap, CheckCircle, Clock } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import { BookOpen, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
-import { Progress } from "@/components/ui/progress";
+import { AppShell } from "@/components/shell/AppShell";
+import { format } from "date-fns";
+import {
+  EmptyState, PageHeader, PageSkeleton, Panel, Person, ProgressBar, SearchField, StatStrip, Toolbar,
+} from "@/components/shell/page";
 
 interface StudentProgress {
   id: string;
@@ -163,127 +161,113 @@ export default function AdminStudentProgress() {
     finally { setLoadingDetail(false); }
   };
 
-  const getProgressColor = (p: number) => p >= 80 ? "text-green-600" : p >= 50 ? "text-yellow-600" : "text-red-600";
-  const getProgressBg = (p: number) => p >= 80 ? "bg-green-100 text-green-800" : p >= 50 ? "bg-yellow-100 text-yellow-800" : "bg-red-100 text-red-800";
+  if (loading) return <AppShell role="admin"><PageSkeleton /></AppShell>;
 
-  if (loading) return <LoadingSpinner />;
-
-  const avgProgress = students.length > 0 ? Math.round(students.reduce((a, s) => a + s.progress_percentage, 0) / students.length) : 0;
-  const completedStudents = students.filter(s => s.progress_percentage === 100).length;
+  const avgProgress = students.length > 0 ? Math.round(students.reduce((sum, student) => sum + student.progress_percentage, 0) / students.length) : 0;
+  const completed = students.filter((student) => student.progress_percentage === 100).length;
+  const inProgress = students.filter((student) => student.progress_percentage > 0 && student.progress_percentage < 100).length;
+  const day = (date: string) => format(new Date(date), "d MMM yyyy");
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
-        <AdminSidebar />
-        <div className="flex-1 flex flex-col p-4">
-          <header className="bg-white rounded-2xl shadow mb-6">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-2xl">
-              <div className="flex items-center justify-between flex-wrap gap-4">
-                <div className="flex items-center gap-4">
-                  <SidebarTrigger className="text-white" />
-                  <div className="text-white"><h1 className="text-2xl font-bold">Student Progress</h1><p className="text-sm opacity-90">Track every student's course progress</p></div>
-                </div>
-                <Badge variant="secondary" className="text-lg px-4 py-2">{filteredStudents.length} Students</Badge>
-              </div>
-            </div>
-          </header>
+    <AppShell role="admin">
+      <PageHeader title="Student progress" description="How far each student is through the courses they joined." />
 
-          <main className="flex-1 overflow-auto">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card><CardContent className="p-6 flex justify-between items-center"><div><p className="text-sm text-gray-600">Total Students</p><p className="text-3xl font-bold text-blue-600">{students.length}</p></div><GraduationCap className="h-10 w-10 text-blue-500" /></CardContent></Card>
-                <Card><CardContent className="p-6 flex justify-between items-center"><div><p className="text-sm text-gray-600">Avg Progress</p><p className="text-3xl font-bold text-purple-600">{avgProgress}%</p></div><BookOpen className="h-10 w-10 text-purple-500" /></CardContent></Card>
-                <Card><CardContent className="p-6 flex justify-between items-center"><div><p className="text-sm text-gray-600">Completed</p><p className="text-3xl font-bold text-green-600">{completedStudents}</p></div><CheckCircle className="h-10 w-10 text-green-500" /></CardContent></Card>
-                <Card><CardContent className="p-6 flex justify-between items-center"><div><p className="text-sm text-gray-600">In Progress</p><p className="text-3xl font-bold text-orange-600">{students.length - completedStudents}</p></div><Clock className="h-10 w-10 text-orange-500" /></CardContent></Card>
-              </div>
+      <StatStrip stats={[
+        { label: "Students", value: students.length },
+        { label: "Average progress", value: `${avgProgress}%` },
+        { label: "In progress", value: inProgress },
+        { label: "Completed everything", value: completed },
+      ]} />
 
-              {/* Filters */}
-              <Card><CardContent className="p-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" /><Input placeholder="Search students..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" /></div>
-                  <Select value={selectedCourse} onValueChange={setSelectedCourse}><SelectTrigger><SelectValue placeholder="Filter by course" /></SelectTrigger><SelectContent><SelectItem value="all">All Courses</SelectItem>{courses.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent></Select>
-                </div>
-              </CardContent></Card>
+      <Toolbar>
+        <SearchField placeholder="Search by name or email" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+        <Select value={selectedCourse} onValueChange={setSelectedCourse}>
+          <SelectTrigger className="w-full sm:w-72" aria-label="Course"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All courses</SelectItem>
+            {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </Toolbar>
 
+      <Panel flush>
+        {filteredStudents.length === 0 ? (
+          <EmptyState bare icon={GraduationCap} title="No students found" description="Progress appears here once students join a course." />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead className="w-56">Progress</TableHead>
+                <TableHead className="text-right">Lessons</TableHead>
+                <TableHead className="text-right">Courses</TableHead>
+                <TableHead>Last activity</TableHead>
+                <TableHead><span className="sr-only">Details</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredStudents.map((student) => (
+                <TableRow key={student.id}>
+                  <TableCell><Person name={student.full_name} detail={[student.email, student.phone].filter(Boolean).join(" · ")} /></TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <ProgressBar size="sm" value={student.progress_percentage} label={`Progress of ${student.full_name}`} className="w-28" />
+                      <span className="tabular text-sm font-semibold text-forest">{student.progress_percentage}%</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="tabular text-right">{student.completed_lessons}/{student.total_lessons}</TableCell>
+                  <TableCell className="tabular text-right">{student.total_courses}</TableCell>
+                  <TableCell className="tabular whitespace-nowrap text-muted-foreground">{student.last_activity ? day(student.last_activity) : "Never"}</TableCell>
+                  <TableCell className="text-right">
+                    <Button size="sm" variant="outline" onClick={() => fetchStudentDetail(student)} disabled={loadingDetail}>Details</Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
 
-              {/* Students Table */}
-              <Card><CardContent className="p-0">
-                <Table>
-                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Courses</TableHead><TableHead>Lessons</TableHead><TableHead>Progress</TableHead><TableHead>Last Activity</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {filteredStudents.length === 0 ? <TableRow><TableCell colSpan={6} className="text-center py-8 text-gray-500">No students found</TableCell></TableRow> : filteredStudents.map(student => (
-                      <TableRow key={student.id}>
-                        <TableCell>
-                          <p className="font-medium">{student.full_name}</p>
-                          <p className="text-sm text-gray-500">{student.email}</p>
-                          {student.phone && <p className="text-sm text-blue-600">{student.phone}</p>}
-                        </TableCell>
-                        <TableCell><div className="flex items-center gap-2"><BookOpen className="h-4 w-4 text-blue-600" /><span>{student.total_courses}</span></div></TableCell>
-                        <TableCell><span className="text-sm">{student.completed_lessons}/{student.total_lessons}</span></TableCell>
-                        <TableCell>
-                          <div className="space-y-1 w-32">
-                            <div className="flex justify-between text-sm"><span className={getProgressColor(student.progress_percentage)}>{student.progress_percentage}%</span></div>
-                            <Progress value={student.progress_percentage} className="h-2" />
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-sm text-gray-500">{student.last_activity ? new Date(student.last_activity).toLocaleDateString() : "Never"}</TableCell>
-                        <TableCell><Button size="sm" variant="outline" onClick={() => fetchStudentDetail(student)} disabled={loadingDetail}><Eye className="h-4 w-4 mr-1" />Details</Button></TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent></Card>
-            </div>
-          </main>
-        </div>
-      </div>
-
-      {/* Detail Dialog */}
       <Dialog open={showDetailDialog} onOpenChange={setShowDetailDialog}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Progress Details</DialogTitle>
-            <DialogDescription>
-              <span className="block">{selectedStudent?.student.full_name} - {selectedStudent?.student.email}</span>
-              {selectedStudent?.student.phone && <span className="block text-blue-600">{selectedStudent?.student.phone}</span>}
-            </DialogDescription>
+            <DialogTitle>{selectedStudent?.student.full_name}</DialogTitle>
+            <DialogDescription>{[selectedStudent?.student.email, selectedStudent?.student.phone].filter(Boolean).join(" · ")}</DialogDescription>
           </DialogHeader>
           {selectedStudent && (
-            <div className="space-y-4">
-              {/* Overall Stats */}
-              <div className="grid grid-cols-3 gap-4">
-                <Card><CardContent className="p-4 text-center"><p className="text-sm text-gray-600">Courses</p><p className="text-2xl font-bold">{selectedStudent.courses.length}</p></CardContent></Card>
-                <Card><CardContent className="p-4 text-center"><p className="text-sm text-gray-600">Lessons Done</p><p className="text-2xl font-bold">{selectedStudent.courses.reduce((a, c) => a + c.completed_lessons, 0)}/{selectedStudent.courses.reduce((a, c) => a + c.total_lessons, 0)}</p></CardContent></Card>
-                <Card><CardContent className="p-4 text-center"><p className="text-sm text-gray-600">Overall</p><p className="text-2xl font-bold">{selectedStudent.student.progress_percentage}%</p></CardContent></Card>
-              </div>
-
-              {/* Course Breakdown */}
-              <h3 className="font-semibold text-lg mt-4">Course Progress</h3>
-              {selectedStudent.courses.length === 0 ? <p className="text-gray-500">No courses enrolled</p> : (
-                <div className="space-y-3">
-                  {selectedStudent.courses.map(course => (
-                    <Card key={course.course_id}>
-                      <CardContent className="p-4">
-                        <div className="flex justify-between items-start mb-2">
-                          <div><p className="font-medium">{course.course_title}</p><p className="text-sm text-gray-500">by {course.teacher_name}</p></div>
-                          <Badge className={getProgressBg(course.progress_percentage)}>{course.progress_percentage}%</Badge>
-                        </div>
-                        <Progress value={course.progress_percentage} className="h-2 mb-2" />
-                        <div className="flex justify-between text-sm text-gray-600">
-                          <span>Lessons: {course.completed_lessons}/{course.total_lessons}</span>
-                          <span>Enrolled: {new Date(course.enrolled_at).toLocaleDateString()}</span>
-                          {course.last_lesson_completed && <span>Last: {new Date(course.last_lesson_completed).toLocaleDateString()}</span>}
-                        </div>
-                      </CardContent>
-                    </Card>
+            <div>
+              <StatStrip className="mb-6" stats={[
+                { label: "Courses", value: selectedStudent.courses.length },
+                { label: "Lessons done", value: `${selectedStudent.student.completed_lessons}/${selectedStudent.student.total_lessons}` },
+                { label: "Overall", value: `${selectedStudent.student.progress_percentage}%` },
+              ]} />
+              {selectedStudent.courses.length === 0 ? (
+                <EmptyState bare icon={BookOpen} title="No courses yet" className="py-8" />
+              ) : (
+                <ul className="divide-y rounded-lg border">
+                  {selectedStudent.courses.map((course) => (
+                    <li key={course.course_id} className="px-5 py-4">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <p className="text-sm font-semibold text-forest">{course.course_title}</p>
+                        <span className="tabular text-sm font-semibold text-forest">{course.progress_percentage}%</span>
+                      </div>
+                      <ProgressBar size="sm" value={course.progress_percentage} label={course.course_title} className="my-2.5" />
+                      <p className="text-meta">
+                        {[
+                          course.teacher_name,
+                          `${course.completed_lessons}/${course.total_lessons} lessons`,
+                          `enrolled ${day(course.enrolled_at)}`,
+                          course.last_lesson_completed && `last lesson ${day(course.last_lesson_completed)}`,
+                        ].filter(Boolean).join(" · ")}
+                      </p>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </div>
           )}
         </DialogContent>
       </Dialog>
-    </SidebarProvider>
+    </AppShell>
   );
 }

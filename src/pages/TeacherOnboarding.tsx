@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { User, Image } from "lucide-react";
+import { Image } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAppAuth } from "@/contexts/AuthContext";
@@ -193,7 +193,7 @@ const TeacherOnboarding = () => {
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-50">
+    <div className="min-h-screen flex bg-muted/60">
       {/* Left Sidebar - Green */}
       <div className="w-80 bg-gradient-to-br from-[#006d2c] to-[#006d2c] p-8 flex flex-col">
         <div className="flex items-center gap-3 mb-12">
@@ -202,17 +202,17 @@ const TeacherOnboarding = () => {
             alt="DataPlus Logo"
             className="w-10 h-10 object-contain"
           />
-          <span className="text-2xl font-bold text-white">DataPlus Labs</span>
+          <span className="text-2xl font-semibold text-white">DataPlus Labs</span>
         </div>
 
         {/* Step Indicator */}
         <div className="flex-1 space-y-8">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-white text-[#006d2c]">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-card text-forest">
               <Image className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-bold text-white">Teacher Profile</h3>
+              <h3 className="font-semibold text-white">Teacher Profile</h3>
               <p className="text-sm text-white/90">Complete your profile to get started</p>
             </div>
           </div>
@@ -228,8 +228,8 @@ const TeacherOnboarding = () => {
         <div className="w-full max-w-2xl">
           <div className="space-y-6">
             <div>
-              <h1 className="text-4xl font-bold text-black mb-3">Welcome, Teacher!</h1>
-              <p className="text-gray-600">
+              <h1 className="text-4xl font-semibold text-foreground mb-3">Welcome, Teacher!</h1>
+              <p className="text-muted-foreground">
                 Let's set up your profile so you can start creating amazing courses.
               </p>
             </div>
@@ -237,7 +237,7 @@ const TeacherOnboarding = () => {
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName" className="text-sm font-medium text-gray-700">
+                  <Label htmlFor="firstName" className="text-sm font-medium text-slate-green">
                     First name *
                   </Label>
                   <Input
@@ -245,11 +245,11 @@ const TeacherOnboarding = () => {
                     placeholder="John"
                     value={formData.firstName}
                     onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    className="h-12 border-gray-300 rounded-lg"
+                    className="h-12 border-border rounded-lg"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName" className="text-sm font-medium text-gray-700">
+                  <Label htmlFor="lastName" className="text-sm font-medium text-slate-green">
                     Last name *
                   </Label>
                   <Input
@@ -257,13 +257,13 @@ const TeacherOnboarding = () => {
                     placeholder="Doe"
                     value={formData.lastName}
                     onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    className="h-12 border-gray-300 rounded-lg"
+                    className="h-12 border-border rounded-lg"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="email" className="text-sm font-medium text-slate-green">
                   Email *
                 </Label>
                 <Input
@@ -272,12 +272,12 @@ const TeacherOnboarding = () => {
                   placeholder="john.doe@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="h-12 border-gray-300 rounded-lg"
+                  className="h-12 border-border rounded-lg"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="telephone" className="text-sm font-medium text-gray-700">
+                <Label htmlFor="telephone" className="text-sm font-medium text-slate-green">
                   Telephone number *
                 </Label>
                 <Input
@@ -286,25 +286,25 @@ const TeacherOnboarding = () => {
                   placeholder="+250 788 123 456"
                   value={formData.telephone}
                   onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
-                  className="h-12 border-gray-300 rounded-lg"
+                  className="h-12 border-border rounded-lg"
                 />
               </div>
 
               {/* Avatar Selection */}
               <div className="space-y-3">
-                <Label className="text-sm font-medium text-gray-700">
+                <Label className="text-sm font-medium text-slate-green">
                   Choose your avatar *
                 </Label>
-                <div className="grid grid-cols-7 gap-3 max-h-64 overflow-y-auto p-2 border border-gray-200 rounded-lg">
+                <div className="grid grid-cols-7 gap-3 max-h-64 overflow-y-auto p-2 border border-border rounded-lg">
                   {avatars.map((avatar, index) => (
                     <button
                       key={index}
                       type="button"
                       onClick={() => setFormData({ ...formData, avatar })}
-                      className={`relative rounded-full overflow-hidden border-4 transition-all hover:scale-110 ${
+                      className={`relative rounded-full overflow-hidden border-4 transition-all ${
                         formData.avatar === avatar
-                          ? "border-[#006d2c] ring-4 ring-[#006d2c]/30"
-                          : "border-gray-200 hover:border-[#006d2c]/50"
+                          ? "border-forest ring-4 ring-eucalyptus/40"
+                          : "border-border hover:border-eucalyptus/60"
                       }`}
                     >
                       <img
@@ -313,7 +313,7 @@ const TeacherOnboarding = () => {
                         className="w-full h-full object-cover aspect-square"
                       />
                       {formData.avatar === avatar && (
-                        <div className="absolute inset-0 bg-[#006d2c]/20 flex items-center justify-center">
+                        <div className="absolute inset-0 bg-leaf flex items-center justify-center">
                           <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                           </svg>
@@ -323,7 +323,7 @@ const TeacherOnboarding = () => {
                   ))}
                 </div>
                 {formData.avatar && (
-                  <p className="text-sm text-[#006d2c] font-medium">✓ Avatar selected</p>
+                  <p className="text-sm text-forest font-medium">✓ Avatar selected</p>
                 )}
               </div>
             </div>
@@ -332,7 +332,7 @@ const TeacherOnboarding = () => {
               <Button
                 onClick={handleComplete}
                 disabled={loading}
-                className="bg-[#006d2c] hover:bg-[#006d2c] text-black font-medium h-12 px-8"
+                className="bg-forest hover:bg-primary-hover text-foreground font-medium h-12 px-8"
               >
                 {loading ? "Saving..." : "Complete Setup"}
               </Button>

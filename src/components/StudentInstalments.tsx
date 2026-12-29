@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Calendar, CreditCard } from "lucide-react";
 import { formatPrice } from "@/services/paymentService";
+import { format } from "date-fns";
+import { StatusPill } from "@/components/shell/page";
 import { PurchaseDialog } from "@/components/PurchaseDialog";
+import { cn } from "@/lib/utils";
 
 interface PendingInstalment {
     schedule_id: string;
@@ -19,7 +19,7 @@ interface PendingInstalment {
     status: string;
 }
 
-export function StudentInstalments() {
+export function StudentInstalments({ className }: { className?: string }) {
     const [items, setItems] = useState<PendingInstalment[]>([]);
     const [loading, setLoading] = useState(true);
     const [payTarget, setPayTarget] = useState<PendingInstalment | null>(null);
@@ -43,48 +43,38 @@ export function StudentInstalments() {
 
     if (loading) return null;
     if (items.length === 0) return null;
+    const total = items.reduce((sum, item) => sum + Number(item.amount), 0);
 
     return (
         <>
-            <Card className="mb-6 border-amber-200 bg-amber-50/50">
-                <CardHeader className="pb-2">
-                    <CardTitle className="text-lg flex items-center gap-2">
-                        <CreditCard className="h-5 w-5 text-amber-600" />
-                        Pending instalments
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                    {items.map((item) => (
-                        <div
-                            key={item.schedule_id}
-                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white rounded-lg border"
-                        >
-                            <div>
-                                <p className="font-medium">{item.course_title}</p>
-                                <p className="text-sm text-gray-600">
-                                    Instalment {item.instalment_number} ·{" "}
-                                    {formatPrice(Number(item.amount), item.currency)}
-                                </p>
-                                <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
-                                    <Calendar className="h-3 w-3" />
-                                    Due {new Date(item.due_date).toLocaleDateString()}
-                                    {item.status === "overdue" && (
-                                        <Badge variant="destructive" className="text-[10px]">
-                                            Overdue
-                                        </Badge>
-                                    )}
+            <section aria-labelledby="instalments-title" className={cn("surface overflow-hidden", className)}>
+                <div className="flex items-baseline justify-between gap-4 border-b px-5 py-3.5">
+                    <h2 id="instalments-title" className="text-card-title">Pending instalments</h2>
+                    <p className="tabular text-sm text-muted-foreground">{formatPrice(total, items[0].currency)} to pay</p>
+                </div>
+                <ul className="divide-y">
+                    {items.map((item) => {
+                        const overdue = item.status === "overdue";
+                        return (
+                            <li key={item.schedule_id} className="grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1 px-5 py-3.5 sm:grid-cols-[1fr_auto_auto]">
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold text-forest">{item.course_title}</p>
+                                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta">
+                                        Instalment {item.instalment_number}
+                                        <StatusPill tone={overdue ? "red" : "amber"}>
+                                            {overdue ? "Overdue since" : "Due"} {format(new Date(item.due_date), "d MMM yyyy")}
+                                        </StatusPill>
+                                    </p>
                                 </div>
-                            </div>
-                            <Button
-                                className="bg-[#006d2c] hover:bg-[#005523] shrink-0"
-                                onClick={() => setPayTarget(item)}
-                            >
-                                Pay now
-                            </Button>
-                        </div>
-                    ))}
-                </CardContent>
-            </Card>
+                                <p className="tabular text-sm font-semibold text-forest max-sm:col-start-1">{formatPrice(Number(item.amount), item.currency)}</p>
+                                <Button size="sm" variant={overdue ? "default" : "outline"} className="max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1" onClick={() => setPayTarget(item)}>
+                                    Pay now
+                                </Button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
 
             {payTarget && (
                 <PurchaseDialog

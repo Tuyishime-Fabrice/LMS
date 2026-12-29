@@ -1,71 +1,108 @@
-@import "@fontsource/poppins/500.css";
-@import "@fontsource/poppins/600.css";
+@import "@fontsource-variable/onest";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /*
- * DataPlus Academy design tokens.
- * Every colour in the product comes from here (HSL triplets, so Tailwind
- * opacity modifiers keep working). Change the brand in this file only.
+ * DATA+ Academy design tokens
+ * ---------------------------------------------------------------------------
+ * Source of truth: the DATA+ brand sheet. Colours are HSL triplets so Tailwind
+ * opacity modifiers keep working. Change the brand here and nowhere else.
  *
- *   forest  #0F2A1D  navigation ink, headings, the Continue Learning panel
- *   green   #006D2C  DataPlus green: primary actions, progress, active state
- *   leaf    #E6F2EA  tinted surfaces behind green content
- *   paper   #F7F7F3  app background (warm off-white)
- *   surface #FFFFFF  cards and panels
- *   ink     #18211C  body text       line #E3E6E0 hairlines
+ *   Primary (60%)    forest      #123D35  sidebar, hero, primary buttons, headings
+ *   Neutral (25%)    ivory       #F5F4EC  page background        white  cards
+ *   Accent  (10%)    lime        #C8F169  the one key action, active state
+ *   Support  (5%)    eucalyptus  #6B9C85  illustrations, secondary marks
+ *
+ *   ink #101B18 text   slate #394842 supporting text   muted #65736D captions
+ *   mist #DCE4DE borders   sage #B9D8C8 text and marks on forest
+ *   success #247A55   info #3478B8   warning #A66A16   error #C44747
+ *
+ * Each status colour also has an `-ink` step (for text on its own tint, AA)
+ * and a `-surface` tint.
  */
 @layer base {
   :root {
-    --background: 60 20% 96%;
-    --foreground: 147 16% 11%;
+    --background: 53.3 31% 94.3%;
+    --foreground: 163.6 25.6% 8.4%;
 
     --card: 0 0% 100%;
-    --card-foreground: 147 16% 11%;
+    --card-foreground: 163.6 25.6% 8.4%;
     --popover: 0 0% 100%;
-    --popover-foreground: 147 16% 11%;
+    --popover-foreground: 163.6 25.6% 8.4%;
 
-    --primary: 144 100% 21%;
+    /* Brand */
+    --forest: 168.8 54.4% 15.5%;
+    --forest-foreground: 53.3 31% 94.3%;
+    --forest-raised: 169.8 49.5% 21%;
+    --forest-deep: 169.4 56.7% 11.8%;
+    --lime: 78.1 82.9% 67.8%;
+    --lime-hover: 78.3 75.8% 62.7%;
+    --lime-foreground: 168.8 54.4% 15.5%;
+    --eucalyptus: 151.8 19.8% 51.6%;
+    --sage: 149 28.4% 78.6%;
+    --mist: 135 12.9% 87.8%;
+    --slate-green: 156 11.6% 25.3%;
+    --ivory: 53.3 31% 94.3%;
+
+    --primary: 168.8 54.4% 15.5%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 144 100% 17%;
+    --primary-hover: 169.8 49.5% 21%;
 
-    --forest: 151 47% 11%;
-    --forest-foreground: 120 20% 96%;
-    --leaf: 140 32% 93%;
-    --leaf-foreground: 146 60% 16%;
+    --leaf: 137.1 20% 93.1%;
+    --leaf-foreground: 168.8 54.4% 15.5%;
+    --secondary: 137.1 20% 93.1%;
+    --secondary-foreground: 168.8 54.4% 15.5%;
+    --muted: 55 25% 90.6%;
+    --muted-foreground: 154.3 8% 39%;
+    --accent: 137.1 20% 93.1%;
+    --accent-foreground: 168.8 54.4% 15.5%;
 
-    --secondary: 140 32% 93%;
-    --secondary-foreground: 146 60% 16%;
-    --muted: 75 12% 93%;
-    --muted-foreground: 143 6% 37%;
-    --accent: 140 32% 93%;
-    --accent-foreground: 146 60% 16%;
-
-    --success: 144 100% 21%;
-    --warning: 35 92% 33%;
-    --warning-surface: 43 96% 93%;
-    --destructive: 4 74% 42%;
+    /* Status */
+    --success: 154.2 54.4% 31%;
+    --success-ink: 154.2 58% 26%;
+    --success-surface: 147.7 31.7% 92%;
+    --warning: 35 76.6% 36.9%;
+    --warning-ink: 35 79% 30%;
+    --warning-surface: 38.4 71.4% 93.1%;
+    --destructive: 0 51.4% 52.4%;
+    --destructive-ink: 0 50% 45%;
     --destructive-foreground: 0 0% 100%;
-    --destructive-surface: 6 80% 96%;
-    --info: 207 72% 35%;
-    --info-surface: 207 75% 95%;
+    --destructive-surface: 3.8 66.7% 95.3%;
+    --info: 209.1 55.9% 46.3%;
+    --info-ink: 209.1 57% 38.8%;
+    --info-surface: 210 53.3% 94.1%;
 
-    --border: 90 11% 89%;
-    --input: 90 9% 82%;
-    --ring: 144 100% 21%;
+    /* Data visualisation, from the brand sheet */
+    --chart-forest: 168.8 54.4% 15.5%;
+    --chart-eucalyptus: 151.8 19.8% 51.6%;
+    --chart-blue: 220.7 50.7% 55.5%;
+    --chart-amber: 35.9 61.7% 54.9%;
+    --chart-coral: 9.5 48.9% 57.1%;
+    --chart-violet: 256.2 30.7% 59.8%;
+    --chart-slate: 154.3 6.5% 42.4%;
+    --chart-sage: 149 28.4% 78.6%;
 
-    --radius: 0.75rem;
+    --border: 135 12.9% 87.8%;
+    --input: 140 11.1% 78.8%;
+    --ring: 168.8 54.4% 15.5%;
 
-    --sidebar-background: 60 20% 96%;
-    --sidebar-foreground: 147 12% 24%;
-    --sidebar-primary: 144 100% 21%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 100%;
-    --sidebar-accent-foreground: 151 47% 11%;
-    --sidebar-border: 90 11% 89%;
-    --sidebar-ring: 144 100% 21%;
+    /* 10px controls, 12px cards, 16px feature panels */
+    --radius: 0.625rem;
+
+    /* The sidebar is a forest field in every role */
+    --sidebar-background: 168.8 54.4% 15.5%;
+    --sidebar-foreground: 149 22% 82%;
+    --sidebar-primary: 78.1 82.9% 67.8%;
+    --sidebar-primary-foreground: 168.8 54.4% 15.5%;
+    --sidebar-accent: 169.8 42% 22.5%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 169.8 36% 23%;
+    --sidebar-ring: 78.1 82.9% 67.8%;
+
+    --shadow-raised: 0 1px 2px hsl(var(--forest) / 0.05), 0 8px 24px -12px hsl(var(--forest) / 0.18);
+    --shadow-overlay: 0 2px 6px hsl(var(--forest) / 0.06), 0 24px 56px -20px hsl(var(--forest) / 0.35);
 
     /* Motion: short, purposeful, and switched off for reduced-motion users. */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -73,90 +110,107 @@
     --duration-base: 220ms;
   }
 
+  /* Dark surfaces, built on Deep Ink. */
   .dark {
-    --background: 150 20% 7%;
-    --foreground: 120 12% 94%;
-    --card: 150 18% 10%;
-    --card-foreground: 120 12% 94%;
-    --popover: 150 18% 10%;
-    --popover-foreground: 120 12% 94%;
-    --primary: 144 62% 38%;
-    --primary-foreground: 0 0% 100%;
-    --primary-hover: 144 62% 44%;
-    --forest: 151 40% 14%;
-    --forest-foreground: 120 20% 96%;
-    --leaf: 146 30% 16%;
-    --leaf-foreground: 140 40% 82%;
-    --secondary: 146 30% 16%;
-    --secondary-foreground: 140 40% 82%;
-    --muted: 150 12% 15%;
-    --muted-foreground: 140 6% 64%;
-    --accent: 146 30% 16%;
-    --accent-foreground: 140 40% 82%;
-    --success: 144 62% 45%;
-    --warning: 38 90% 60%;
-    --warning-surface: 38 50% 14%;
-    --destructive: 4 70% 55%;
-    --destructive-foreground: 0 0% 100%;
-    --destructive-surface: 4 40% 14%;
-    --info: 207 80% 66%;
-    --info-surface: 207 40% 15%;
-    --border: 150 10% 18%;
-    --input: 150 10% 24%;
-    --ring: 144 62% 45%;
-    --sidebar-background: 150 20% 7%;
-    --sidebar-foreground: 120 10% 80%;
-    --sidebar-primary: 144 62% 45%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 150 18% 12%;
-    --sidebar-accent-foreground: 120 12% 94%;
-    --sidebar-border: 150 10% 18%;
-    --sidebar-ring: 144 62% 45%;
+    --background: 163.6 25.6% 8.4%;
+    --foreground: 53.3 20% 93%;
+    --card: 162 20% 11.5%;
+    --card-foreground: 53.3 20% 93%;
+    --popover: 162 20% 11.5%;
+    --popover-foreground: 53.3 20% 93%;
+    --primary: 78.1 82.9% 67.8%;
+    --primary-foreground: 168.8 54.4% 15.5%;
+    --primary-hover: 78.3 75.8% 62.7%;
+    --leaf: 164 24% 16%;
+    --leaf-foreground: 149 28.4% 78.6%;
+    --secondary: 164 24% 16%;
+    --secondary-foreground: 149 28.4% 78.6%;
+    --muted: 160 14% 16%;
+    --muted-foreground: 150 8% 66%;
+    --accent: 164 24% 16%;
+    --accent-foreground: 149 28.4% 78.6%;
+    --border: 158 12% 20%;
+    --input: 158 12% 27%;
+    --ring: 78.1 82.9% 67.8%;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
 
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
-    font-feature-settings: "tnum" 0;
+    @apply bg-background font-sans text-foreground antialiased;
   }
 
-  /* Poppins carries headings; everything else is the body face. */
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display tracking-tight;
+    @apply font-display;
+    letter-spacing: -0.015em;
     text-wrap: balance;
+  }
+
+  ::selection {
+    background: hsl(var(--lime));
+    color: hsl(var(--forest));
   }
 
   :focus-visible {
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
+
+  /* On forest, focus switches to lime so it stays visible. */
+  .on-forest :focus-visible {
+    outline-color: hsl(var(--lime));
+  }
 }
 
 @layer components {
-  /* Page titles and section titles, one scale for the whole product. */
-  .text-page-title { @apply font-display text-2xl font-semibold tracking-tight text-forest sm:text-[1.75rem] sm:leading-9; }
-  .text-section-title { @apply font-display text-lg font-semibold tracking-tight text-forest; }
-  .text-card-title { @apply font-display text-base font-semibold text-forest; }
+  /* Type scale. Marketing pages use display sizes, the product stays compact. */
+  .text-display { @apply font-display font-semibold text-[2.625rem] leading-[1.04] sm:text-6xl sm:leading-[1.02] xl:text-[4.5rem]; letter-spacing: -0.035em; }
+  .text-heading { @apply font-display font-semibold text-[2rem] leading-[1.1] text-forest sm:text-[2.75rem] sm:leading-[1.08]; letter-spacing: -0.03em; }
+  .text-page-title { @apply font-display text-[1.625rem] font-semibold leading-8 text-forest sm:text-[1.875rem] sm:leading-9; letter-spacing: -0.025em; }
+  .text-section-title { @apply font-display text-lg font-semibold leading-6 text-forest; }
+  .text-card-title { @apply font-display text-base font-semibold leading-snug text-forest; }
+  .text-lead { @apply text-lg leading-8 text-slate-green; }
   .text-meta { @apply text-[0.8125rem] leading-5 text-muted-foreground; }
 
-  /* The one surface style: white, hairline, no shadow. */
+  /* The one surface style: white, hairline, no resting shadow. */
   .surface { @apply rounded-xl border border-border bg-card; }
   .surface-interactive {
-    @apply surface transition-[border-color,box-shadow,transform] duration-200;
+    @apply surface transition-[border-color,box-shadow] duration-200;
   }
   .surface-interactive:hover {
-    border-color: hsl(var(--primary) / 0.45);
-    box-shadow: 0 6px 20px -12px hsl(var(--forest) / 0.35);
+    border-color: hsl(var(--eucalyptus) / 0.7);
+    box-shadow: var(--shadow-raised);
   }
+
+  /* Page gutter shared by every public page. */
+  .page-x { @apply mx-auto w-full max-w-[78rem] px-5 sm:px-8; }
+
+  /* Photographs sit inside the silhouette of the DATA+ mark: small corners on
+     the left, the full curve of the D on the right. */
+  .d-frame { @apply overflow-hidden; border-radius: 7% 48% 48% 7% / 6.5% 50% 50% 6.5%; }
+
+  /* Long-form text: policies, course descriptions, announcements. */
+  .prose-brand { @apply text-base leading-7 text-foreground/90; }
+  .prose-brand section + section { @apply mt-10; }
+  .prose-brand :where(h2) { @apply scroll-mt-28 font-display text-xl font-semibold tracking-[-0.02em] text-forest; }
+  .prose-brand :where(h3) { @apply mt-6 text-base font-semibold text-forest; }
+  .prose-brand :where(p, ul, ol, blockquote, table) { @apply mt-3; }
+  .prose-brand :where(ul) { @apply list-disc space-y-1.5 pl-5 marker:text-eucalyptus; }
+  .prose-brand :where(ol) { @apply list-decimal space-y-1.5 pl-5 marker:font-medium marker:text-muted-foreground; }
+  .prose-brand :where(a) { @apply font-semibold text-forest underline decoration-eucalyptus/60 underline-offset-4 hover:decoration-forest; }
+  .prose-brand :where(strong) { @apply font-semibold text-forest; }
+  .prose-brand :where(blockquote) { @apply border-l-[3px] border-eucalyptus pl-4 text-slate-green; }
+  .prose-brand :where(img) { @apply my-4 max-w-full rounded-lg; }
+  .prose-brand > :first-child, .prose-brand section > :first-child { @apply mt-0; }
+
+  .link { @apply font-semibold text-forest underline decoration-eucalyptus/60 decoration-[1.5px] underline-offset-4 transition-colors hover:decoration-forest; }
 }
 
 @layer utilities {
@@ -188,24 +242,12 @@
 }
 .animate-confirm { animation: confirm 320ms var(--ease-out) both; }
 
-/* Landing page marquees (unchanged behaviour). */
-@keyframes scroll-left {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+/* The loading mark: the four pieces of the plus arrive in turn. */
+@keyframes plus-piece {
+  0%, 100% { opacity: 0.18; }
+  30%, 60% { opacity: 1; }
 }
-.animate-scroll-left { animation: scroll-left 15s linear infinite; }
-.animate-scroll-left:hover { animation-play-state: paused; }
-@keyframes scroll-rtl {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.animate-scroll-rtl { animation: scroll-rtl 15s linear infinite; }
-.animate-scroll-rtl:hover { animation-play-state: paused; }
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-20px); }
-}
-.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-plus-piece { animation: plus-piece 1.2s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

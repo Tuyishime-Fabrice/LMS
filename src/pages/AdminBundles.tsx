@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { Package, Plus, Pencil, Trash2, BookOpen, X } from "lucide-react";
+import { Plus, Pencil, Trash2, BookOpen } from "lucide-react";
 import { formatPrice } from "@/services/paymentService";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/AdminSidebar";
@@ -249,13 +249,13 @@ export default function AdminBundles() {
             <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
                 <AdminSidebar />
                 <div className="flex-1 flex flex-col overflow-hidden p-4">
-                    <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
+                    <header className="bg-card rounded-xl border border-border mb-6">
                         <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <SidebarTrigger className="text-white" />
                                     <div className="text-white">
-                                        <h1 className="text-3xl font-bold mb-1">Course Bundles</h1>
+                                        <h1 className="text-3xl font-semibold mb-1">Course Bundles</h1>
                                         <p className="text-white/90 text-sm">Create and manage course bundle offers</p>
                                     </div>
                                 </div>
@@ -287,13 +287,13 @@ export default function AdminBundles() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-8 text-gray-500">
+                                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                                         Loading bundles...
                                     </TableCell>
                                 </TableRow>
                             ) : bundles.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-8 text-gray-500">
+                                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                                         No bundles created yet
                                     </TableCell>
                                 </TableRow>
@@ -308,7 +308,7 @@ export default function AdminBundles() {
                                                 <div>
                                                     <p className="font-medium">{bundle.title}</p>
                                                     {bundle.description && (
-                                                        <p className="text-xs text-gray-400 truncate max-w-[200px]">{bundle.description}</p>
+                                                        <p className="text-xs text-muted-foreground truncate max-w-[200px]">{bundle.description}</p>
                                                     )}
                                                 </div>
                                             </TableCell>
@@ -316,20 +316,20 @@ export default function AdminBundles() {
                                                 <div className="space-y-1">
                                                     {bundle.courses.map((c) => (
                                                         <div key={c.id} className="flex items-center gap-1 text-xs">
-                                                            <BookOpen className="h-3 w-3 text-gray-400" />
+                                                            <BookOpen className="h-3 w-3 text-muted-foreground" />
                                                             <span className="truncate max-w-[150px]">{c.title}</span>
                                                         </div>
                                                     ))}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-sm text-gray-500 line-through">
+                                            <TableCell className="text-sm text-muted-foreground line-through">
                                                 {formatPrice(bundle.original_price, bundle.currency)}
                                             </TableCell>
-                                            <TableCell className="font-bold text-[#006d2c]">
+                                            <TableCell className="font-semibold text-forest">
                                                 {formatPrice(bundle.bundle_price, bundle.currency)}
                                             </TableCell>
                                             <TableCell>
-                                                <Badge className="bg-amber-100 text-amber-800">{discount}% OFF</Badge>
+                                                <Badge className="bg-warning-surface text-warning-ink">{discount}% OFF</Badge>
                                             </TableCell>
                                             <TableCell>
                                                 <Switch
@@ -342,7 +342,7 @@ export default function AdminBundles() {
                                                     <Button size="sm" variant="ghost" onClick={() => openEditDialog(bundle)}>
                                                         <Pencil className="h-4 w-4" />
                                                     </Button>
-                                                    <Button size="sm" variant="ghost" className="text-red-500" onClick={() => deleteBundle(bundle.id)}>
+                                                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteBundle(bundle.id)}>
                                                         <Trash2 className="h-4 w-4" />
                                                     </Button>
                                                 </div>
@@ -404,7 +404,7 @@ export default function AdminBundles() {
                                 {allCourses.map((course) => (
                                     <label
                                         key={course.id}
-                                        className={`flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-gray-50 border-b last:border-0 ${selectedCourseIds.includes(course.id) ? "bg-green-50" : ""
+                                        className={`flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted/60 border-b last:border-0 ${selectedCourseIds.includes(course.id) ? "bg-success-surface" : ""
                                             }`}
                                     >
                                         <input
@@ -414,7 +414,7 @@ export default function AdminBundles() {
                                             className="rounded"
                                         />
                                         <span className="flex-1 text-sm">{course.title}</span>
-                                        <span className="text-xs text-gray-400">
+                                        <span className="text-xs text-muted-foreground">
                                             {course.is_free ? "Free" : formatPrice(course.price, course.currency)}
                                         </span>
                                     </label>
@@ -424,16 +424,16 @@ export default function AdminBundles() {
 
                         {/* Price summary */}
                         {selectedCourseIds.length >= 2 && bundlePrice && (
-                            <div className="bg-green-50 p-3 rounded-lg text-sm space-y-1">
+                            <div className="bg-success-surface p-3 rounded-lg text-sm space-y-1">
                                 <div className="flex justify-between">
-                                    <span className="text-gray-600">Original total:</span>
-                                    <span className="line-through text-gray-400">{formatPrice(calculateOriginalPrice(), currency)}</span>
+                                    <span className="text-muted-foreground">Original total:</span>
+                                    <span className="line-through text-muted-foreground">{formatPrice(calculateOriginalPrice(), currency)}</span>
                                 </div>
-                                <div className="flex justify-between font-bold text-[#006d2c]">
+                                <div className="flex justify-between font-semibold text-forest">
                                     <span>Bundle price:</span>
                                     <span>{formatPrice(Number(bundlePrice), currency)}</span>
                                 </div>
-                                <div className="flex justify-between text-amber-600 font-medium">
+                                <div className="flex justify-between text-warning font-medium">
                                     <span>Savings:</span>
                                     <span>
                                         {calculateOriginalPrice() > 0
@@ -444,7 +444,7 @@ export default function AdminBundles() {
                             </div>
                         )}
 
-                        <Button onClick={handleSaveBundle} className="w-full bg-[#006d2c] hover:bg-[#005523]">
+                        <Button onClick={handleSaveBundle} className="w-full bg-forest hover:bg-primary-hover">
                             {editingBundle ? "Update Bundle" : "Create Bundle"}
                         </Button>
                     </div>

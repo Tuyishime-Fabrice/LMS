@@ -20,11 +20,11 @@ export function EarlyBirdCountdown({ endsAt, seatsLeft, className }: EarlyBirdCo
 
   return (
     <div className={className}>
-      <Badge className="bg-orange-500 hover:bg-orange-500 text-white mb-2">
+      <Badge className="bg-warning hover:bg-warning-ink text-white mb-2">
         Early bird · ends in {formatCountdown(remaining)}
       </Badge>
       {seatsLeft != null && seatsLeft <= 20 && (
-        <p className="text-xs text-orange-700">{seatsLeft} early-bird seats left</p>
+        <p className="text-xs text-warning-ink">{seatsLeft} early-bird seats left</p>
       )}
     </div>
   );

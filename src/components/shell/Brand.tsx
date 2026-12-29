@@ -1,20 +1,27 @@
+import { Logo, LogoMark } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 
-/** The DataPlus mark with the Academy name. `compact` shows the mark alone. */
-export function Brand({ compact = false, className }: { compact?: boolean; className?: string }) {
+/**
+ * The DATA+ lockup with the Academy descriptor. The descriptor sits outside
+ * the logo's clear space, behind a rule, so the logo itself is never altered.
+ * `compact` shows the mark alone (collapsed sidebar, small headers).
+ */
+export function Brand({
+  compact = false, tone = "forest", descriptor = true, className,
+}: { compact?: boolean; tone?: "forest" | "reversed"; descriptor?: boolean; className?: string }) {
+  if (compact) return <LogoMark tone={tone} title="DATA+ Academy" className={cn("h-7", className)} />;
   return (
-    <span className={cn("flex items-center gap-2.5", className)}>
-      <img
-        src="/images/dataplus-mark.png"
-        alt={compact ? "DataPlus Academy" : ""}
-        width={32}
-        height={32}
-        className="h-8 w-8 shrink-0 object-contain"
-      />
-      {!compact && (
-        <span className="flex flex-col leading-none">
-          <span className="font-display text-[1.0625rem] font-semibold tracking-tight text-forest">DataPlus</span>
-          <span className="mt-0.5 text-[0.6875rem] font-medium tracking-wide text-muted-foreground">Academy</span>
+    <span className={cn("flex items-center gap-3", className)}>
+      <Logo tone={tone} title="DATA+ Academy" className="h-7" />
+      {descriptor && (
+        <span
+          aria-hidden
+          className={cn(
+            "border-l pl-3 text-[0.8125rem] font-medium leading-6 tracking-[-0.005em]",
+            tone === "forest" ? "border-input text-slate-green" : "border-white/20 text-sage",
+          )}
+        >
+          Academy
         </span>
       )}
     </span>

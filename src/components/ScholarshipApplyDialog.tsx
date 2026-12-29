@@ -143,11 +143,11 @@ export function ScholarshipApplyDialog({
                             onChange={(e) => setMotivation(e.target.value)}
                             placeholder="Why do you need this scholarship and how will this course help you?"
                         />
-                        <p className="text-xs text-gray-500">{motivation.trim().split(/\s+/).filter(Boolean).length} / 300 words</p>
+                        <p className="text-xs text-muted-foreground">{motivation.trim().split(/\s+/).filter(Boolean).length} / 300 words</p>
                     </div>
 
                     <Button
-                        className="w-full bg-[#006d2c] hover:bg-[#005523]"
+                        className="w-full bg-forest hover:bg-primary-hover"
                         onClick={handleSubmit}
                         disabled={loading}
                     >

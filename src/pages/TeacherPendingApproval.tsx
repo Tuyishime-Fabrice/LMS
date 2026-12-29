@@ -70,24 +70,24 @@ const TeacherPendingApproval = () => {
             {/* Icon */}
             <div className="flex justify-center">
               {profile?.teacher_approval_status === "rejected" ? (
-                <div className="w-20 h-20 rounded-full bg-red-100 flex items-center justify-center">
-                  <Mail className="h-10 w-10 text-red-600" />
+                <div className="w-20 h-20 rounded-full bg-destructive-surface flex items-center justify-center">
+                  <Mail className="h-10 w-10 text-destructive" />
                 </div>
               ) : (
-                <div className="w-20 h-20 rounded-full bg-yellow-100 flex items-center justify-center">
-                  <Clock className="h-10 w-10 text-yellow-600 animate-pulse" />
+                <div className="w-20 h-20 rounded-full bg-warning-surface flex items-center justify-center">
+                  <Clock className="h-10 w-10 text-warning animate-pulse" />
                 </div>
               )}
             </div>
 
             {/* Title */}
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              <h1 className="text-3xl font-semibold text-foreground mb-2">
                 {profile?.teacher_approval_status === "rejected"
                   ? "Application Not Approved"
                   : "Account Pending Approval"}
               </h1>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 {profile?.teacher_approval_status === "rejected"
                   ? "Your teacher application has been reviewed"
                   : "Your teacher account is under review"}
@@ -95,15 +95,15 @@ const TeacherPendingApproval = () => {
             </div>
 
             {/* Message */}
-            <div className="bg-gray-50 rounded-lg p-6 text-left">
+            <div className="bg-muted/60 rounded-lg p-6 text-left">
               {profile?.teacher_approval_status === "rejected" ? (
                 <>
-                  <h3 className="font-semibold text-gray-900 mb-2">Rejection Reason:</h3>
-                  <p className="text-gray-700">
+                  <h3 className="font-semibold text-foreground mb-2">Rejection Reason:</h3>
+                  <p className="text-slate-green">
                     {profile?.teacher_rejection_reason || "No reason provided"}
                   </p>
-                  <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-                    <p className="text-sm text-blue-800">
+                  <div className="mt-4 p-4 bg-info-surface rounded-lg">
+                    <p className="text-sm text-info-ink">
                       If you believe this was a mistake, please contact our support team at{" "}
                       <a href="mailto:support@datapluslearning.com" className="font-semibold underline">
                         support@datapluslearning.com
@@ -113,22 +113,22 @@ const TeacherPendingApproval = () => {
                 </>
               ) : (
                 <>
-                  <h3 className="font-semibold text-gray-900 mb-3">What happens next?</h3>
-                  <ul className="space-y-3 text-gray-700">
+                  <h3 className="font-semibold text-foreground mb-3">What happens next?</h3>
+                  <ul className="space-y-3 text-slate-green">
                     <li className="flex items-start gap-3">
-                      <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                       <span>Our admin team will review your teacher application</span>
                     </li>
                     <li className="flex items-start gap-3">
-                      <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                       <span>You'll receive an email notification once your account is approved</span>
                     </li>
                     <li className="flex items-start gap-3">
-                      <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                       <span>This usually takes 24-48 hours</span>
                     </li>
                     <li className="flex items-start gap-3">
-                      <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                       <span>Once approved, you'll have full access to the teacher dashboard</span>
                     </li>
                   </ul>
@@ -137,12 +137,12 @@ const TeacherPendingApproval = () => {
             </div>
 
             {/* Profile Info */}
-            <div className="bg-green-50 rounded-lg p-4">
-              <div className="text-sm text-gray-700">
+            <div className="bg-success-surface rounded-lg p-4">
+              <div className="text-sm text-slate-green">
                 <p className="font-semibold mb-1">Your Account Details:</p>
                 <p>Name: {profile?.full_name}</p>
                 <p>Email: {profile?.email}</p>
-                <p>Status: <span className="font-semibold text-yellow-600">
+                <p>Status: <span className="font-semibold text-warning">
                   {profile?.teacher_approval_status === "rejected" ? "Rejected" : "Pending Approval"}
                 </span></p>
               </div>
@@ -168,9 +168,9 @@ const TeacherPendingApproval = () => {
             </div>
 
             {/* Help Text */}
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               Need help? Contact us at{" "}
-              <a href="mailto:support@datapluslearning.com" className="text-[#006d2c] font-semibold hover:underline">
+              <a href="mailto:support@datapluslearning.com" className="text-forest font-semibold hover:underline">
                 support@datapluslearning.com
               </a>
             </p>

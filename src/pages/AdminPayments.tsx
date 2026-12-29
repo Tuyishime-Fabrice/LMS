@@ -249,19 +249,19 @@ export default function AdminPayments() {
     const getStatusBadge = (status: string) => {
         switch (status) {
             case "success":
-                return <Badge className="bg-green-100 text-green-800"><CheckCircle className="h-3 w-3 mr-1" />Success</Badge>;
+                return <Badge className="bg-success-surface text-success-ink"><CheckCircle className="h-3 w-3 mr-1" />Success</Badge>;
             case "pending":
-                return <Badge className="bg-yellow-100 text-yellow-800"><Clock className="h-3 w-3 mr-1" />Pending</Badge>;
+                return <Badge className="bg-warning-surface text-warning-ink"><Clock className="h-3 w-3 mr-1" />Pending</Badge>;
             case "failed":
-                return <Badge className="bg-red-100 text-red-800"><XCircle className="h-3 w-3 mr-1" />Failed</Badge>;
+                return <Badge className="bg-destructive-surface text-destructive-ink"><XCircle className="h-3 w-3 mr-1" />Failed</Badge>;
             default:
                 return <Badge variant="outline">{status}</Badge>;
         }
     };
 
     const getMethodIcon = (method: string | null) => {
-        if (method === "MTN_MOMO_RWA") return <Smartphone className="h-4 w-4 text-yellow-600" />;
-        if (method === "card") return <CreditCard className="h-4 w-4 text-blue-600" />;
+        if (method === "MTN_MOMO_RWA") return <Smartphone className="h-4 w-4 text-warning" />;
+        if (method === "card") return <CreditCard className="h-4 w-4 text-info" />;
         return null;
     };
 
@@ -274,13 +274,13 @@ export default function AdminPayments() {
             <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
                 <AdminSidebar />
                 <div className="flex-1 flex flex-col overflow-hidden p-4">
-                    <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
+                    <header className="bg-card rounded-xl border border-border mb-6">
                         <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <SidebarTrigger className="text-white" />
                                     <div className="text-white">
-                                        <h1 className="text-3xl font-bold mb-1">Payments</h1>
+                                        <h1 className="text-3xl font-semibold mb-1">Payments</h1>
                                         <p className="text-white/90 text-sm">Track all course and bundle purchases</p>
                                     </div>
                                 </div>
@@ -307,10 +307,10 @@ export default function AdminPayments() {
                     <CardContent className="p-4">
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm text-gray-500">Total Revenue</p>
-                                <p className="text-2xl font-bold text-green-700">{formatPrice(stats.revenue, "RWF")}</p>
+                                <p className="text-sm text-muted-foreground">Total Revenue</p>
+                                <p className="text-2xl font-semibold text-success-ink">{formatPrice(stats.revenue, "RWF")}</p>
                             </div>
-                            <DollarSign className="h-8 w-8 text-green-500 opacity-50" />
+                            <DollarSign className="h-8 w-8 text-success opacity-50" />
                         </div>
                     </CardContent>
                 </Card>
@@ -318,10 +318,10 @@ export default function AdminPayments() {
                     <CardContent className="p-4">
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm text-gray-500">Successful</p>
-                                <p className="text-2xl font-bold text-green-600">{stats.success}</p>
+                                <p className="text-sm text-muted-foreground">Successful</p>
+                                <p className="text-2xl font-semibold text-success">{stats.success}</p>
                             </div>
-                            <CheckCircle className="h-8 w-8 text-green-400 opacity-50" />
+                            <CheckCircle className="h-8 w-8 text-success opacity-50" />
                         </div>
                     </CardContent>
                 </Card>
@@ -329,10 +329,10 @@ export default function AdminPayments() {
                     <CardContent className="p-4">
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm text-gray-500">Pending</p>
-                                <p className="text-2xl font-bold text-yellow-600">{stats.pending}</p>
+                                <p className="text-sm text-muted-foreground">Pending</p>
+                                <p className="text-2xl font-semibold text-warning">{stats.pending}</p>
                             </div>
-                            <Clock className="h-8 w-8 text-yellow-400 opacity-50" />
+                            <Clock className="h-8 w-8 text-warning opacity-50" />
                         </div>
                     </CardContent>
                 </Card>
@@ -340,10 +340,10 @@ export default function AdminPayments() {
                     <CardContent className="p-4">
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-sm text-gray-500">Failed</p>
-                                <p className="text-2xl font-bold text-red-600">{stats.failed}</p>
+                                <p className="text-sm text-muted-foreground">Failed</p>
+                                <p className="text-2xl font-semibold text-destructive">{stats.failed}</p>
                             </div>
-                            <XCircle className="h-8 w-8 text-red-400 opacity-50" />
+                            <XCircle className="h-8 w-8 text-destructive opacity-50" />
                         </div>
                     </CardContent>
                 </Card>
@@ -372,7 +372,7 @@ export default function AdminPayments() {
                         <CardContent className="space-y-2">
                             {Object.entries(trackStats).map(([track, amount]) => (
                                 <div key={track} className="flex justify-between text-sm">
-                                    <span className="capitalize text-gray-600">{track.replace("_", " ")}</span>
+                                    <span className="capitalize text-muted-foreground">{track.replace("_", " ")}</span>
                                     <span className="font-semibold">{formatPrice(amount, "RWF")}</span>
                                 </div>
                             ))}
@@ -384,7 +384,7 @@ export default function AdminPayments() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                             {topCourses.length === 0 ? (
-                                <p className="text-sm text-gray-500">No course revenue in this period</p>
+                                <p className="text-sm text-muted-foreground">No course revenue in this period</p>
                             ) : (
                                 topCourses.map((c) => (
                                     <div key={c.title} className="flex justify-between text-sm">
@@ -401,7 +401,7 @@ export default function AdminPayments() {
             {/* Filters */}
             <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                         placeholder="Search by student, course, or reference ID..."
                         value={search}
@@ -442,13 +442,13 @@ export default function AdminPayments() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                                         Loading payments...
                                     </TableCell>
                                 </TableRow>
                             ) : filteredPayments.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                                         No payments found
                                     </TableCell>
                                 </TableRow>
@@ -458,7 +458,7 @@ export default function AdminPayments() {
                                         <TableCell>
                                             <div>
                                                 <p className="font-medium text-sm">{payment.student_name}</p>
-                                                <p className="text-xs text-gray-400">{payment.payer_email}</p>
+                                                <p className="text-xs text-muted-foreground">{payment.payer_email}</p>
                                             </div>
                                         </TableCell>
                                         <TableCell>
@@ -483,12 +483,12 @@ export default function AdminPayments() {
                                             <div className="flex flex-col gap-0.5">
                                                 <div className="flex items-center gap-1.5">
                                                     {getMethodIcon(payment.payment_method)}
-                                                    <span className="text-xs text-gray-500">
+                                                    <span className="text-xs text-muted-foreground">
                                                         {payment.payment_method === "MTN_MOMO_RWA" ? "MoMo" : payment.payment_method || "—"}
                                                     </span>
                                                 </div>
                                                 {payment.payment_provider && (
-                                                    <span className="text-[10px] text-gray-400 capitalize">
+                                                    <span className="text-[10px] text-muted-foreground capitalize">
                                                         {payment.payment_provider}
                                                     </span>
                                                 )}
@@ -496,11 +496,11 @@ export default function AdminPayments() {
                                         </TableCell>
                                         <TableCell>{getStatusBadge(payment.status)}</TableCell>
                                         <TableCell>
-                                            <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">
+                                            <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
                                                 {payment.reference_id}
                                             </code>
                                         </TableCell>
-                                        <TableCell className="text-xs text-gray-500">
+                                        <TableCell className="text-xs text-muted-foreground">
                                             {new Date(payment.created_at).toLocaleDateString("en-US", {
                                                 month: "short",
                                                 day: "numeric",
@@ -520,7 +520,7 @@ export default function AdminPayments() {
             <Card>
                 <CardHeader>
                     <CardTitle className="text-lg flex items-center gap-2">
-                        <Tag className="h-5 w-5 text-[#006d2c]" />
+                        <Tag className="h-5 w-5 text-forest" />
                         Coupon redemption stats
                     </CardTitle>
                 </CardHeader>
@@ -539,7 +539,7 @@ export default function AdminPayments() {
                         <TableBody>
                             {couponStats.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="text-center py-8 text-gray-500">
+                                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                                         No coupon data yet
                                     </TableCell>
                                 </TableRow>
@@ -547,7 +547,7 @@ export default function AdminPayments() {
                                 couponStats.slice(0, 15).map((row) => (
                                     <TableRow key={row.coupon_id}>
                                         <TableCell>
-                                            <code className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">
+                                            <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
                                                 {row.code}
                                             </code>
                                         </TableCell>
@@ -593,7 +593,7 @@ export default function AdminPayments() {
                         <TableBody>
                             {instalments.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-8 text-gray-500">
+                                    <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                                         No active instalment plans
                                     </TableCell>
                                 </TableRow>
@@ -605,7 +605,7 @@ export default function AdminPayments() {
                                         <TableCell>{formatPrice(Number(row.total_amount), row.currency)}</TableCell>
                                         <TableCell>{row.paid_count}</TableCell>
                                         <TableCell>{row.pending_count}</TableCell>
-                                        <TableCell className="text-sm text-gray-500">
+                                        <TableCell className="text-sm text-muted-foreground">
                                             {row.next_due_date
                                                 ? new Date(row.next_due_date).toLocaleDateString()
                                                 : "—"}

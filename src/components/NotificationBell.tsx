@@ -141,14 +141,14 @@ export function NotificationBell() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative h-9 w-9 text-muted-foreground hover:text-forest"
+          className="relative h-9 w-9 text-slate-green hover:text-forest"
           aria-label={unread > 0
             ? t("shell.notifications.unreadLabel", "Notifications, {{count}} unread", { count: unread })
             : t("shell.notifications.title", "Notifications")}
         >
           <Bell className="!size-[1.125rem]" />
           {unread > 0 && (
-            <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold leading-none text-primary-foreground">
+            <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-[5px] bg-lime px-1 text-[0.625rem] font-bold leading-none text-forest ring-2 ring-background">
               {unread > 9 ? "9+" : unread}
             </span>
           )}
@@ -161,7 +161,7 @@ export function NotificationBell() {
             <button
               type="button"
               onClick={() => void markRead(items.filter((item) => !item.read))}
-              className="flex items-center gap-1 rounded-md text-xs font-medium text-primary hover:underline"
+              className="flex items-center gap-1 rounded-md text-xs font-semibold text-forest hover:underline"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               {t("shell.notifications.markAll", "Mark all as read")}
@@ -170,7 +170,7 @@ export function NotificationBell() {
         </div>
         {items.length === 0 ? (
           <div className="px-6 py-10 text-center">
-            <Bell className="mx-auto mb-3 h-6 w-6 text-muted-foreground/60" />
+            <CheckCheck className="mx-auto mb-3 h-6 w-6 text-eucalyptus" />
             <p className="text-sm font-medium text-forest">{t("shell.notifications.emptyTitle", "You're all caught up")}</p>
             <p className="mt-1 text-meta">{t("shell.notifications.emptyBody", "Feedback, schedule changes and certificates will show up here.")}</p>
           </div>
@@ -184,12 +184,12 @@ export function NotificationBell() {
                     type="button"
                     onClick={() => openItem(item)}
                     className={cn(
-                      "flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60",
-                      !item.read && "bg-leaf/50",
+                      "flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-leaf/60",
+                      !item.read && "bg-ivory/70",
                     )}
                   >
-                    <span className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-                      item.read ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary")}>
+                    <span className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
+                      item.read ? "bg-muted text-muted-foreground" : "bg-forest text-lime")}>
                       <Icon className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -199,7 +199,7 @@ export function NotificationBell() {
                         {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true, locale })}
                       </span>
                     </span>
-                    {!item.read && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />}
+                    {!item.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-[2px] bg-eucalyptus" aria-hidden />}
                   </button>
                 </li>
               );

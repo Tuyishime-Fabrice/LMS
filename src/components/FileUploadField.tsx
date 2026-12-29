@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Upload, Link as LinkIcon, Loader2, FileCheck, X } from "lucide-react";
+import { Link as LinkIcon, Loader2, FileCheck, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface FileUploadFieldProps {
@@ -163,7 +163,7 @@ export function FileUploadField({
           )}
 
           {value && !uploading && (
-            <div className="flex items-center gap-2 text-sm text-green-600">
+            <div className="flex items-center gap-2 text-sm text-success">
               <FileCheck className="h-4 w-4" />
               <span>File uploaded successfully</span>
             </div>

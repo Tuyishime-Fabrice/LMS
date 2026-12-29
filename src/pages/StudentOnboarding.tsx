@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { User, Building2, BookOpen, ChevronLeft, Image } from "lucide-react";
+import { Building2, BookOpen, ChevronLeft, Image } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAppAuth } from "@/contexts/AuthContext";
@@ -230,7 +230,7 @@ const StudentOnboarding = () => {
   };
 
   return (
-    <div className="min-h-screen flex bg-gray-50">
+    <div className="min-h-screen flex bg-muted/60">
       {/* Left Sidebar - Green */}
       <div className="w-80 bg-gradient-to-br from-[#006d2c] to-[#006d2c] p-8 flex flex-col">
         <div className="flex items-center gap-3 mb-12">
@@ -239,7 +239,7 @@ const StudentOnboarding = () => {
             alt="DataPlus Logo"
             className="w-10 h-10 object-contain"
           />
-          <span className="text-2xl font-bold text-white">DataPlus Labs</span>
+          <span className="text-2xl font-semibold text-white">DataPlus Labs</span>
         </div>
 
         {/* Steps */}
@@ -247,13 +247,13 @@ const StudentOnboarding = () => {
           {/* Step 1 */}
           <div className="flex items-start gap-4">
             <div
-              className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${currentStep >= 1 ? "bg-white text-[#006d2c]" : "bg-white/20 text-white"
+              className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${currentStep >= 1 ? "bg-card text-forest" : "bg-white/20 text-white"
                 }`}
             >
               <Image className="w-6 h-6" />
             </div>
             <div>
-              <h3 className={`font-bold ${currentStep >= 1 ? "text-white" : "text-white/60"}`}>
+              <h3 className={`font-semibold ${currentStep >= 1 ? "text-white" : "text-white/60"}`}>
                 Profile & Avatar
               </h3>
               <p className={`text-sm ${currentStep >= 1 ? "text-white/90" : "text-white/50"}`}>
@@ -265,13 +265,13 @@ const StudentOnboarding = () => {
           {/* Step 2 */}
           <div className="flex items-start gap-4">
             <div
-              className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${currentStep >= 2 ? "bg-white text-[#006d2c]" : "bg-white/20 text-white"
+              className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${currentStep >= 2 ? "bg-card text-forest" : "bg-white/20 text-white"
                 }`}
             >
               <Building2 className="w-6 h-6" />
             </div>
             <div>
-              <h3 className={`font-bold ${currentStep >= 2 ? "text-white" : "text-white/60"}`}>
+              <h3 className={`font-semibold ${currentStep >= 2 ? "text-white" : "text-white/60"}`}>
                 Organization
               </h3>
               <p className={`text-sm ${currentStep >= 2 ? "text-white/90" : "text-white/50"}`}>
@@ -283,13 +283,13 @@ const StudentOnboarding = () => {
           {/* Step 3 */}
           <div className="flex items-start gap-4">
             <div
-              className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${currentStep >= 3 ? "bg-white text-[#006d2c]" : "bg-white/20 text-white"
+              className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${currentStep >= 3 ? "bg-card text-forest" : "bg-white/20 text-white"
                 }`}
             >
               <BookOpen className="w-6 h-6" />
             </div>
             <div>
-              <h3 className={`font-bold ${currentStep >= 3 ? "text-white" : "text-white/60"}`}>
+              <h3 className={`font-semibold ${currentStep >= 3 ? "text-white" : "text-white/60"}`}>
                 Your Interests
               </h3>
               <p className={`text-sm ${currentStep >= 3 ? "text-white/90" : "text-white/50"}`}>
@@ -311,9 +311,9 @@ const StudentOnboarding = () => {
           {currentStep === 1 && (
             <div className="space-y-6">
               <div>
-                <p className="text-sm text-gray-500 mb-2">Step 1/3</p>
-                <h1 className="text-4xl font-bold text-black mb-3">Profile & Avatar</h1>
-                <p className="text-gray-600">
+                <p className="text-sm text-muted-foreground mb-2">Step 1/3</p>
+                <h1 className="text-4xl font-semibold text-foreground mb-3">Profile & Avatar</h1>
+                <p className="text-muted-foreground">
                   Tell us a bit about yourself and choose your avatar.
                 </p>
               </div>
@@ -321,7 +321,7 @@ const StudentOnboarding = () => {
               <div className="space-y-5">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="firstName" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="firstName" className="text-sm font-medium text-slate-green">
                       First name
                     </Label>
                     <Input
@@ -329,11 +329,11 @@ const StudentOnboarding = () => {
                       placeholder="John"
                       value={formData.firstName}
                       onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                      className="h-12 border-gray-300 rounded-lg"
+                      className="h-12 border-border rounded-lg"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="lastName" className="text-sm font-medium text-gray-700">
+                    <Label htmlFor="lastName" className="text-sm font-medium text-slate-green">
                       Last name
                     </Label>
                     <Input
@@ -341,13 +341,13 @@ const StudentOnboarding = () => {
                       placeholder="Doe"
                       value={formData.lastName}
                       onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                      className="h-12 border-gray-300 rounded-lg"
+                      className="h-12 border-border rounded-lg"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="telephone" className="text-sm font-medium text-gray-700">
+                  <Label htmlFor="telephone" className="text-sm font-medium text-slate-green">
                     Telephone number
                   </Label>
                   <Input
@@ -356,24 +356,24 @@ const StudentOnboarding = () => {
                     placeholder="+250 788 123 456"
                     value={formData.telephone}
                     onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
-                    className="h-12 border-gray-300 rounded-lg"
+                    className="h-12 border-border rounded-lg"
                   />
                 </div>
 
                 {/* Avatar Selection */}
                 <div className="space-y-3">
-                  <Label className="text-sm font-medium text-gray-700">
+                  <Label className="text-sm font-medium text-slate-green">
                     Choose your avatar
                   </Label>
-                  <div className="grid grid-cols-7 gap-3 max-h-64 overflow-y-auto p-2 border border-gray-200 rounded-lg">
+                  <div className="grid grid-cols-7 gap-3 max-h-64 overflow-y-auto p-2 border border-border rounded-lg">
                     {avatars.map((avatar, index) => (
                       <button
                         key={index}
                         type="button"
                         onClick={() => setFormData({ ...formData, avatar })}
-                        className={`relative rounded-full overflow-hidden border-4 transition-all hover:scale-110 ${formData.avatar === avatar
-                          ? "border-[#006d2c] ring-4 ring-[#006d2c]/30"
-                          : "border-gray-200 hover:border-[#006d2c]/50"
+                        className={`relative rounded-full overflow-hidden border-4 transition-all ${formData.avatar === avatar
+                          ? "border-forest ring-4 ring-eucalyptus/40"
+                          : "border-border hover:border-eucalyptus/60"
                           }`}
                       >
                         <img
@@ -382,7 +382,7 @@ const StudentOnboarding = () => {
                           className="w-full h-full object-cover aspect-square"
                         />
                         {formData.avatar === avatar && (
-                          <div className="absolute inset-0 bg-[#006d2c]/20 flex items-center justify-center">
+                          <div className="absolute inset-0 bg-leaf flex items-center justify-center">
                             <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                             </svg>
@@ -392,7 +392,7 @@ const StudentOnboarding = () => {
                     ))}
                   </div>
                   {formData.avatar && (
-                    <p className="text-sm text-[#006d2c] font-medium">✓ Avatar selected</p>
+                    <p className="text-sm text-forest font-medium">✓ Avatar selected</p>
                   )}
                 </div>
               </div>
@@ -400,7 +400,7 @@ const StudentOnboarding = () => {
               <div className="flex gap-3 pt-4">
                 <Button
                   onClick={handleNext}
-                  className="bg-[#006d2c] hover:bg-[#006d2c] text-black font-medium h-12 px-8"
+                  className="bg-forest hover:bg-primary-hover text-foreground font-medium h-12 px-8"
                 >
                   Next
                 </Button>
@@ -412,16 +412,16 @@ const StudentOnboarding = () => {
           {currentStep === 2 && (
             <div className="space-y-6">
               <div>
-                <p className="text-sm text-gray-500 mb-2">Step 2/3</p>
-                <h1 className="text-4xl font-bold text-black mb-3">Organization</h1>
-                <p className="text-gray-600">
+                <p className="text-sm text-muted-foreground mb-2">Step 2/3</p>
+                <h1 className="text-4xl font-semibold text-foreground mb-3">Organization</h1>
+                <p className="text-muted-foreground">
                   Tell us about your organization. It helps us tailor your learning experience.
                 </p>
               </div>
 
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="organizationName" className="text-sm font-medium text-gray-700">
+                  <Label htmlFor="organizationName" className="text-sm font-medium text-slate-green">
                     Organization name
                   </Label>
                   <Input
@@ -429,19 +429,19 @@ const StudentOnboarding = () => {
                     placeholder="Enter organization name"
                     value={formData.organizationName}
                     onChange={(e) => setFormData({ ...formData, organizationName: e.target.value })}
-                    className="h-12 border-gray-300 rounded-lg"
+                    className="h-12 border-border rounded-lg"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="industry" className="text-sm font-medium text-gray-700">
+                  <Label htmlFor="industry" className="text-sm font-medium text-slate-green">
                     Industry
                   </Label>
                   <Select
                     value={formData.industry}
                     onValueChange={(value) => setFormData({ ...formData, industry: value })}
                   >
-                    <SelectTrigger className="h-12 border-gray-300 rounded-lg">
+                    <SelectTrigger className="h-12 border-border rounded-lg">
                       <SelectValue placeholder="Select industry" />
                     </SelectTrigger>
                     <SelectContent>
@@ -455,7 +455,7 @@ const StudentOnboarding = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="role" className="text-sm font-medium text-gray-700">
+                  <Label htmlFor="role" className="text-sm font-medium text-slate-green">
                     Your role
                   </Label>
                   <Input
@@ -463,7 +463,7 @@ const StudentOnboarding = () => {
                     placeholder="e.g., Student, Professional, Manager"
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                    className="h-12 border-gray-300 rounded-lg"
+                    className="h-12 border-border rounded-lg"
                   />
                 </div>
               </div>
@@ -472,14 +472,14 @@ const StudentOnboarding = () => {
                 <Button
                   onClick={handleBack}
                   variant="outline"
-                  className="h-12 px-6 border-gray-300"
+                  className="h-12 px-6 border-border"
                 >
                   <ChevronLeft className="w-4 h-4 mr-1" />
                   Back
                 </Button>
                 <Button
                   onClick={handleNext}
-                  className="bg-[#006d2c] hover:bg-[#006d2c] text-black font-medium h-12 px-8"
+                  className="bg-forest hover:bg-primary-hover text-foreground font-medium h-12 px-8"
                 >
                   Next
                 </Button>
@@ -491,9 +491,9 @@ const StudentOnboarding = () => {
           {currentStep === 3 && (
             <div className="space-y-6">
               <div>
-                <p className="text-sm text-gray-500 mb-2">Step 3/3</p>
-                <h1 className="text-4xl font-bold text-black mb-3">Your Interests</h1>
-                <p className="text-gray-600">
+                <p className="text-sm text-muted-foreground mb-2">Step 3/3</p>
+                <h1 className="text-4xl font-semibold text-foreground mb-3">Your Interests</h1>
+                <p className="text-muted-foreground">
                   Select the topics you're interested in learning. You can choose multiple options.
                 </p>
               </div>
@@ -504,15 +504,15 @@ const StudentOnboarding = () => {
                     key={interest}
                     onClick={() => toggleInterest(interest)}
                     className={`p-4 rounded-xl border-2 text-left transition-all ${formData.interests.includes(interest)
-                      ? "border-[#006d2c] bg-[#006d2c]/10"
-                      : "border-gray-200 hover:border-[#006d2c]/50"
+                      ? "border-forest bg-leaf"
+                      : "border-border hover:border-eucalyptus/60"
                       }`}
                   >
                     <div className="flex items-center gap-3">
                       <div
                         className={`w-5 h-5 rounded border-2 flex items-center justify-center ${formData.interests.includes(interest)
-                          ? "border-[#006d2c] bg-[#006d2c]"
-                          : "border-gray-300"
+                          ? "border-forest bg-forest"
+                          : "border-border"
                           }`}
                       >
                         {formData.interests.includes(interest) && (
@@ -521,7 +521,7 @@ const StudentOnboarding = () => {
                           </svg>
                         )}
                       </div>
-                      <span className="font-medium text-gray-900">{interest}</span>
+                      <span className="font-medium text-foreground">{interest}</span>
                     </div>
                   </button>
                 ))}
@@ -531,7 +531,7 @@ const StudentOnboarding = () => {
                 <Button
                   onClick={handleBack}
                   variant="outline"
-                  className="h-12 px-6 border-gray-300"
+                  className="h-12 px-6 border-border"
                 >
                   <ChevronLeft className="w-4 h-4 mr-1" />
                   Back
@@ -539,7 +539,7 @@ const StudentOnboarding = () => {
                 <Button
                   onClick={handleComplete}
                   disabled={loading}
-                  className="bg-[#006d2c] hover:bg-[#006d2c] text-black font-medium h-12 px-8"
+                  className="bg-forest hover:bg-primary-hover text-foreground font-medium h-12 px-8"
                 >
                   {loading ? "Saving..." : "Complete"}
                 </Button>

@@ -1,16 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
-import { Settings, Save } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
 import { toast } from "sonner";
+import { AppShell } from "@/components/shell/AppShell";
+import { PageHeader, PageSkeleton } from "@/components/shell/page";
+import { SettingsGroup, SettingsRow } from "@/components/settings/AccountSettings";
 
 const AdminSettings = () => {
   const navigate = useNavigate();
@@ -106,114 +103,41 @@ const AdminSettings = () => {
   };
 
   if (loading) {
-    return <LoadingSpinner />;
+    return <AppShell role="admin"><PageSkeleton stats={false} /></AppShell>;
   }
 
+  const toggle = (key: "requireTeacherApproval" | "requireCourseApproval" | "maintenanceMode") => (
+    <Switch id={key} checked={settings[key]} onCheckedChange={(checked) => setSettings({ ...settings, [key]: checked })} />
+  );
+
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-        <AdminSidebar />
+    <AppShell role="admin">
+      <PageHeader
+        title="Settings"
+        description="Platform name, approvals and maintenance."
+        actions={<Button onClick={saveSettings} disabled={saving}>{saving ? "Saving..." : "Save changes"}</Button>}
+      />
 
-        <div className="flex-1 flex flex-col overflow-hidden p-4">
-          <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
-              <div className="flex items-center gap-4">
-                <SidebarTrigger className="text-white" />
-                <div className="text-white">
-                  <h1 className="text-3xl font-bold mb-1">System Settings</h1>
-                  <p className="text-white/90 text-sm">Configure platform settings</p>
-                </div>
-              </div>
-            </div>
-          </header>
+      <SettingsGroup title="General" description="Basic platform configuration.">
+        <SettingsRow label="Site name" htmlFor="site-name">
+          <Input
+            id="site-name"
+            className="sm:w-80"
+            value={settings.siteName}
+            onChange={(event) => setSettings({ ...settings, siteName: event.target.value })}
+          />
+        </SettingsRow>
+      </SettingsGroup>
 
-          <main className="flex-1 overflow-y-auto px-2">
-            <div className="max-w-4xl mx-auto space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>General Settings</CardTitle>
-                  <CardDescription>Basic platform configuration</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Site Name</Label>
-                    <Input
-                      value={settings.siteName}
-                      onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
+      <SettingsGroup title="Approvals" description="What an admin has to approve before it goes live.">
+        <SettingsRow label="New teachers" description="New teachers need admin approval." htmlFor="requireTeacherApproval">{toggle("requireTeacherApproval")}</SettingsRow>
+        <SettingsRow label="New courses" description="New courses need admin approval." htmlFor="requireCourseApproval">{toggle("requireCourseApproval")}</SettingsRow>
+      </SettingsGroup>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Approval Settings</CardTitle>
-                  <CardDescription>Control what requires admin approval</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Require Teacher Approval</Label>
-                      <p className="text-sm text-gray-600">New teachers need admin approval</p>
-                    </div>
-                    <Switch
-                      checked={settings.requireTeacherApproval}
-                      onCheckedChange={(checked) =>
-                        setSettings({ ...settings, requireTeacherApproval: checked })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Require Course Approval</Label>
-                      <p className="text-sm text-gray-600">New courses need admin approval</p>
-                    </div>
-                    <Switch
-                      checked={settings.requireCourseApproval}
-                      onCheckedChange={(checked) =>
-                        setSettings({ ...settings, requireCourseApproval: checked })
-                      }
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Maintenance</CardTitle>
-                  <CardDescription>Platform maintenance mode</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>Maintenance Mode</Label>
-                      <p className="text-sm text-gray-600">Disable public access</p>
-                    </div>
-                    <Switch
-                      checked={settings.maintenanceMode}
-                      onCheckedChange={(checked) =>
-                        setSettings({ ...settings, maintenanceMode: checked })
-                      }
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Button
-                onClick={saveSettings}
-                disabled={saving}
-                className="w-full bg-purple-600 hover:bg-purple-700"
-                size="lg"
-              >
-                <Save className="h-4 w-4 mr-2" />
-                {saving ? "Saving..." : "Save Settings"}
-              </Button>
-            </div>
-          </main>
-        </div>
-      </div>
-    </SidebarProvider>
+      <SettingsGroup title="Maintenance" description="For planned work on the platform.">
+        <SettingsRow label="Maintenance mode" description="Turns off public access while it is on." htmlFor="maintenanceMode">{toggle("maintenanceMode")}</SettingsRow>
+      </SettingsGroup>
+    </AppShell>
   );
 };
 

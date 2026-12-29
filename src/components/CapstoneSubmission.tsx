@@ -6,7 +6,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Award, Plus, Trash2, CheckCircle, Clock, FileText, Download, Upload, Eye, ExternalLink, AlertTriangle, RotateCcw } from "lucide-react";
+import {
+  Award, Plus, Trash2, CheckCircle, Clock, FileText, Download, Eye, ExternalLink, AlertTriangle, RotateCcw,
+} from "lucide-react";
 import PdfJsInlineViewer from "@/components/PdfJsInlineViewer";
 import {
   NON_MEDIA_FILE_HELP_TEXT,
@@ -242,7 +244,7 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-700"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-forest"></div>
       </div>
     );
   }
@@ -250,14 +252,14 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
   return (
     <div className="space-y-6">
       {/* Project Details */}
-      <Card className="border-gray-200 bg-gray-50">
+      <Card className="border-border bg-muted/60">
         <CardHeader>
           <div className="flex items-center gap-3">
-            <Award className="h-8 w-8 text-gray-700" />
+            <Award className="h-8 w-8 text-slate-green" />
             <div>
-              <CardTitle className="text-2xl text-gray-900">{capstoneProject.title}</CardTitle>
+              <CardTitle className="text-2xl text-foreground">{capstoneProject.title}</CardTitle>
               {capstoneProject.due_date && (
-                <p className="text-sm text-gray-600 flex items-center gap-2 mt-1">
+                <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
                   <Clock className="h-4 w-4" />
                   Due: {new Date(capstoneProject.due_date).toLocaleDateString()}
                 </p>
@@ -267,21 +269,21 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <h3 className="font-semibold text-gray-900 mb-2">Description</h3>
-            <p className="text-gray-700">{capstoneProject.description}</p>
+            <h3 className="font-semibold text-foreground mb-2">Description</h3>
+            <p className="text-slate-green">{capstoneProject.description}</p>
           </div>
 
           <div>
-            <h3 className="font-semibold text-gray-900 mb-2">Instructions</h3>
-            <p className="text-gray-700 whitespace-pre-wrap">{capstoneProject.instructions}</p>
+            <h3 className="font-semibold text-foreground mb-2">Instructions</h3>
+            <p className="text-slate-green whitespace-pre-wrap">{capstoneProject.instructions}</p>
           </div>
 
           {capstoneProject.requirements.length > 0 && (
             <div>
-              <h3 className="font-semibold text-gray-900 mb-2">Requirements</h3>
+              <h3 className="font-semibold text-foreground mb-2">Requirements</h3>
               <ul className="list-disc list-inside space-y-1">
                 {capstoneProject.requirements.map((req, i) => (
-                  <li key={i} className="text-gray-700">{req}</li>
+                  <li key={i} className="text-slate-green">{req}</li>
                 ))}
               </ul>
             </div>
@@ -292,20 +294,20 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
             <div className="pt-2">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-blue-600" />
-                  <h3 className="font-semibold text-gray-900">Capstone Brief (PDF)</h3>
+                  <FileText className="h-5 w-5 text-info" />
+                  <h3 className="font-semibold text-foreground">Capstone Brief (PDF)</h3>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                  className="text-info border-info/30 hover:bg-info-surface"
                   onClick={() => window.open(pdfResolvedUrl, "_blank")}
                 >
                   <Download className="h-4 w-4 mr-1.5" />
                   Download
                 </Button>
               </div>
-              <div className="rounded-xl overflow-hidden border border-gray-200" style={{ minHeight: "50vh" }}>
+              <div className="rounded-xl overflow-hidden border border-border" style={{ minHeight: "50vh" }}>
                 {!pdfError ? (
                   <PdfJsInlineViewer src={pdfResolvedUrl} onError={() => setPdfError(true)} />
                 ) : (
@@ -323,28 +325,28 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
 
       {/* Submitted Project Details */}
       {submission && (
-        <Card className="border-green-200 bg-gradient-to-br from-green-50/80 to-emerald-50/50">
+        <Card className="border-success/30 bg-gradient-to-br from-green-50/80 to-emerald-50/50">
           <CardHeader className="pb-3">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-full bg-green-100">
-                  <CheckCircle className="h-6 w-6 text-green-600" />
+                <div className="p-2 rounded-full bg-success-surface">
+                  <CheckCircle className="h-6 w-6 text-success" />
                 </div>
                 <div>
-                  <CardTitle className="text-lg text-green-900">Project Submitted</CardTitle>
-                  <p className="text-sm text-green-700">
+                  <CardTitle className="text-lg text-success-ink">Project Submitted</CardTitle>
+                  <p className="text-sm text-success-ink">
                     Submitted on {new Date(submission.submitted_at).toLocaleDateString()} at {new Date(submission.submitted_at).toLocaleTimeString()}
                   </p>
                 </div>
               </div>
               {submission.grade !== null ? (
                 <div className="text-right">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-600 text-white text-sm font-bold">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success text-white text-sm font-semibold">
                     Grade: {submission.grade}/100
                   </span>
                 </div>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-medium border border-orange-200">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-surface text-warning-ink text-xs font-medium border border-warning/30">
                   <Clock className="h-3 w-3" />
                   Pending Review
                 </span>
@@ -354,40 +356,40 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
           <CardContent className="space-y-4">
             {/* Teacher Feedback */}
             {submission.feedback && (
-              <div className="p-4 bg-white rounded-xl border border-green-200 shadow-sm">
-                <p className="text-sm font-semibold text-gray-900 mb-1 flex items-center gap-2">
-                  <Award className="h-4 w-4 text-green-600" />
+              <div className="p-4 bg-card rounded-xl border border-success/30 ">
+                <p className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
+                  <Award className="h-4 w-4 text-success" />
                   Teacher Feedback
                 </p>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap">{submission.feedback}</p>
+                <p className="text-sm text-slate-green whitespace-pre-wrap">{submission.feedback}</p>
               </div>
             )}
 
             {/* Submitted Links */}
             {submission.project_links && submission.project_links.length > 0 && (
               <div>
-                <h4 className="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-2">
-                  <ExternalLink className="h-4 w-4 text-blue-600" />
+                <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                  <ExternalLink className="h-4 w-4 text-info" />
                   Your Submitted Links
                 </h4>
                 <div className="space-y-2">
                   {submission.project_links.map((link: string, index: number) => (
-                    <div key={index} className="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 shadow-sm hover:border-blue-200 transition-colors">
-                      <span className="flex items-center justify-center w-7 h-7 rounded-full bg-blue-50 text-blue-600 text-xs font-bold flex-shrink-0">
+                    <div key={index} className="flex items-center gap-3 p-3 bg-card rounded-lg border border-border hover:border-info/30 transition-colors">
+                      <span className="flex items-center justify-center w-7 h-7 rounded-full bg-info-surface text-info text-xs font-semibold flex-shrink-0">
                         {index + 1}
                       </span>
                       <a
                         href={link.startsWith('http') ? link : `https://${link}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-blue-600 hover:text-blue-800 hover:underline truncate flex-1"
+                        className="text-sm text-info hover:text-info-ink hover:underline truncate flex-1"
                       >
                         {link}
                       </a>
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 px-2 text-blue-600 hover:bg-blue-50 flex-shrink-0"
+                        className="h-7 px-2 text-info hover:bg-info-surface flex-shrink-0"
                         onClick={() => window.open(link.startsWith('http') ? link : `https://${link}`, '_blank')}
                       >
                         <Eye className="h-3.5 w-3.5" />
@@ -401,25 +403,25 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
             {/* Submitted Document */}
             {submission.file_url && (
               <div>
-                <h4 className="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-purple-600" />
+                <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-forest" />
                   Your Uploaded Document
                 </h4>
-                <div className="flex items-center gap-3 p-3 bg-white rounded-lg border border-purple-200 shadow-sm">
-                  <div className="p-2 rounded-lg bg-purple-50">
-                    <FileText className="h-6 w-6 text-purple-600" />
+                <div className="flex items-center gap-3 p-3 bg-card rounded-lg border border-eucalyptus/60 ">
+                  <div className="p-2 rounded-lg bg-sage/50">
+                    <FileText className="h-6 w-6 text-forest" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-800 truncate">
+                    <p className="text-sm font-medium text-foreground truncate">
                       {submission.file_url.split('/').pop() || 'Uploaded document'}
                     </p>
-                    <p className="text-xs text-gray-500">Attached to your submission</p>
+                    <p className="text-xs text-muted-foreground">Attached to your submission</p>
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 text-xs hover:bg-purple-50 border-purple-200"
+                      className="h-8 text-xs hover:bg-sage/50 border-eucalyptus/60"
                       onClick={handleDownloadSubmittedFile}
                     >
                       <Download className="h-3.5 w-3.5 mr-1" />
@@ -428,7 +430,7 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 text-xs hover:bg-blue-50 border-blue-200"
+                      className="h-8 text-xs hover:bg-info-surface border-info/30"
                       onClick={handlePreviewSubmittedFile}
                       disabled={!isViewableSubmissionFile(submission.file_url)}
                     >
@@ -443,31 +445,31 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
             {/* Submitted Description */}
             {submission.description && (
               <div>
-                <h4 className="text-sm font-semibold text-gray-800 mb-2">Your Description</h4>
-                <div className="p-3 bg-white rounded-lg border border-gray-200 shadow-sm">
-                  <p className="text-sm text-gray-700 whitespace-pre-wrap">{submission.description}</p>
+                <h4 className="text-sm font-semibold text-foreground mb-2">Your Description</h4>
+                <div className="p-3 bg-card rounded-lg border border-border ">
+                  <p className="text-sm text-slate-green whitespace-pre-wrap">{submission.description}</p>
                 </div>
               </div>
             )}
 
             {/* Delete / Undo Submission */}
-            <div className="pt-2 border-t border-green-200">
+            <div className="pt-2 border-t border-success/30">
               {!confirmDelete ? (
                 <Button
                   variant="outline"
                   size="sm"
-                  className="text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+                  className="text-destructive border-destructive/30 hover:bg-destructive-surface hover:border-destructive/30"
                   onClick={() => setConfirmDelete(true)}
                 >
                   <RotateCcw className="h-4 w-4 mr-2" />
                   Delete Submission & Start Over
                 </Button>
               ) : (
-                <div className="flex items-center gap-3 p-3 bg-red-50 rounded-lg border border-red-200">
-                  <AlertTriangle className="h-5 w-5 text-red-500 flex-shrink-0" />
+                <div className="flex items-center gap-3 p-3 bg-destructive-surface rounded-lg border border-destructive/30">
+                  <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0" />
                   <div className="flex-1">
-                    <p className="text-sm font-semibold text-red-800">Are you sure?</p>
-                    <p className="text-xs text-red-600">This will permanently delete your submission, uploaded files, and any grades/feedback.</p>
+                    <p className="text-sm font-semibold text-destructive-ink">Are you sure?</p>
+                    <p className="text-xs text-destructive">This will permanently delete your submission, uploaded files, and any grades/feedback.</p>
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
                     <Button
@@ -569,20 +571,20 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
               />
               {uploadingDoc && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-gray-600" />
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-border border-t-forest" />
                   Uploading...
                 </div>
               )}
             </div>
             {submissionFileUrl && !uploadingDoc && (
-              <div className="flex items-center gap-2 text-sm text-green-600 mt-1">
+              <div className="flex items-center gap-2 text-sm text-success mt-1">
                 <CheckCircle className="h-4 w-4" />
                 <span>Document attached</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-2 text-xs text-red-500 hover:text-red-700"
+                  className="h-6 px-2 text-xs text-destructive hover:text-destructive-ink"
                   onClick={() => setSubmissionFileUrl(null)}
                 >
                   Remove
@@ -605,7 +607,7 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="w-full bg-[#0A400C] hover:bg-[#0d5210]"
+            className="w-full bg-forest hover:bg-primary-hover"
           >
             {isSubmitting ? "Submitting..." : submission ? "Update Submission" : "Submit Project"}
           </Button>

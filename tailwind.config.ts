@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import animate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
@@ -14,9 +15,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Arial', '"Helvetica Neue"', 'Helvetica', 'system-ui', 'sans-serif'],
-        display: ['Poppins', 'Arial', 'system-ui', 'sans-serif'],
-        body: ['Arial', '"Helvetica Neue"', 'Helvetica', 'system-ui', 'sans-serif'],
+        sans: ['"Onest Variable"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        display: ['"Onest Variable"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -32,18 +32,36 @@ export default {
         forest: {
           DEFAULT: "hsl(var(--forest))",
           foreground: "hsl(var(--forest-foreground))",
+          raised: "hsl(var(--forest-raised))",
+          deep: "hsl(var(--forest-deep))",
         },
+        lime: {
+          DEFAULT: "hsl(var(--lime))",
+          hover: "hsl(var(--lime-hover))",
+          foreground: "hsl(var(--lime-foreground))",
+        },
+        eucalyptus: "hsl(var(--eucalyptus))",
+        sage: "hsl(var(--sage))",
+        mist: "hsl(var(--mist))",
+        ivory: "hsl(var(--ivory))",
+        "slate-green": "hsl(var(--slate-green))",
         leaf: {
           DEFAULT: "hsl(var(--leaf))",
           foreground: "hsl(var(--leaf-foreground))",
         },
-        success: "hsl(var(--success))",
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          ink: "hsl(var(--success-ink))",
+          surface: "hsl(var(--success-surface))",
+        },
         warning: {
           DEFAULT: "hsl(var(--warning))",
+          ink: "hsl(var(--warning-ink))",
           surface: "hsl(var(--warning-surface))",
         },
         info: {
           DEFAULT: "hsl(var(--info))",
+          ink: "hsl(var(--info-ink))",
           surface: "hsl(var(--info-surface))",
         },
         secondary: {
@@ -53,6 +71,7 @@ export default {
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
+          ink: "hsl(var(--destructive-ink))",
           surface: "hsl(var(--destructive-surface))",
         },
         muted: {
@@ -83,10 +102,15 @@ export default {
         },
       },
       borderRadius: {
+        "2xl": "1rem",
         xl: "calc(var(--radius) + 2px)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        sm: "calc(var(--radius) - 5px)",
+      },
+      boxShadow: {
+        raised: "var(--shadow-raised)",
+        overlay: "var(--shadow-overlay)",
       },
       keyframes: {
         "accordion-down": {
@@ -105,30 +129,12 @@ export default {
             height: "0",
           },
         },
-        "scroll-rtl": {
-          "0%": {
-            transform: "translateX(0)",
-          },
-          "100%": {
-            transform: "translateX(-50%)",
-          },
-        },
-        "scroll-left": {
-          "0%": {
-            transform: "translateX(0)",
-          },
-          "100%": {
-            transform: "translateX(-50%)",
-          },
-        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "scroll-rtl": "scroll-rtl 30s linear infinite",
-        "scroll-left": "scroll-left 25s linear infinite",
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [animate],
 } satisfies Config;

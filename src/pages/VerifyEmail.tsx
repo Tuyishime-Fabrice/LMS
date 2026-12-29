@@ -1,4 +1,4 @@
-import { readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "@/lib/browserStorage";
+import { readBrowserStorage } from "@/lib/browserStorage";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -70,15 +70,15 @@ const VerifyEmail = () => {
           <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
             <Mail className="w-8 h-8 text-primary" />
           </div>
-          <CardTitle className="text-2xl font-bold">Verify Your Email</CardTitle>
+          <CardTitle className="text-2xl font-semibold">Verify Your Email</CardTitle>
           <CardDescription className="text-base">
             Please check your inbox to complete your registration
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <Alert className="bg-blue-50 border-blue-200">
-            <CheckCircle2 className="h-4 w-4 text-blue-600" />
-            <AlertDescription className="text-sm text-blue-900">
+          <Alert className="bg-info-surface border-info/30">
+            <CheckCircle2 className="h-4 w-4 text-info" />
+            <AlertDescription className="text-sm text-info-ink">
               {email
                 ? `We've sent a verification email to ${email}. Click the link in the email to verify your account.`
                 : "We've sent a verification email to your inbox. Click the link in the email to verify your account."}
@@ -121,9 +121,9 @@ const VerifyEmail = () => {
             </div>
           </div>
 
-          <Alert className="bg-amber-50 border-amber-200">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-            <AlertDescription className="text-xs text-amber-900">
+          <Alert className="bg-warning-surface border-warning/30">
+            <AlertCircle className="h-4 w-4 text-warning" />
+            <AlertDescription className="text-xs text-warning-ink">
               <strong>Didn't receive the email?</strong> Check your spam or junk folder first. If it's still missing, use resend below.
             </AlertDescription>
           </Alert>

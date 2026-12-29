@@ -77,20 +77,20 @@ export const SuspensionDialog = () => {
       <AlertDialogContent className="max-w-md" onEscapeKeyDown={(e) => e.preventDefault()}>
         <AlertDialogHeader>
           <div className="flex items-center gap-3 mb-2">
-            <div className="h-12 w-12 rounded-full bg-red-100 flex items-center justify-center">
-              <AlertTriangle className="h-6 w-6 text-red-600" />
+            <div className="h-12 w-12 rounded-full bg-destructive-surface flex items-center justify-center">
+              <AlertTriangle className="h-6 w-6 text-destructive" />
             </div>
             <AlertDialogTitle className="text-xl">Account Suspended</AlertDialogTitle>
           </div>
           <AlertDialogDescription className="text-base space-y-3">
-            <p className="text-gray-700">
+            <p className="text-slate-green">
               Your account has been suspended by an administrator.
             </p>
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="font-semibold text-red-900 mb-1">Reason:</p>
-              <p className="text-red-800">{suspensionReason}</p>
+            <div className="bg-destructive-surface border border-destructive/30 rounded-lg p-4">
+              <p className="font-semibold text-destructive-ink mb-1">Reason:</p>
+              <p className="text-destructive-ink">{suspensionReason}</p>
             </div>
-            <p className="text-gray-600 text-sm">
+            <p className="text-muted-foreground text-sm">
               If you believe this is a mistake, please contact support.
             </p>
           </AlertDialogDescription>

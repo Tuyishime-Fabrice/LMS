@@ -142,12 +142,12 @@ export default function AdminPricing() {
             <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
                 <AdminSidebar />
                 <div className="flex-1 flex flex-col overflow-hidden p-4">
-                    <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
+                    <header className="bg-card rounded-xl border border-border mb-6">
                         <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
                             <div className="flex items-center gap-4">
                                 <SidebarTrigger className="text-white" />
                                 <div className="text-white">
-                                    <h1 className="text-3xl font-bold mb-1">Audience Pricing Tiers</h1>
+                                    <h1 className="text-3xl font-semibold mb-1">Audience Pricing Tiers</h1>
                                     <p className="text-white/90 text-sm">
                                         Set different prices per learner category. Assign users a tier in their profile.
                                     </p>
@@ -201,7 +201,7 @@ export default function AdminPricing() {
                                         onChange={(e) => setNewPrice(e.target.value)}
                                     />
                                 </div>
-                                <Button onClick={addTier} className="bg-[#006d2c] hover:bg-[#005523]">
+                                <Button onClick={addTier} className="bg-forest hover:bg-primary-hover">
                                     <Plus className="h-4 w-4 mr-1" /> Add tier price
                                 </Button>
                             </div>
@@ -217,7 +217,7 @@ export default function AdminPricing() {
                                 <TableBody>
                                     {tiers.length === 0 ? (
                                         <TableRow>
-                                            <TableCell colSpan={3} className="text-center text-gray-500 py-6">
+                                            <TableCell colSpan={3} className="text-center text-muted-foreground py-6">
                                                 No tier prices — standard price applies to all users
                                             </TableCell>
                                         </TableRow>
@@ -228,7 +228,7 @@ export default function AdminPricing() {
                                                 <TableCell>{formatPrice(tier.price, tier.currency)}</TableCell>
                                                 <TableCell>
                                                     <Button size="icon" variant="ghost" onClick={() => deleteTier(tier.id)}>
-                                                        <Trash2 className="h-4 w-4 text-red-500" />
+                                                        <Trash2 className="h-4 w-4 text-destructive" />
                                                     </Button>
                                                 </TableCell>
                                             </TableRow>

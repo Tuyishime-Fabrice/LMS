@@ -274,20 +274,20 @@ export default function AdminCertificates() {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
+      <div className="min-h-screen flex w-full bg-muted/60">
         <AdminSidebar />
         <div className="flex-1 flex flex-col p-4">
-          <header className="bg-white rounded-2xl shadow mb-6">
+          <header className="bg-card rounded-xl shadow mb-6">
             <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-2xl">
               <div className="flex items-center justify-between flex-wrap gap-4">
                 <div className="flex items-center gap-4">
                   <SidebarTrigger className="text-white" />
                   <div className="text-white">
-                    <h1 className="text-2xl font-bold">Certificate Management</h1>
+                    <h1 className="text-2xl font-semibold">Certificate Management</h1>
                     <p className="text-sm opacity-90">View all students and issue certificates</p>
                   </div>
                 </div>
-                <Button onClick={exportToExcel} className="bg-white text-[#006d2c]" disabled={!filteredStudents.length}>
+                <Button onClick={exportToExcel} className="bg-card text-forest" disabled={!filteredStudents.length}>
                   <FileSpreadsheet className="h-4 w-4 mr-2" />Export
                 </Button>
               </div>
@@ -301,28 +301,28 @@ export default function AdminCertificates() {
                 <Card>
                   <CardContent className="p-6 flex justify-between items-center">
                     <div>
-                      <p className="text-sm text-gray-600">Total Students</p>
-                      <p className="text-3xl font-bold text-blue-600">{totalStudents}</p>
+                      <p className="text-sm text-muted-foreground">Total Students</p>
+                      <p className="text-3xl font-semibold text-info">{totalStudents}</p>
                     </div>
-                    <Users className="h-10 w-10 text-blue-500" />
+                    <Users className="h-10 w-10 text-info" />
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-6 flex justify-between items-center">
                     <div>
-                      <p className="text-sm text-gray-600">Not Issued</p>
-                      <p className="text-3xl font-bold text-orange-600">{pendingCount}</p>
+                      <p className="text-sm text-muted-foreground">Not Issued</p>
+                      <p className="text-3xl font-semibold text-warning">{pendingCount}</p>
                     </div>
-                    <Clock className="h-10 w-10 text-orange-500" />
+                    <Clock className="h-10 w-10 text-warning" />
                   </CardContent>
                 </Card>
                 <Card>
                   <CardContent className="p-6 flex justify-between items-center">
                     <div>
-                      <p className="text-sm text-gray-600">Certificates Issued</p>
-                      <p className="text-3xl font-bold text-green-600">{issuedCount}</p>
+                      <p className="text-sm text-muted-foreground">Certificates Issued</p>
+                      <p className="text-3xl font-semibold text-success">{issuedCount}</p>
                     </div>
-                    <CheckCircle className="h-10 w-10 text-green-500" />
+                    <CheckCircle className="h-10 w-10 text-success" />
                   </CardContent>
                 </Card>
               </div>
@@ -332,7 +332,7 @@ export default function AdminCertificates() {
                 <CardContent className="p-4">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input placeholder="Search student or course..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" />
                     </div>
                     <Select value={selectedCourse} onValueChange={setSelectedCourse}>
@@ -371,7 +371,7 @@ export default function AdminCertificates() {
                     <TableBody>
                       {!filteredStudents.length ? (
                         <TableRow>
-                          <TableCell colSpan={6} className="text-center py-8 text-gray-500">
+                          <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                             No students found
                           </TableCell>
                         </TableRow>
@@ -379,38 +379,38 @@ export default function AdminCertificates() {
                         <TableRow key={s.enrollment_id}>
                           <TableCell>
                             <p className="font-medium">{s.student_name}</p>
-                            <p className="text-sm text-gray-500">{s.student_email}</p>
+                            <p className="text-sm text-muted-foreground">{s.student_email}</p>
                           </TableCell>
                           <TableCell>
                             <p className="font-medium text-sm">{s.course_title}</p>
                           </TableCell>
                           <TableCell>
-                            <p className="text-sm text-gray-600">{s.teacher_name}</p>
+                            <p className="text-sm text-muted-foreground">{s.teacher_name}</p>
                           </TableCell>
                           <TableCell>
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-muted-foreground">
                               {s.enrolled_at ? new Date(s.enrolled_at).toLocaleDateString() : "-"}
                             </p>
                           </TableCell>
                           <TableCell>
                             {s.certificate_status === "approved" ? (
                               <div className="flex items-center gap-2">
-                                <Badge className="bg-green-100 text-green-800">Issued</Badge>
+                                <Badge className="bg-success-surface text-success-ink">Issued</Badge>
                                 {s.certificate_url && (
-                                  <a href={s.certificate_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">
+                                  <a href={s.certificate_url} target="_blank" rel="noreferrer" className="text-info hover:underline">
                                     <ExternalLink className="h-3.5 w-3.5" />
                                   </a>
                                 )}
                               </div>
                             ) : (
-                              <Badge className="bg-gray-100 text-gray-600">Not Issued</Badge>
+                              <Badge className="bg-muted text-muted-foreground">Not Issued</Badge>
                             )}
                           </TableCell>
                           <TableCell>
                             <Button
                               size="sm"
                               onClick={() => handleUploadClick(s)}
-                              className={s.certificate_status === "approved" ? "bg-blue-600 hover:bg-blue-700" : "bg-[#006d2c] hover:bg-[#005522]"}
+                              className={s.certificate_status === "approved" ? "bg-info hover:bg-info-ink" : "bg-forest hover:bg-primary-hover"}
                             >
                               <Upload className="h-4 w-4 mr-1" />
                               {s.certificate_status === "approved" ? "Update" : "Issue"}
@@ -432,7 +432,7 @@ export default function AdminCertificates() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-[#006d2c]" />
+              <Award className="h-5 w-5 text-forest" />
               Issue Certificate
             </DialogTitle>
             <DialogDescription>
@@ -442,17 +442,17 @@ export default function AdminCertificates() {
 
           <div className="space-y-5 py-4">
             {/* Student Info */}
-            <div className="bg-gray-50 rounded-lg p-3 space-y-1">
+            <div className="bg-muted/60 rounded-lg p-3 space-y-1">
               <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Student:</span>
+                <span className="text-muted-foreground">Student:</span>
                 <span className="font-medium">{selectedStudent?.student_name}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Email:</span>
+                <span className="text-muted-foreground">Email:</span>
                 <span className="font-medium">{selectedStudent?.student_email}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Course:</span>
+                <span className="text-muted-foreground">Course:</span>
                 <span className="font-medium">{selectedStudent?.course_title}</span>
               </div>
             </div>
@@ -461,7 +461,7 @@ export default function AdminCertificates() {
             <div>
               <Label className="text-sm font-medium mb-2 block">Upload Certificate (PDF/Image)</Label>
               <div
-                className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-[#006d2c] hover:bg-green-50/50 transition-colors"
+                className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-forest hover:bg-success-surface transition-colors"
                 onClick={() => fileInputRef.current?.click()}
               >
                 <input
@@ -472,26 +472,26 @@ export default function AdminCertificates() {
                   className="hidden"
                 />
                 {uploading ? (
-                  <div className="text-sm text-gray-500">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#006d2c] mx-auto mb-2" />
+                  <div className="text-sm text-muted-foreground">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-forest mx-auto mb-2" />
                     Uploading...
                   </div>
                 ) : uploadedFileName ? (
-                  <div className="flex items-center justify-center gap-2 text-green-700">
+                  <div className="flex items-center justify-center gap-2 text-success-ink">
                     <CheckCircle className="h-5 w-5" />
                     <span className="text-sm font-medium">{uploadedFileName}</span>
                     <button
                       onClick={(e) => { e.stopPropagation(); setUploadedFileName(""); setCertificateUrl(""); }}
-                      className="ml-1 text-gray-400 hover:text-red-500"
+                      className="ml-1 text-muted-foreground hover:text-destructive"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
                 ) : (
                   <>
-                    <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                    <p className="text-sm text-gray-600">Click to upload certificate file</p>
-                    <p className="text-xs text-gray-400 mt-1">PDF, PNG, or JPG (max 10MB)</p>
+                    <Upload className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">Click to upload certificate file</p>
+                    <p className="text-xs text-muted-foreground mt-1">PDF, PNG, or JPG (max 10MB)</p>
                   </>
                 )}
               </div>
@@ -500,10 +500,10 @@ export default function AdminCertificates() {
             {/* OR separator */}
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-gray-200" />
+                <span className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-3 bg-white text-gray-400">OR paste URL</span>
+                <span className="px-3 bg-card text-muted-foreground">OR paste URL</span>
               </div>
             </div>
 
@@ -536,7 +536,7 @@ export default function AdminCertificates() {
             <Button
               onClick={handleIssueCertificate}
               disabled={processing || !certificateUrl.trim() || uploading}
-              className="bg-[#006d2c] hover:bg-[#005522]"
+              className="bg-forest hover:bg-primary-hover"
             >
               {processing ? "Issuing..." : selectedStudent?.certificate_status === "approved" ? "Update Certificate" : "Issue Certificate"}
             </Button>

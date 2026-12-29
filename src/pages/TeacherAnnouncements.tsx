@@ -1,17 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import { EmptyState, Field, PageHeader, PageSkeleton, StatusPill } from "@/components/shell/page";
+import { useDateLocale } from "@/features/learning/hooks";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { TeacherSidebar } from "@/components/TeacherSidebar";
-import { TeacherHeader } from "@/components/TeacherHeader";
-import { Megaphone, Plus, Trash2, BookOpen, Users, Clock } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import { Megaphone, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -37,6 +34,7 @@ interface Announcement {
 export default function TeacherAnnouncements() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const locale = useDateLocale();
   const { user, profile, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -182,237 +180,100 @@ export default function TeacherAnnouncements() {
     }
   };
 
-  if (authLoading || loading) return <LoadingSpinner />;
+  if (authLoading || loading) return <AppShell role="teacher"><PageSkeleton stats={false} /></AppShell>;
+
+  const newAnnouncement = (
+    <Button onClick={() => setShowCreateDialog(true)}>
+      <Plus />
+      {t('teacher.announcements.newAnnouncement')}
+    </Button>
+  );
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
-        <TeacherSidebar />
+    <AppShell role="teacher">
+      <PageHeader title={t('teacher.announcements.title')} description={t('teacher.announcements.visibleToStudents')} actions={newAnnouncement} />
 
-        <div className="flex-1 flex flex-col">
-          <TeacherHeader
-            title={t('teacher.announcements.title')}
-            subtitle={t('teacher.announcements.subtitle')}
-          >
-            <Button
-              onClick={() => setShowCreateDialog(true)}
-              className="bg-[#006d2c] hover:bg-[#005523]"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              {t('teacher.announcements.newAnnouncement')}
-            </Button>
-          </TeacherHeader>
-
-          <main className="flex-1 overflow-y-auto p-4">
-            <div className="max-w-5xl mx-auto space-y-6">
-              {/* Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card>
-                  <CardContent className="p-6 flex justify-between items-center">
-                    <div>
-                      <p className="text-sm text-gray-600">{t('teacher.announcements.totalAnnouncements')}</p>
-                      <p className="text-3xl font-bold text-[#006d2c]">{announcements.length}</p>
-                    </div>
-                    <Megaphone className="h-10 w-10 text-[#006d2c]/30" />
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-6 flex justify-between items-center">
-                    <div>
-                      <p className="text-sm text-gray-600">{t('teacher.announcements.active')}</p>
-                      <p className="text-3xl font-bold text-green-600">
-                        {announcements.filter(a => a.is_active).length}
-                      </p>
-                    </div>
-                    <Megaphone className="h-10 w-10 text-green-500/30" />
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-6 flex justify-between items-center">
-                    <div>
-                      <p className="text-sm text-gray-600">{t('teacher.announcements.yourCourses')}</p>
-                      <p className="text-3xl font-bold text-blue-600">{courses.length}</p>
-                    </div>
-                    <BookOpen className="h-10 w-10 text-blue-500/30" />
-                  </CardContent>
-                </Card>
+      {announcements.length === 0 ? (
+        <EmptyState icon={Megaphone} title={t('teacher.announcements.noAnnouncements')} description={t('teacher.announcements.createFirst')} action={newAnnouncement} />
+      ) : (
+        <ul className="surface divide-y">
+          {announcements.map((announcement) => (
+            <li key={announcement.id} className="grid gap-x-8 gap-y-4 px-5 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-6">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-card-title">{announcement.title}</h2>
+                  {!announcement.is_active && <StatusPill>{t('teacher.announcements.hidden')}</StatusPill>}
+                </div>
+                <p className="mt-0.5 text-meta">
+                  {announcement.course_title} · {format(new Date(announcement.created_at), "d MMM yyyy", { locale })}
+                </p>
+                <p className="mt-2.5 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-slate-green">{announcement.message}</p>
               </div>
+              <div className="flex items-start gap-1">
+                <Button size="sm" variant="outline" onClick={() => toggleActive(announcement)}>
+                  {announcement.is_active ? t('teacher.announcements.hide') : t('teacher.announcements.show')}
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                  aria-label={t('teacher.announcements.deleteAnnouncement')}
+                  onClick={() => { setSelectedAnnouncement(announcement); setShowDeleteDialog(true); }}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
-              {/* Announcements List */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('teacher.announcements.yourAnnouncements')}</CardTitle>
-                  <CardDescription>
-                    {t('teacher.announcements.visibleToStudents')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {announcements.length === 0 ? (
-                    <div className="text-center py-12">
-                      <Megaphone className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                      <h3 className="font-medium text-gray-900 mb-1">{t('teacher.announcements.noAnnouncements')}</h3>
-                      <p className="text-sm text-gray-500 mb-4">
-                        {t('teacher.announcements.createFirst')}
-                      </p>
-                      <Button
-                        onClick={() => setShowCreateDialog(true)}
-                        className="bg-[#006d2c] hover:bg-[#005523]"
-                      >
-                        <Plus className="h-4 w-4 mr-2" />
-                        {t('teacher.announcements.createAnnouncement')}
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {announcements.map((announcement) => (
-                        <Card key={announcement.id} className="border-l-4 border-l-[#006d2c]">
-                          <CardContent className="p-4">
-                            <div className="flex items-start justify-between gap-4">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-2">
-                                  <h3 className="font-semibold text-gray-900">
-                                    {announcement.title}
-                                  </h3>
-                                  <Badge
-                                    variant={announcement.is_active ? "default" : "secondary"}
-                                    className={announcement.is_active ? "bg-green-100 text-green-800" : ""}
-                                  >
-                                    {announcement.is_active ? t('teacher.announcements.active') : t('teacher.announcements.hidden')}
-                                  </Badge>
-                                </div>
-                                <p className="text-gray-600 text-sm mb-3">
-                                  {announcement.message}
-                                </p>
-                                <div className="flex items-center gap-4 text-xs text-gray-500">
-                                  <span className="flex items-center gap-1">
-                                    <BookOpen className="h-3 w-3" />
-                                    {announcement.course_title}
-                                  </span>
-                                  <span className="flex items-center gap-1">
-                                    <Clock className="h-3 w-3" />
-                                    {new Date(announcement.created_at).toLocaleDateString()}
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="flex gap-2">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => toggleActive(announcement)}
-                                >
-                                  {announcement.is_active ? t('teacher.announcements.hide') : t('teacher.announcements.show')}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="destructive"
-                                  onClick={() => {
-                                    setSelectedAnnouncement(announcement);
-                                    setShowDeleteDialog(true);
-                                  }}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </main>
-        </div>
-      </div>
-
-      {/* Create Dialog */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('teacher.announcements.createAnnouncement')}</DialogTitle>
-            <DialogDescription>
-              {t('teacher.announcements.sendToStudents')}
-            </DialogDescription>
+            <DialogTitle>{t('teacher.announcements.newAnnouncement')}</DialogTitle>
+            <DialogDescription>{t('teacher.announcements.sendToStudents')}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>{t('teacher.announcements.announcementTitle')}</Label>
-              <Input
-                placeholder={t('teacher.announcements.titlePlaceholder')}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('teacher.announcements.message')}</Label>
-              <Textarea
-                placeholder={t('teacher.announcements.messagePlaceholder')}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={4}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>{t('teacher.announcements.targetCourse')}</Label>
+          <div className="space-y-5">
+            <Field label={t('teacher.announcements.targetCourse')} htmlFor="announcement-course">
               <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('teacher.announcements.selectCourse')} />
-                </SelectTrigger>
+                <SelectTrigger id="announcement-course"><SelectValue placeholder={t('teacher.announcements.selectCourse')} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">
-                    <div className="flex items-center gap-2">
-                      <Users className="h-4 w-4" />
-                      {t('teacher.announcements.allMyCourses')}
-                    </div>
-                  </SelectItem>
-                  {courses.map((course) => (
-                    <SelectItem key={course.id} value={course.id}>
-                      <div className="flex items-center gap-2">
-                        <BookOpen className="h-4 w-4" />
-                        {course.title}
-                      </div>
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="all">{t('teacher.announcements.allMyCourses')}</SelectItem>
+                  {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
+            </Field>
+            <Field label={t('teacher.announcements.announcementTitle')} htmlFor="announcement-title">
+              <Input id="announcement-title" placeholder={t('teacher.announcements.titlePlaceholder')} value={title} onChange={(event) => setTitle(event.target.value)} />
+            </Field>
+            <Field label={t('teacher.announcements.message')} htmlFor="announcement-message">
+              <Textarea id="announcement-message" rows={5} placeholder={t('teacher.announcements.messagePlaceholder')} value={message} onChange={(event) => setMessage(event.target.value)} />
+            </Field>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              onClick={handleCreate}
-              disabled={processing || !title.trim() || !message.trim()}
-              className="bg-[#006d2c] hover:bg-[#005523]"
-            >
+            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>{t('common.cancel')}</Button>
+            <Button onClick={handleCreate} disabled={processing || !title.trim() || !message.trim()}>
               {processing ? t('teacher.announcements.sending') : t('teacher.announcements.sendAnnouncement')}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('teacher.announcements.deleteAnnouncement')}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t('teacher.announcements.deleteConfirm')}
-            </AlertDialogDescription>
+            <AlertDialogDescription>{t('teacher.announcements.deleteConfirm')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-red-600 hover:bg-red-700"
-            >
+            <AlertDialogAction onClick={handleDelete} className={buttonVariants({ variant: "destructive" })}>
               {processing ? t('teacher.announcements.deleting') : t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SidebarProvider>
+    </AppShell>
   );
 }

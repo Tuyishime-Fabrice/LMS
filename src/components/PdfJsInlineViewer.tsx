@@ -102,7 +102,7 @@ export default function PdfJsInlineViewer({ src, onError }: PdfJsInlineViewerPro
   }, [pageNumber, loading, src]);
 
   return (
-    <div className="w-full h-full flex flex-col bg-white">
+    <div className="w-full h-full flex flex-col bg-card">
       <div className="flex items-center justify-between border-b p-2">
         <div className="text-sm">
           {loading ? "Loading PDF..." : error ? "Failed to load PDF" : `Page ${pageNumber} / ${numPages}`}
@@ -112,7 +112,7 @@ export default function PdfJsInlineViewer({ src, onError }: PdfJsInlineViewerPro
           <button onClick={next} disabled={loading || pageNumber >= numPages} className="px-3 py-1 border rounded disabled:opacity-50">Next</button>
         </div>
       </div>
-      <div className="flex-1 overflow-auto flex items-center justify-center p-2 bg-neutral-50">
+      <div className="flex-1 overflow-auto flex items-center justify-center p-2 bg-muted/60">
         <canvas ref={canvasRef} />
       </div>
     </div>

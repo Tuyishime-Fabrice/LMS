@@ -670,13 +670,13 @@
       "quizzes": "quiz",
       "editGrade": "Modifier la note",
       "gradeAssignment": "Noter le devoir",
-      "gradeSubmission": "Noter la soumission finale de {name}",
+      "gradeSubmission": "Noter la soumission finale de {{name}}",
       "grade": "Note",
       "provideFeedback": "Fournir des commentaires à l'étudiant...",
       "saveGrade": "Enregistrer la note",
       "saving": "Enregistrement...",
       "quizAttempts": "Tentatives de quiz",
-      "quizHistory": "Historique des quiz de {name}",
+      "quizHistory": "Historique des quiz de {{name}}",
       "noQuizAttempts": "Aucune tentative de quiz trouvée",
       "enterValidGrade": "Entrez une note valide entre 0 et 100",
       "gradeSaved": "Note enregistrée",
@@ -726,7 +726,7 @@
       "allCohorts": "Toutes les cohortes",
       "searchByName": "Rechercher par nom ou email...",
       "studentsList": "Liste des étudiants",
-      "studentsFound": "{count} étudiant(s) trouvé(s)",
+      "studentsFound": "{{count}} étudiant(s) trouvé(s)",
       "noStudentsFound": "Aucun étudiant trouvé",
       "student": "Étudiant",
       "email": "Email",
@@ -934,7 +934,7 @@
     },
     "more": "+{{count}} de plus",
     "next": "Suivant",
-    "noCourse": "DataPlus Academy",
+    "noCourse": "DATA+ Academy",
     "online": "En ligne",
     "open": "Ouvrir",
     "openAssignment": "Ouvrir le devoir",
@@ -1236,7 +1236,7 @@
   "verify": {
     "codeLabel": "Code de vérification",
     "course": "Programme",
-    "description": "Saisissez le code de vérification imprimé sur un certificat DataPlus Academy, ou scannez son code QR.",
+    "description": "Saisissez le code de vérification imprimé sur un certificat DATA+ Academy, ou scannez son code QR.",
     "error": {
       "body": "Le certificat n'est pas en cause. Réessayez dans un instant.",
       "title": "La vérification est indisponible pour le moment"
@@ -1245,7 +1245,7 @@
     "issued": "Date de délivrance",
     "issuer": "Délivré par",
     "notFound": {
-      "body": "Vérifiez qu'il n'y a pas d'erreur de saisie. Si le code ne correspond toujours pas, ce certificat n'a pas été délivré par DataPlus Academy.",
+      "body": "Vérifiez qu'il n'y a pas d'erreur de saisie. Si le code ne correspond toujours pas, ce certificat n'a pas été délivré par DATA+ Academy.",
       "title": "Aucun certificat ne correspond à ce code"
     },
     "number": "Numéro du certificat",

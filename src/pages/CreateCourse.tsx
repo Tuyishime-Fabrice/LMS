@@ -11,10 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Plus, Trash2, ChevronDown, ChevronRight, ArrowLeft,
-  BookOpen, Layers, Award, Save, Video, FileText,
-  Link2, HelpCircle, ClipboardList, GripVertical, Check,
-  Eye, X, Play, Clock, Globe, Users, Target, Upload, ImageIcon, Loader2
+  Plus, Trash2, ChevronDown, ChevronRight, ArrowLeft, BookOpen, Layers, Award, Save, Video, FileText, Link2, HelpCircle, ClipboardList, GripVertical, Check, Eye, X, Play, Clock, Globe, Target, Upload, Loader2,
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -693,8 +690,8 @@ export default function CreateCourse() {
 
   if (initialLoading) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="bg-white border-b px-6 py-4">
+      <div className="min-h-screen bg-muted/60">
+        <div className="bg-card border-b px-6 py-4">
           <div className="max-w-5xl mx-auto flex items-center gap-4">
             <Skeleton className="h-9 w-9 rounded" />
             <Skeleton className="h-6 w-48" />
@@ -716,9 +713,9 @@ export default function CreateCourse() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-muted/60">
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-10">
+      <div className="bg-card border-b sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -726,10 +723,10 @@ export default function CreateCourse() {
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
-                <h1 className="text-lg font-semibold text-gray-900">
+                <h1 className="text-lg font-semibold text-foreground">
                   {isEditMode ? "Edit Course" : "Create Course"}
                 </h1>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   {courseData.title || "Untitled course"}
                 </p>
               </div>
@@ -739,7 +736,7 @@ export default function CreateCourse() {
                 <Eye className="h-4 w-4 mr-2" />
                 Preview
               </Button>
-              <Button onClick={handleSubmit} disabled={loading} className="bg-[#006d2c] hover:bg-[#005523]">
+              <Button onClick={handleSubmit} disabled={loading} className="bg-forest hover:bg-primary-hover">
                 <Save className="h-4 w-4 mr-2" />
                 {loading ? "Saving..." : "Save Course"}
               </Button>
@@ -749,7 +746,7 @@ export default function CreateCourse() {
       </div>
 
       {/* Steps */}
-      <div className="bg-white border-b">
+      <div className="bg-card border-b">
         <div className="max-w-5xl mx-auto px-6">
           <div className="flex">
             {steps.map((step, index) => {
@@ -761,13 +758,13 @@ export default function CreateCourse() {
                   key={step.title}
                   onClick={() => setActiveStep(index)}
                   className={`flex items-center gap-2 px-6 py-4 border-b-2 transition-colors ${isActive
-                    ? "border-[#006d2c] text-[#006d2c]"
+                    ? "border-forest text-forest"
                     : isCompleted
-                      ? "border-transparent text-gray-600 hover:text-gray-900"
-                      : "border-transparent text-gray-400"
+                      ? "border-transparent text-muted-foreground hover:text-foreground"
+                      : "border-transparent text-muted-foreground"
                     }`}
                 >
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${isActive ? "bg-[#006d2c] text-white" : isCompleted ? "bg-green-100 text-green-600" : "bg-gray-100 text-gray-400"
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${isActive ? "bg-forest text-white" : isCompleted ? "bg-success-surface text-success" : "bg-muted text-muted-foreground"
                     }`}>
                     {isCompleted ? <Check className="h-3 w-3" /> : index + 1}
                   </div>
@@ -789,7 +786,7 @@ export default function CreateCourse() {
               <Card>
                 <CardContent className="p-6 space-y-5">
                   <div>
-                    <Label className="text-sm font-medium text-gray-700">Course Title</Label>
+                    <Label className="text-sm font-medium text-slate-green">Course Title</Label>
                     <Input
                       value={courseData.title}
                       onChange={(e) => setCourseData({ ...courseData, title: e.target.value })}
@@ -799,7 +796,7 @@ export default function CreateCourse() {
                   </div>
 
                   <div>
-                    <Label className="text-sm font-medium text-gray-700">Description</Label>
+                    <Label className="text-sm font-medium text-slate-green">Description</Label>
                     <Textarea
                       value={courseData.description}
                       onChange={(e) => setCourseData({ ...courseData, description: e.target.value })}
@@ -811,7 +808,7 @@ export default function CreateCourse() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label className="text-sm font-medium text-gray-700">Level</Label>
+                      <Label className="text-sm font-medium text-slate-green">Level</Label>
                       <Select value={courseData.level} onValueChange={(v) => setCourseData({ ...courseData, level: v })}>
                         <SelectTrigger className="mt-1.5">
                           <SelectValue />
@@ -824,7 +821,7 @@ export default function CreateCourse() {
                       </Select>
                     </div>
                     <div>
-                      <Label className="text-sm font-medium text-gray-700">Language</Label>
+                      <Label className="text-sm font-medium text-slate-green">Language</Label>
                       <Input
                         value={courseData.language}
                         onChange={(e) => setCourseData({ ...courseData, language: e.target.value })}
@@ -835,46 +832,46 @@ export default function CreateCourse() {
                   </div>
 
                   <div>
-                    <Label className="text-sm font-medium text-gray-700">Welcome Video URL</Label>
+                    <Label className="text-sm font-medium text-slate-green">Welcome Video URL</Label>
                     <Input
                       value={courseData.welcome_video_url}
                       onChange={(e) => setCourseData({ ...courseData, welcome_video_url: e.target.value })}
                       placeholder="https://youtube.com/watch?v=..."
                       className="mt-1.5"
                     />
-                    <p className="text-xs text-gray-500 mt-1">Optional intro video for your course</p>
+                    <p className="text-xs text-muted-foreground mt-1">Optional intro video for your course</p>
                   </div>
 
                   <div>
-                    <Label className="text-sm font-medium text-gray-700">Course Thumbnail</Label>
+                    <Label className="text-sm font-medium text-slate-green">Course Thumbnail</Label>
                     <div className="mt-1.5">
                       {courseData.thumbnail_url ? (
                         <div className="relative group">
                           <img
                             src={courseData.thumbnail_url}
                             alt="Thumbnail preview"
-                            className="w-full aspect-video object-cover rounded-lg border border-gray-200"
+                            className="w-full aspect-video object-cover rounded-lg border border-border"
                           />
                           <button
                             type="button"
                             onClick={() => setCourseData({ ...courseData, thumbnail_url: "" })}
-                            className="absolute top-2 right-2 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute top-2 right-2 w-8 h-8 bg-destructive-ink hover:bg-destructive-ink text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                           >
                             <X className="w-4 h-4" />
                           </button>
                         </div>
                       ) : (
-                        <label className="flex flex-col items-center justify-center w-full aspect-video border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                        <label className="flex flex-col items-center justify-center w-full aspect-video border-2 border-dashed border-border rounded-lg cursor-pointer bg-muted/60 hover:bg-muted transition-colors">
                           <div className="flex flex-col items-center justify-center py-4">
                             {uploadingThumbnail ? (
-                              <Loader2 className="w-8 h-8 text-gray-400 animate-spin mb-2" />
+                              <Loader2 className="w-8 h-8 text-muted-foreground animate-spin mb-2" />
                             ) : (
-                              <Upload className="w-8 h-8 text-gray-400 mb-2" />
+                              <Upload className="w-8 h-8 text-muted-foreground mb-2" />
                             )}
-                            <p className="text-sm font-medium text-gray-600">
+                            <p className="text-sm font-medium text-muted-foreground">
                               {uploadingThumbnail ? "Uploading..." : "Click to upload thumbnail"}
                             </p>
-                            <p className="text-xs text-gray-400 mt-1">JPG, PNG or WebP — Max 1MB</p>
+                            <p className="text-xs text-muted-foreground mt-1">JPG, PNG or WebP — Max 1MB</p>
                           </div>
                           <input
                             type="file"
@@ -885,12 +882,12 @@ export default function CreateCourse() {
                           />
                         </label>
                       )}
-                      <p className="text-xs text-amber-600 mt-1.5">⚠️ Max file size: 1MB. Use <a href="https://tinypng.com" target="_blank" rel="noopener noreferrer" className="underline font-medium">TinyPNG</a> or <a href="https://squoosh.app" target="_blank" rel="noopener noreferrer" className="underline font-medium">Squoosh</a> to compress your image.</p>
+                      <p className="text-xs text-warning mt-1.5">⚠️ Max file size: 1MB. Use <a href="https://tinypng.com" target="_blank" rel="noopener noreferrer" className="underline font-medium">TinyPNG</a> or <a href="https://squoosh.app" target="_blank" rel="noopener noreferrer" className="underline font-medium">Squoosh</a> to compress your image.</p>
                     </div>
                   </div>
 
                   <div>
-                    <Label className="text-sm font-medium text-gray-700">Requirements</Label>
+                    <Label className="text-sm font-medium text-slate-green">Requirements</Label>
                     <Textarea
                       value={courseData.requirements}
                       onChange={(e) => setCourseData({ ...courseData, requirements: e.target.value })}
@@ -903,7 +900,7 @@ export default function CreateCourse() {
               </Card>
 
               <div className="flex justify-end">
-                <Button onClick={() => setActiveStep(1)} disabled={!canProceed()} className="bg-[#006d2c] hover:bg-[#005523]">
+                <Button onClick={() => setActiveStep(1)} disabled={!canProceed()} className="bg-forest hover:bg-primary-hover">
                   Continue to Content
                   <ChevronRight className="h-4 w-4 ml-2" />
                 </Button>
@@ -917,8 +914,8 @@ export default function CreateCourse() {
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-900">Course Content</h2>
-                  <p className="text-sm text-gray-500">Organize your course into chapters and lessons</p>
+                  <h2 className="text-lg font-semibold text-foreground">Course Content</h2>
+                  <p className="text-sm text-muted-foreground">Organize your course into chapters and lessons</p>
                 </div>
                 <Button onClick={addChapter} variant="outline">
                   <Plus className="h-4 w-4 mr-2" />
@@ -929,10 +926,10 @@ export default function CreateCourse() {
               {chapters.length === 0 ? (
                 <Card>
                   <CardContent className="p-12 text-center">
-                    <Layers className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                    <h3 className="font-medium text-gray-900 mb-1">No chapters yet</h3>
-                    <p className="text-sm text-gray-500 mb-4">Start building your course structure</p>
-                    <Button onClick={addChapter} className="bg-[#006d2c] hover:bg-[#005523]">
+                    <Layers className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                    <h3 className="font-medium text-foreground mb-1">No chapters yet</h3>
+                    <p className="text-sm text-muted-foreground mb-4">Start building your course structure</p>
+                    <Button onClick={addChapter} className="bg-forest hover:bg-primary-hover">
                       <Plus className="h-4 w-4 mr-2" />
                       Add First Chapter
                     </Button>
@@ -948,37 +945,37 @@ export default function CreateCourse() {
                     >
                       <Card>
                         <CollapsibleTrigger asChild>
-                          <div className="p-4 flex items-center gap-3 cursor-pointer hover:bg-gray-50 transition-colors">
-                            <GripVertical className="h-4 w-4 text-gray-400" />
-                            <div className="w-8 h-8 rounded-lg bg-[#006d2c]/10 flex items-center justify-center">
-                              <span className="text-sm font-semibold text-[#006d2c]">{chapterIndex + 1}</span>
+                          <div className="p-4 flex items-center gap-3 cursor-pointer hover:bg-muted/60 transition-colors">
+                            <GripVertical className="h-4 w-4 text-muted-foreground" />
+                            <div className="w-8 h-8 rounded-lg bg-leaf flex items-center justify-center">
+                              <span className="text-sm font-semibold text-forest">{chapterIndex + 1}</span>
                             </div>
                             <div className="flex-1">
-                              <p className="font-medium text-gray-900">
+                              <p className="font-medium text-foreground">
                                 {chapter.title || `Chapter ${chapterIndex + 1}`}
                               </p>
-                              <p className="text-xs text-gray-500">{chapter.lessons.length} lessons</p>
+                              <p className="text-xs text-muted-foreground">{chapter.lessons.length} lessons</p>
                             </div>
                             <Button
                               type="button"
                               variant="ghost"
                               size="icon"
                               onClick={(e) => { e.stopPropagation(); removeChapter(chapterIndex); }}
-                              className="text-gray-400 hover:text-red-500"
+                              className="text-muted-foreground hover:text-destructive"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
                             {openChapters.has(chapterIndex) ? (
-                              <ChevronDown className="h-4 w-4 text-gray-400" />
+                              <ChevronDown className="h-4 w-4 text-muted-foreground" />
                             ) : (
-                              <ChevronRight className="h-4 w-4 text-gray-400" />
+                              <ChevronRight className="h-4 w-4 text-muted-foreground" />
                             )}
                           </div>
                         </CollapsibleTrigger>
                         <CollapsibleContent>
                           <div className="px-4 pb-4 space-y-4 border-t">
                             <div className="pt-4">
-                              <Label className="text-sm text-gray-600">Chapter Title</Label>
+                              <Label className="text-sm text-muted-foreground">Chapter Title</Label>
                               <Input
                                 value={chapter.title}
                                 onChange={(e) => updateChapter(chapterIndex, "title", e.target.value)}
@@ -989,7 +986,7 @@ export default function CreateCourse() {
 
                             <div className="space-y-3">
                               <div className="flex items-center justify-between">
-                                <Label className="text-sm text-gray-600">Lessons</Label>
+                                <Label className="text-sm text-muted-foreground">Lessons</Label>
                                 <Button type="button" size="sm" variant="outline" onClick={() => addLesson(chapterIndex)}>
                                   <Plus className="h-3 w-3 mr-1" />
                                   Add Lesson
@@ -997,19 +994,19 @@ export default function CreateCourse() {
                               </div>
 
                               {chapter.lessons.length === 0 ? (
-                                <div className="text-center py-6 bg-gray-50 rounded-lg border border-dashed">
-                                  <p className="text-sm text-gray-500">No lessons yet</p>
+                                <div className="text-center py-6 bg-muted/60 rounded-lg border border-dashed">
+                                  <p className="text-sm text-muted-foreground">No lessons yet</p>
                                 </div>
                               ) : (
                                 chapter.lessons.map((lesson, lessonIndex) => {
                                   const ContentIcon = contentTypeIcons[lesson.content_type] || FileText;
                                   return (
-                                    <Card key={lessonIndex} className="bg-gray-50 border-gray-200">
+                                    <Card key={lessonIndex} className="bg-muted/60 border-border">
                                       <CardContent className="p-4 space-y-3">
                                         <div className="flex items-center justify-between">
                                           <div className="flex items-center gap-2">
-                                            <ContentIcon className="h-4 w-4 text-gray-500" />
-                                            <span className="text-sm font-medium text-gray-700">
+                                            <ContentIcon className="h-4 w-4 text-muted-foreground" />
+                                            <span className="text-sm font-medium text-slate-green">
                                               Lesson {lessonIndex + 1}
                                             </span>
                                           </div>
@@ -1018,7 +1015,7 @@ export default function CreateCourse() {
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => removeLesson(chapterIndex, lessonIndex)}
-                                            className="h-7 w-7 text-gray-400 hover:text-red-500"
+                                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
                                           >
                                             <Trash2 className="h-3 w-3" />
                                           </Button>
@@ -1028,7 +1025,7 @@ export default function CreateCourse() {
                                           value={lesson.title}
                                           onChange={(e) => updateLesson(chapterIndex, lessonIndex, "title", e.target.value)}
                                           placeholder="Lesson title"
-                                          className="bg-white"
+                                          className="bg-card"
                                         />
 
                                         <div className="grid grid-cols-2 gap-3">
@@ -1036,7 +1033,7 @@ export default function CreateCourse() {
                                             value={lesson.content_type}
                                             onValueChange={(v) => updateLesson(chapterIndex, lessonIndex, "content_type", v)}
                                           >
-                                            <SelectTrigger className="bg-white">
+                                            <SelectTrigger className="bg-card">
                                               <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1055,7 +1052,7 @@ export default function CreateCourse() {
                                               value={lesson.duration || ""}
                                               onChange={(e) => updateLesson(chapterIndex, lessonIndex, "duration", parseInt(e.target.value) || 0)}
                                               placeholder="Duration (min)"
-                                              className="bg-white"
+                                              className="bg-card"
                                             />
                                           )}
                                         </div>
@@ -1085,7 +1082,7 @@ export default function CreateCourse() {
                                                 value={lesson.content_url}
                                                 onChange={(e) => updateLesson(chapterIndex, lessonIndex, "content_url", e.target.value)}
                                                 placeholder={lesson.content_type === "video" ? "YouTube URL" : "URL"}
-                                                className="bg-white"
+                                                className="bg-card"
                                               />
                                             )}
                                           </>
@@ -1094,7 +1091,7 @@ export default function CreateCourse() {
                                         {/* Optional PDF upload for video lessons */}
                                         {lesson.content_type === "video" && (
                                           <div className="space-y-1.5">
-                                            <Label className="text-xs text-gray-500 flex items-center gap-1.5">
+                                            <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
                                               <FileText className="h-3.5 w-3.5" />
                                               Accompanying PDF (Optional)
                                             </Label>
@@ -1117,7 +1114,7 @@ export default function CreateCourse() {
                                           onChange={(e) => updateLesson(chapterIndex, lessonIndex, "description", e.target.value)}
                                           placeholder="Brief description (optional)"
                                           rows={2}
-                                          className="bg-white"
+                                          className="bg-card"
                                         />
 
 
@@ -1132,13 +1129,13 @@ export default function CreateCourse() {
                                                 onChange={(e) => updateLesson(chapterIndex, lessonIndex, "is_mandatory", e.target.checked)}
                                                 className="rounded"
                                               />
-                                              <Label htmlFor={`mandatory-${chapterIndex}-${lessonIndex}`} className="text-xs text-gray-600">
+                                              <Label htmlFor={`mandatory-${chapterIndex}-${lessonIndex}`} className="text-xs text-muted-foreground">
                                                 Required to pass
                                               </Label>
                                             </div>
 
                                             <div className="flex items-center justify-between">
-                                              <span className="text-sm font-medium text-gray-700">Questions</span>
+                                              <span className="text-sm font-medium text-slate-green">Questions</span>
                                               <Button
                                                 type="button"
                                                 size="sm"
@@ -1152,9 +1149,9 @@ export default function CreateCourse() {
                                             </div>
 
                                             {lesson.quiz_questions?.map((q, qIndex) => (
-                                              <Card key={q.id} className="bg-white p-3 space-y-2">
+                                              <Card key={q.id} className="bg-card p-3 space-y-2">
                                                 <div className="flex items-center justify-between">
-                                                  <span className="text-xs font-medium text-gray-500">Q{qIndex + 1}</span>
+                                                  <span className="text-xs font-medium text-muted-foreground">Q{qIndex + 1}</span>
                                                   <Button
                                                     type="button"
                                                     variant="ghost"
@@ -1210,7 +1207,7 @@ export default function CreateCourse() {
                                             ))}
 
                                             {(!lesson.quiz_questions || lesson.quiz_questions.length === 0) && (
-                                              <p className="text-xs text-gray-400 text-center py-3">No questions added</p>
+                                              <p className="text-xs text-muted-foreground text-center py-3">No questions added</p>
                                             )}
                                           </div>
                                         )}
@@ -1233,7 +1230,7 @@ export default function CreateCourse() {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
-                <Button onClick={() => setActiveStep(2)} className="bg-[#006d2c] hover:bg-[#005523]">
+                <Button onClick={() => setActiveStep(2)} className="bg-forest hover:bg-primary-hover">
                   Continue to Capstone
                   <ChevronRight className="h-4 w-4 ml-2" />
                 </Button>
@@ -1249,12 +1246,12 @@ export default function CreateCourse() {
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
-                        <Award className="h-5 w-5 text-purple-600" />
+                      <div className="w-10 h-10 rounded-lg bg-sage/50 flex items-center justify-center">
+                        <Award className="h-5 w-5 text-forest" />
                       </div>
                       <div>
-                        <h2 className="font-semibold text-gray-900">Capstone Project</h2>
-                        <p className="text-sm text-gray-500">Final project for course completion</p>
+                        <h2 className="font-semibold text-foreground">Capstone Project</h2>
+                        <p className="text-sm text-muted-foreground">Final project for course completion</p>
                       </div>
                     </div>
                     <label className="flex items-center gap-2 cursor-pointer">
@@ -1264,28 +1261,28 @@ export default function CreateCourse() {
                         onChange={(e) => setIncludeCapstone(e.target.checked)}
                         className="rounded"
                       />
-                      <span className="text-sm text-gray-600">Include capstone</span>
+                      <span className="text-sm text-muted-foreground">Include capstone</span>
                     </label>
                   </div>
 
                   {includeCapstone ? (
                     <div className="space-y-6">
                       {capstoneProjects.map((cp, cpIndex) => (
-                        <Card key={cpIndex} className="border-purple-100 bg-purple-50/30">
+                        <Card key={cpIndex} className="border-eucalyptus/60 bg-sage/50">
                           <CardContent className="p-5 space-y-4">
                             <div className="flex items-center justify-between">
-                              <h3 className="font-semibold text-gray-800">
+                              <h3 className="font-semibold text-foreground">
                                 Capstone Project {capstoneProjects.length > 1 ? `#${cpIndex + 1}` : ""}
                               </h3>
                               {capstoneProjects.length > 1 && (
-                                <Button type="button" size="sm" variant="ghost" onClick={() => removeCapstoneProject(cpIndex)} className="text-red-500 hover:text-red-700 hover:bg-red-50 h-8">
+                                <Button type="button" size="sm" variant="ghost" onClick={() => removeCapstoneProject(cpIndex)} className="text-destructive hover:text-destructive-ink hover:bg-destructive-surface h-8">
                                   <Trash2 className="h-4 w-4 mr-1" /> Remove
                                 </Button>
                               )}
                             </div>
 
                             <div>
-                              <Label className="text-sm text-gray-600">Project Title</Label>
+                              <Label className="text-sm text-muted-foreground">Project Title</Label>
                               <Input
                                 value={cp.title}
                                 onChange={(e) => updateCapstoneProject(cpIndex, { title: e.target.value })}
@@ -1295,7 +1292,7 @@ export default function CreateCourse() {
                             </div>
 
                             <div>
-                              <Label className="text-sm text-gray-600">Description</Label>
+                              <Label className="text-sm text-muted-foreground">Description</Label>
                               <Textarea
                                 value={cp.description}
                                 onChange={(e) => updateCapstoneProject(cpIndex, { description: e.target.value })}
@@ -1306,7 +1303,7 @@ export default function CreateCourse() {
                             </div>
 
                             <div>
-                              <Label className="text-sm text-gray-600">Instructions</Label>
+                              <Label className="text-sm text-muted-foreground">Instructions</Label>
                               <Textarea
                                 value={cp.instructions}
                                 onChange={(e) => updateCapstoneProject(cpIndex, { instructions: e.target.value })}
@@ -1318,7 +1315,7 @@ export default function CreateCourse() {
 
                             <div>
                               <div className="flex items-center justify-between mb-2">
-                                <Label className="text-sm text-gray-600">Requirements</Label>
+                                <Label className="text-sm text-muted-foreground">Requirements</Label>
                                 <Button type="button" size="sm" variant="outline" onClick={() => addCapstoneRequirement(cpIndex)} className="h-7 text-xs">
                                   <Plus className="h-3 w-3 mr-1" /> Add
                                 </Button>
@@ -1332,7 +1329,7 @@ export default function CreateCourse() {
                                       placeholder={`Requirement ${reqIndex + 1}`}
                                     />
                                     {cp.requirements.length > 1 && (
-                                      <Button type="button" size="icon" variant="ghost" onClick={() => removeCapstoneRequirement(cpIndex, reqIndex)} className="text-gray-400 hover:text-red-500">
+                                      <Button type="button" size="icon" variant="ghost" onClick={() => removeCapstoneRequirement(cpIndex, reqIndex)} className="text-muted-foreground hover:text-destructive">
                                         <Trash2 className="h-4 w-4" />
                                       </Button>
                                     )}
@@ -1342,7 +1339,7 @@ export default function CreateCourse() {
                             </div>
 
                             <div>
-                              <Label className="text-sm text-gray-600">Due Date (Optional)</Label>
+                              <Label className="text-sm text-muted-foreground">Due Date (Optional)</Label>
                               <Input
                                 type="date"
                                 value={cp.due_date}
@@ -1352,7 +1349,7 @@ export default function CreateCourse() {
                             </div>
 
                             <div>
-                              <Label className="text-sm text-gray-600">Upload Capstone Brief PDF (Optional)</Label>
+                              <Label className="text-sm text-muted-foreground">Upload Capstone Brief PDF (Optional)</Label>
                               <FileUploadField
                                 label=""
                                 value={cp.file_url || ""}
@@ -1371,7 +1368,7 @@ export default function CreateCourse() {
                         type="button"
                         variant="outline"
                         onClick={addCapstoneProject}
-                        className="w-full border-dashed border-2 border-purple-300 text-purple-600 hover:bg-purple-50 hover:border-purple-400 h-12"
+                        className="w-full border-dashed border-2 border-eucalyptus/60 text-forest hover:bg-sage/50 hover:border-eucalyptus/60 h-12"
                       >
                         <Plus className="h-5 w-5 mr-2" />
                         Add Another Capstone Project
@@ -1379,9 +1376,9 @@ export default function CreateCourse() {
                     </div>
                   ) : (
                     <div className="text-center py-8">
-                      <Award className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                      <p className="text-gray-500">No capstone project</p>
-                      <p className="text-sm text-gray-400">Enable to add a final project</p>
+                      <Award className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
+                      <p className="text-muted-foreground">No capstone project</p>
+                      <p className="text-sm text-muted-foreground">Enable to add a final project</p>
                     </div>
                   )}
                 </CardContent>
@@ -1392,7 +1389,7 @@ export default function CreateCourse() {
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back
                 </Button>
-                <Button onClick={handleSubmit} disabled={loading} className="bg-[#006d2c] hover:bg-[#005523]">
+                <Button onClick={handleSubmit} disabled={loading} className="bg-forest hover:bg-primary-hover">
                   <Save className="h-4 w-4 mr-2" />
                   {loading ? "Saving..." : (isEditMode ? "Update Course" : "Create Course")}
                 </Button>
@@ -1407,12 +1404,12 @@ export default function CreateCourse() {
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden p-0">
           <div className="flex flex-col h-[85vh]">
             {/* Preview Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b bg-gray-50">
+            <div className="flex items-center justify-between px-6 py-4 border-b bg-muted/60">
               <div className="flex items-center gap-3">
-                <Eye className="h-5 w-5 text-gray-500" />
+                <Eye className="h-5 w-5 text-muted-foreground" />
                 <div>
-                  <h2 className="font-semibold text-gray-900">Course Preview</h2>
-                  <p className="text-xs text-gray-500">How students will see your course</p>
+                  <h2 className="font-semibold text-foreground">Course Preview</h2>
+                  <p className="text-xs text-muted-foreground">How students will see your course</p>
                 </div>
               </div>
               <Button variant="ghost" size="icon" onClick={() => setShowPreview(false)}>
@@ -1426,7 +1423,7 @@ export default function CreateCourse() {
               <div className="bg-gradient-to-r from-[#006d2c] to-[#008d3c] text-white p-8">
                 <div className="max-w-3xl">
                   <Badge className="bg-white/20 text-white mb-3 capitalize">{courseData.level}</Badge>
-                  <h1 className="text-2xl font-bold mb-3">{courseData.title || "Course Title"}</h1>
+                  <h1 className="text-2xl font-semibold mb-3">{courseData.title || "Course Title"}</h1>
                   <p className="text-white/90 mb-4 line-clamp-2">{courseData.description || "Course description will appear here"}</p>
                   <div className="flex items-center gap-4 text-sm text-white/80">
                     <div className="flex items-center gap-1">
@@ -1454,7 +1451,7 @@ export default function CreateCourse() {
                   {courseData.welcome_video_url && (
                     <Card>
                       <CardContent className="p-4">
-                        <div className="aspect-video bg-gray-900 rounded-lg flex items-center justify-center">
+                        <div className="aspect-video bg-forest rounded-lg flex items-center justify-center">
                           <div className="text-center text-white">
                             <Play className="h-12 w-12 mx-auto mb-2 opacity-80" />
                             <p className="text-sm opacity-60">Welcome Video</p>
@@ -1467,23 +1464,23 @@ export default function CreateCourse() {
                   {/* Course Curriculum */}
                   <Card>
                     <CardContent className="p-4">
-                      <h3 className="font-semibold text-gray-900 mb-4">Course Curriculum</h3>
+                      <h3 className="font-semibold text-foreground mb-4">Course Curriculum</h3>
                       {chapters.length === 0 ? (
-                        <p className="text-sm text-gray-500 text-center py-6">No chapters added yet</p>
+                        <p className="text-sm text-muted-foreground text-center py-6">No chapters added yet</p>
                       ) : (
                         <div className="space-y-3">
                           {chapters.map((chapter, idx) => {
                             const totalDuration = chapter.lessons.reduce((sum, l) => sum + (l.duration || 0), 0);
                             return (
                               <div key={idx} className="border rounded-lg">
-                                <div className="p-3 bg-gray-50 flex items-center justify-between">
+                                <div className="p-3 bg-muted/60 flex items-center justify-between">
                                   <div className="flex items-center gap-2">
-                                    <div className="w-6 h-6 rounded bg-[#006d2c]/10 flex items-center justify-center">
-                                      <span className="text-xs font-semibold text-[#006d2c]">{idx + 1}</span>
+                                    <div className="w-6 h-6 rounded bg-leaf flex items-center justify-center">
+                                      <span className="text-xs font-semibold text-forest">{idx + 1}</span>
                                     </div>
                                     <span className="font-medium text-sm">{chapter.title || `Chapter ${idx + 1}`}</span>
                                   </div>
-                                  <div className="flex items-center gap-3 text-xs text-gray-500">
+                                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
                                     <span>{chapter.lessons.length} lessons</span>
                                     {totalDuration > 0 && (
                                       <span className="flex items-center gap-1">
@@ -1497,11 +1494,11 @@ export default function CreateCourse() {
                                   {chapter.lessons.map((lesson, lIdx) => {
                                     const Icon = contentTypeIcons[lesson.content_type] || FileText;
                                     return (
-                                      <div key={lIdx} className="p-3 flex items-center gap-3 hover:bg-gray-50">
-                                        <Icon className="h-4 w-4 text-gray-400" />
-                                        <span className="text-sm text-gray-700 flex-1">{lesson.title || `Lesson ${lIdx + 1}`}</span>
+                                      <div key={lIdx} className="p-3 flex items-center gap-3 hover:bg-muted/60">
+                                        <Icon className="h-4 w-4 text-muted-foreground" />
+                                        <span className="text-sm text-slate-green flex-1">{lesson.title || `Lesson ${lIdx + 1}`}</span>
                                         {lesson.duration && (
-                                          <span className="text-xs text-gray-400">{lesson.duration} min</span>
+                                          <span className="text-xs text-muted-foreground">{lesson.duration} min</span>
                                         )}
                                       </div>
                                     );
@@ -1517,16 +1514,16 @@ export default function CreateCourse() {
 
                   {/* Capstone Preview */}
                   {includeCapstone && capstoneProjects.filter(cp => cp.title).length > 0 && (
-                    <Card className="border-purple-200">
+                    <Card className="border-eucalyptus/60">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-3">
-                          <Award className="h-5 w-5 text-purple-600" />
-                          <h3 className="font-semibold text-gray-900">Capstone Projects ({capstoneProjects.filter(cp => cp.title).length})</h3>
+                          <Award className="h-5 w-5 text-forest" />
+                          <h3 className="font-semibold text-foreground">Capstone Projects ({capstoneProjects.filter(cp => cp.title).length})</h3>
                         </div>
                         {capstoneProjects.filter(cp => cp.title).map((cp, idx) => (
                           <div key={idx} className={idx > 0 ? "mt-3 pt-3 border-t" : ""}>
-                            <h4 className="font-medium text-gray-800 mb-1">{cp.title}</h4>
-                            <p className="text-sm text-gray-600">{cp.description}</p>
+                            <h4 className="font-medium text-foreground mb-1">{cp.title}</h4>
+                            <p className="text-sm text-muted-foreground">{cp.description}</p>
                           </div>
                         ))}
                       </CardContent>
@@ -1551,7 +1548,7 @@ export default function CreateCourse() {
                         </div>
                       )}
                       <div className="p-4">
-                        <Button className="w-full bg-[#006d2c] hover:bg-[#005523]">
+                        <Button className="w-full bg-forest hover:bg-primary-hover">
                           Enroll Now
                         </Button>
                       </div>
@@ -1561,22 +1558,22 @@ export default function CreateCourse() {
                   {/* Course Info */}
                   <Card>
                     <CardContent className="p-4 space-y-3">
-                      <h4 className="font-medium text-gray-900">This course includes</h4>
+                      <h4 className="font-medium text-foreground">This course includes</h4>
                       <div className="space-y-2 text-sm">
-                        <div className="flex items-center gap-2 text-gray-600">
+                        <div className="flex items-center gap-2 text-muted-foreground">
                           <Layers className="h-4 w-4" />
                           <span>{chapters.length} chapters</span>
                         </div>
-                        <div className="flex items-center gap-2 text-gray-600">
+                        <div className="flex items-center gap-2 text-muted-foreground">
                           <BookOpen className="h-4 w-4" />
                           <span>{chapters.reduce((sum, c) => sum + c.lessons.length, 0)} lessons</span>
                         </div>
-                        <div className="flex items-center gap-2 text-gray-600">
+                        <div className="flex items-center gap-2 text-muted-foreground">
                           <Clock className="h-4 w-4" />
                           <span>{chapters.reduce((sum, c) => sum + c.lessons.reduce((s, l) => s + (l.duration || 0), 0), 0)} min total</span>
                         </div>
                         {includeCapstone && (
-                          <div className="flex items-center gap-2 text-gray-600">
+                          <div className="flex items-center gap-2 text-muted-foreground">
                             <Award className="h-4 w-4" />
                             <span>Capstone project</span>
                           </div>
@@ -1589,11 +1586,11 @@ export default function CreateCourse() {
                   {courseData.requirements && (
                     <Card>
                       <CardContent className="p-4">
-                        <h4 className="font-medium text-gray-900 mb-2">Requirements</h4>
-                        <div className="text-sm text-gray-600 space-y-1">
+                        <h4 className="font-medium text-foreground mb-2">Requirements</h4>
+                        <div className="text-sm text-muted-foreground space-y-1">
                           {courseData.requirements.split('\n').filter(r => r.trim()).map((req, idx) => (
                             <div key={idx} className="flex items-start gap-2">
-                              <Target className="h-3 w-3 mt-1 text-gray-400" />
+                              <Target className="h-3 w-3 mt-1 text-muted-foreground" />
                               <span>{req}</span>
                             </div>
                           ))}

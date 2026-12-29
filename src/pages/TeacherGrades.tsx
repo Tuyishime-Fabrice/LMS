@@ -1,26 +1,11 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { TeacherSidebar } from "@/components/TeacherSidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
-import { TeacherHeader } from "@/components/TeacherHeader";
 import { GradesTable } from "@/components/GradesTable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { 
-  GraduationCap, 
-  FileText, 
-  TrendingUp,
-  Edit,
-  Save,
-  X,
-  Download
-} from "lucide-react";
+import { GraduationCap, Download } from "lucide-react";
 import * as XLSX from "xlsx";
 import { toast } from "sonner";
 import {
@@ -47,9 +32,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import {
+  EmptyState, Field, PageHeader, PageSkeleton, Panel, Person, StatStrip, StatusPill, Toolbar,
+} from "@/components/shell/page";
+import { useDateLocale } from "@/features/learning/hooks";
 
 interface Course {
   id: string;
@@ -83,7 +72,9 @@ interface QuizAttempt {
 
 const TeacherGrades = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { t } = useTranslation();
+  const locale = useDateLocale();
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
@@ -409,15 +400,6 @@ const TeacherGrades = () => {
     }
   };
 
-  const getGradeColor = (grade: number | null) => {
-    if (grade === null) return "text-gray-400";
-    if (grade >= 90) return "text-green-600";
-    if (grade >= 80) return "text-blue-600";
-    if (grade >= 70) return "text-yellow-600";
-    if (grade >= 60) return "text-orange-600";
-    return "text-red-600";
-  };
-
   const getGradeLetter = (grade: number | null) => {
     if (grade === null) return "N/A";
     if (grade >= 90) return "A";
@@ -620,333 +602,166 @@ const TeacherGrades = () => {
     toast.success("Grades exported with quiz & capstone details!");
   };
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  const role = userRole === "admin" || pathname.startsWith("/admin") ? "admin" : "teacher";
 
-  const averageOverallGrade = studentGrades.length > 0
-    ? studentGrades.reduce((sum, s) => sum + (s.overall_grade || 0), 0) / studentGrades.filter(s => s.overall_grade !== null).length
-    : 0;
+  if (loading) return <AppShell role={role}><PageSkeleton /></AppShell>;
+
+  const overallGrades = studentGrades.flatMap((student) => (student.overall_grade === null ? [] : [student.overall_grade]));
+  const classAverage = overallGrades.length ? overallGrades.reduce((sum, grade) => sum + grade, 0) / overallGrades.length : null;
+  const percent = (grade: number | null, digits = 1) => (grade === null ? "–" : `${grade.toFixed(digits)}%`);
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
-        {userRole === "admin" ? <AdminSidebar /> : <TeacherSidebar />}
+    <AppShell role={role}>
+      <PageHeader title={t('grades.grades')} description={t('teacher.grades.viewQuizScores')} />
 
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <TeacherHeader 
-            title={t('grades.grades')}
-            subtitle={t('teacher.grades.viewQuizScores')}
-          >
-            {selectedCourseId && studentGrades.length > 0 && (
-              <Button 
-                onClick={exportToExcel}
-                variant="outline"
-                className="gap-2"
-              >
-                <Download className="h-4 w-4" />
-                {t('common.download')} Excel
-              </Button>
-            )}
-          </TeacherHeader>
+      {courses.length === 0 ? (
+        <EmptyState
+          icon={GraduationCap}
+          title={t('teacher.grades.noCoursesFound')}
+          action={<Button onClick={() => navigate("/create-course")}>{t('teacher.grades.createFirstCourse')}</Button>}
+        />
+      ) : selectedCourseId && teacherId && (
+        <Tabs defaultValue="quizzes">
+          <TabsList variant="line">
+            <TabsTrigger value="quizzes">{t('teacher.grades.quizMarks')}</TabsTrigger>
+            <TabsTrigger value="assignments">{t('teacher.grades.studentGrades')}</TabsTrigger>
+          </TabsList>
 
-          <main className="flex-1 overflow-y-auto p-4">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Course Selector */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('teacher.grades.selectCourse')}</CardTitle>
-                  <CardDescription>
-                    {t('teacher.grades.chooseToView')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {courses.length === 0 ? (
-                    <div className="text-center py-8">
-                      <GraduationCap className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                      <p className="text-gray-600">{t('teacher.grades.noCoursesFound')}</p>
-                      <Button
-                        onClick={() => navigate("/create-course")}
-                        className="mt-4 bg-[#006d2c] hover:bg-[#005523]"
-                      >
-                        {t('teacher.grades.createFirstCourse')}
-                      </Button>
-                    </div>
-                  ) : (
-                    <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder={t('teacher.grades.selectCourse')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {courses.map((course) => (
-                          <SelectItem key={course.id} value={course.id}>
-                            {course.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </CardContent>
-              </Card>
+          <TabsContent value="quizzes" className="mt-6">
+            <GradesTable teacherId={teacherId} showFilters={true} />
+          </TabsContent>
 
-              {selectedCourseId && teacherId && (
-                <>
-                  {/* Tabs for Quiz Marks and Assignments */}
-                  <Tabs defaultValue="quizzes" className="space-y-6">
-                    <TabsList className="grid w-full max-w-md grid-cols-2">
-                      <TabsTrigger value="quizzes">{t('teacher.grades.quizMarks')}</TabsTrigger>
-                      <TabsTrigger value="assignments">{t('assignments.assignments')}</TabsTrigger>
-                    </TabsList>
-
-                    <TabsContent value="quizzes" className="space-y-6">
-                      <GradesTable teacherId={teacherId} showFilters={true} />
-                    </TabsContent>
-
-                    <TabsContent value="assignments" className="space-y-6">
-                      {/* Stats Cards */}
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <Card className="bg-gradient-to-br from-blue-500/10 to-blue-500/5 border-blue-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('teacher.students.totalStudents')}</CardTitle>
-                        <GraduationCap className="h-4 w-4 text-blue-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{studentGrades.length}</div>
-                      </CardContent>
-                    </Card>
-
-                    <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-green-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('teacher.grades.classAverage')}</CardTitle>
-                        <TrendingUp className="h-4 w-4 text-green-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">
-                          {averageOverallGrade > 0 ? averageOverallGrade.toFixed(1) : "N/A"}%
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {t('teacher.grades.letter')}: {getGradeLetter(averageOverallGrade)}
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    <Card className="bg-gradient-to-br from-purple-500/10 to-purple-500/5 border-purple-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('teacher.grades.gradedAssignments')}</CardTitle>
-                        <FileText className="h-4 w-4 text-purple-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">
-                          {studentGrades.filter(s => s.assignment_grade !== null).length}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {studentGrades.filter(s => s.submission_id !== null).length} {t('teacher.grades.submissions')}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </div>
-
-                  {/* Grades Table */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>{t('teacher.grades.studentGrades')}</CardTitle>
-                      <CardDescription>
-                        {t('teacher.grades.autoCalculated')}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      {studentGrades.length === 0 ? (
-                        <div className="text-center py-12">
-                          <GraduationCap className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                          <p className="text-gray-600">{t('teacher.grades.noStudentsEnrolled')}</p>
-                        </div>
-                      ) : (
-                        <div className="overflow-x-auto">
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Student</TableHead>
-                                <TableHead className="text-center">Quiz Average</TableHead>
-                                <TableHead className="text-center">Assignment</TableHead>
-                                <TableHead className="text-center">Overall Grade</TableHead>
-                                <TableHead className="text-center">Letter</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {studentGrades.map((student) => (
-                                <TableRow key={student.student_id}>
-                                  <TableCell>
-                                    <div className="flex items-center gap-3">
-                                      <Avatar className="h-10 w-10">
-                                        {student.avatar_url ? (
-                                          <img src={student.avatar_url} alt={student.student_name} />
-                                        ) : (
-                                          <AvatarFallback className="bg-[#006d2c] text-white">
-                                            {student.student_name.charAt(0)}
-                                          </AvatarFallback>
-                                        )}
-                                      </Avatar>
-                                      <div>
-                                        <p className="font-medium">{student.student_name}</p>
-                                        <p className="text-xs text-muted-foreground">{student.student_email}</p>
-                                      </div>
-                                    </div>
-                                  </TableCell>
-                                  <TableCell className="text-center">
-                                    <div className="flex flex-col items-center">
-                                      <span className={`font-semibold ${getGradeColor(student.quiz_average)}`}>
-                                        {student.quiz_average !== null ? `${student.quiz_average.toFixed(1)}%` : "N/A"}
-                                      </span>
-                                      {student.quiz_count > 0 && (
-                                        <Button
-                                          variant="link"
-                                          size="sm"
-                                          className="h-auto p-0 text-xs"
-                                          onClick={() => handleViewQuizzes(student)}
-                                        >
-                                          ({student.quiz_count} quizzes)
-                                        </Button>
-                                      )}
-                                    </div>
-                                  </TableCell>
-                                  <TableCell className="text-center">
-                                    <span className={`font-semibold ${getGradeColor(student.assignment_grade)}`}>
-                                      {student.assignment_grade !== null ? `${student.assignment_grade}%` : "N/A"}
-                                    </span>
-                                  </TableCell>
-                                  <TableCell className="text-center">
-                                    <span className={`font-bold text-lg ${getGradeColor(student.overall_grade)}`}>
-                                      {student.overall_grade !== null ? `${student.overall_grade.toFixed(1)}%` : "N/A"}
-                                    </span>
-                                  </TableCell>
-                                  <TableCell className="text-center">
-                                    <Badge variant="outline" className={getGradeColor(student.overall_grade)}>
-                                      {getGradeLetter(student.overall_grade)}
-                                    </Badge>
-                                  </TableCell>
-                                  <TableCell className="text-right">
-                                    {student.submission_id && (
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => handleGradeAssignment(student)}
-                                      >
-                                        <Edit className="h-4 w-4 mr-1" />
-                                        {student.assignment_grade !== null ? "Edit Grade" : "Grade"}
-                                      </Button>
-                                    )}
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                    </TabsContent>
-                  </Tabs>
-                </>
+          <TabsContent value="assignments" className="mt-6">
+            <Toolbar className="justify-between">
+              <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+                <SelectTrigger className="w-full sm:w-80" aria-label={t('teacher.grades.selectCourse')}>
+                  <SelectValue placeholder={t('teacher.grades.selectCourse')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {studentGrades.length > 0 && (
+                <Button variant="outline" onClick={exportToExcel}>
+                  <Download />
+                  {t('common.download')} Excel
+                </Button>
               )}
-            </div>
-          </main>
-        </div>
-      </div>
+            </Toolbar>
 
-      {/* Grade Assignment Dialog */}
+            <StatStrip stats={[
+              { label: t('teacher.students.totalStudents'), value: studentGrades.length },
+              { label: t('teacher.grades.classAverage'), value: percent(classAverage), hint: `${t('teacher.grades.letter')}: ${getGradeLetter(classAverage)}` },
+              {
+                label: t('teacher.grades.gradedAssignments'),
+                value: studentGrades.filter((student) => student.assignment_grade !== null).length,
+                hint: `${studentGrades.filter((student) => student.submission_id !== null).length} ${t('teacher.grades.submissions')}`,
+              },
+            ]} />
+
+            <Panel flush>
+              {studentGrades.length === 0 ? (
+                <EmptyState bare icon={GraduationCap} title={t('teacher.grades.noStudentsEnrolled')} />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('teacher.grades.student')}</TableHead>
+                      <TableHead className="text-right">{t('teacher.grades.quizAverage')}</TableHead>
+                      <TableHead className="text-right">{t('teacher.grades.assignment')}</TableHead>
+                      <TableHead className="text-right">{t('teacher.grades.overallGrade')}</TableHead>
+                      <TableHead className="text-center">{t('teacher.grades.letter')}</TableHead>
+                      <TableHead><span className="sr-only">{t('common.actions', "Actions")}</span></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {studentGrades.map((student) => (
+                      <TableRow key={student.student_id}>
+                        <TableCell><Person name={student.student_name} detail={student.student_email} src={student.avatar_url} /></TableCell>
+                        <TableCell className="tabular text-right">
+                          {percent(student.quiz_average)}
+                          {student.quiz_count > 0 && (
+                            <button type="button" className="link block w-full whitespace-nowrap text-right text-xs leading-5" onClick={() => handleViewQuizzes(student)}>
+                              {student.quiz_count} {t('teacher.grades.quizzes')}
+                            </button>
+                          )}
+                        </TableCell>
+                        <TableCell className="tabular text-right">{percent(student.assignment_grade, 0)}</TableCell>
+                        <TableCell className="tabular text-right font-semibold text-forest">{percent(student.overall_grade)}</TableCell>
+                        <TableCell className="text-center">
+                          {student.overall_grade === null ? <span className="text-muted-foreground">–</span> : (
+                            <StatusPill tone={student.overall_grade >= 70 ? "green" : student.overall_grade >= 60 ? "amber" : "red"}>
+                              {getGradeLetter(student.overall_grade)}
+                            </StatusPill>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {student.submission_id && (
+                            <Button size="sm" variant="outline" onClick={() => handleGradeAssignment(student)}>
+                              {student.assignment_grade !== null ? t('teacher.grades.editGrade') : t('teacher.grades.grade')}
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </Panel>
+            <p className="mt-3 text-meta">{t('teacher.grades.autoCalculated')}</p>
+          </TabsContent>
+        </Tabs>
+      )}
+
       <Dialog open={showGradeDialog} onOpenChange={setShowGradeDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Grade Assignment</DialogTitle>
-            <DialogDescription>
-              Grade {selectedStudent?.student_name}'s capstone submission
-            </DialogDescription>
+            <DialogTitle>{t('teacher.grades.gradeAssignment')}</DialogTitle>
+            <DialogDescription>{t('teacher.grades.gradeSubmission', { name: selectedStudent?.student_name })}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="grade">Grade (0-100)</Label>
-              <Input
-                id="grade"
-                type="number"
-                min="0"
-                max="100"
-                value={gradeForm.grade}
-                onChange={(e) => setGradeForm({ ...gradeForm, grade: e.target.value })}
-                placeholder="Enter grade"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="feedback">Feedback (Optional)</Label>
-              <Textarea
-                id="feedback"
-                value={gradeForm.feedback}
-                onChange={(e) => setGradeForm({ ...gradeForm, feedback: e.target.value })}
-                placeholder="Provide feedback to the student..."
-                rows={4}
-              />
-            </div>
+          <div className="space-y-5">
+            <Field label={t('teacher.assignments.marks')} htmlFor="grade">
+              <Input id="grade" type="number" min="0" max="100" className="tabular w-32" value={gradeForm.grade} onChange={(event) => setGradeForm({ ...gradeForm, grade: event.target.value })} />
+            </Field>
+            <Field label={t('studentScores.teacherFeedback')} htmlFor="feedback">
+              <Textarea id="feedback" rows={4} placeholder={t('teacher.grades.provideFeedback')} value={gradeForm.feedback} onChange={(event) => setGradeForm({ ...gradeForm, feedback: event.target.value })} />
+            </Field>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowGradeDialog(false)}>
-              <X className="h-4 w-4 mr-1" />
-              Cancel
-            </Button>
-            <Button onClick={handleSaveGrade} disabled={saving} className="bg-[#006d2c] hover:bg-[#005523]">
-              <Save className="h-4 w-4 mr-1" />
-              {saving ? "Saving..." : "Save Grade"}
-            </Button>
+            <Button variant="outline" onClick={() => setShowGradeDialog(false)}>{t('common.cancel')}</Button>
+            <Button onClick={handleSaveGrade} disabled={saving}>{saving ? t('teacher.grades.saving') : t('teacher.grades.saveGrade')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Quiz Attempts Dialog */}
       <Dialog open={showQuizDialog} onOpenChange={setShowQuizDialog}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Quiz Attempts</DialogTitle>
-            <DialogDescription>
-              {selectedStudent?.student_name}'s quiz history
-            </DialogDescription>
+            <DialogTitle>{t('teacher.grades.quizAttempts')}</DialogTitle>
+            <DialogDescription>{t('teacher.grades.quizHistory', { name: selectedStudent?.student_name })}</DialogDescription>
           </DialogHeader>
-          <div className="py-4">
-            {quizAttempts.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">No quiz attempts found</p>
-            ) : (
-              <div className="space-y-3">
-                {quizAttempts.map((attempt) => (
-                  <Card key={attempt.id}>
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <h4 className="font-semibold">{attempt.lesson_title}</h4>
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(attempt.submitted_at).toLocaleString()}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-4">
-                          <div className="text-right">
-                            <p className="text-lg font-bold">
-                              {attempt.score}/{attempt.total_points}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {((attempt.score / attempt.total_points) * 100).toFixed(1)}%
-                            </p>
-                          </div>
-                          <Badge variant={attempt.passed ? "default" : "destructive"}>
-                            {attempt.passed ? "Passed" : "Failed"}
-                          </Badge>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
+          {quizAttempts.length === 0 ? (
+            <EmptyState bare icon={GraduationCap} title={t('teacher.grades.noQuizAttempts')} className="py-8" />
+          ) : (
+            <ul className="divide-y rounded-lg border">
+              {quizAttempts.map((attempt) => (
+                <li key={attempt.id} className="flex items-center gap-4 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-forest">{attempt.lesson_title}</p>
+                    <p className="text-meta">{format(new Date(attempt.submitted_at), "d MMM yyyy, HH:mm", { locale })}</p>
+                  </div>
+                  <p className="tabular text-right text-sm font-semibold text-forest">
+                    {((attempt.score / attempt.total_points) * 100).toFixed(0)}%
+                    <span className="block text-xs font-normal text-muted-foreground">{attempt.score}/{attempt.total_points}</span>
+                  </p>
+                  <StatusPill tone={attempt.passed ? "green" : "red"}>{attempt.passed ? t('grades.passed') : t('grades.failed')}</StatusPill>
+                </li>
+              ))}
+            </ul>
+          )}
         </DialogContent>
       </Dialog>
-    </SidebarProvider>
+    </AppShell>
   );
 };
 

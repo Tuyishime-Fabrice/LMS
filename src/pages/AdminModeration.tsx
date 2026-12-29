@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { BookOpen, Check, X, Clock, Eye } from "lucide-react";
+import { Check, X, Clock, Eye } from "lucide-react";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { toast } from "sonner";
 
@@ -139,13 +139,13 @@ const AdminModeration = () => {
         <AdminSidebar flaggedContent={pendingCourses.length} />
 
         <div className="flex-1 flex flex-col overflow-hidden p-4">
-          <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
+          <header className="bg-card rounded-xl border border-border mb-6">
             <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <SidebarTrigger className="text-white" />
                   <div className="text-white">
-                    <h1 className="text-3xl font-bold mb-1">Course Update Review</h1>
+                    <h1 className="text-3xl font-semibold mb-1">Course Update Review</h1>
                     <p className="text-white/90 text-sm">Review and approve course updates</p>
                   </div>
                 </div>
@@ -161,9 +161,9 @@ const AdminModeration = () => {
               {pendingCourses.length === 0 ? (
                 <Card>
                   <CardContent className="py-16 text-center">
-                    <Check className="h-16 w-16 text-green-500 mx-auto mb-4" />
+                    <Check className="h-16 w-16 text-success mx-auto mb-4" />
                     <h3 className="text-xl font-semibold mb-2">All Caught Up!</h3>
-                    <p className="text-gray-600">No pending course updates to review</p>
+                    <p className="text-muted-foreground">No pending course updates to review</p>
                   </CardContent>
                 </Card>
               ) : (
@@ -181,7 +181,7 @@ const AdminModeration = () => {
                           )}
                           <div>
                             <CardTitle className="text-lg mb-2">{course.course_title}</CardTitle>
-                            <div className="space-y-1 text-sm text-gray-600">
+                            <div className="space-y-1 text-sm text-muted-foreground">
                               <p>
                                 <span className="font-medium">Teacher:</span> {course.teacher_name}
                               </p>
@@ -197,7 +197,7 @@ const AdminModeration = () => {
                             </div>
                           </div>
                         </div>
-                        <Badge className="bg-yellow-100 text-yellow-800">
+                        <Badge className="bg-warning-surface text-warning-ink">
                           <Clock className="h-3 w-3 mr-1" />
                           Pending Review
                         </Badge>
@@ -215,7 +215,7 @@ const AdminModeration = () => {
                         </Button>
                         <Button
                           onClick={() => handleReview(course, "approve")}
-                          className="flex-1 bg-green-600 hover:bg-green-700"
+                          className="flex-1 bg-success hover:bg-success-ink"
                         >
                           <Check className="h-4 w-4 mr-2" />
                           Approve
@@ -275,8 +275,8 @@ const AdminModeration = () => {
               disabled={processing || (reviewAction === "reject" && !reviewNotes.trim())}
               className={
                 reviewAction === "approve"
-                  ? "bg-green-600 hover:bg-green-700"
-                  : "bg-red-600 hover:bg-red-700"
+                  ? "bg-success hover:bg-success-ink"
+                  : "bg-destructive-ink hover:bg-destructive-ink"
               }
             >
               {processing ? "Processing..." : reviewAction === "approve" ? "Approve" : "Reject"}

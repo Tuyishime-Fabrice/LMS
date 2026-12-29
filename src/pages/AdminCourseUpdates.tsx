@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/AdminSidebar";
-import { Check, X, Clock, User, Calendar } from "lucide-react";
+import { Check, X, User, Calendar } from "lucide-react";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { toast } from "sonner";
 import {
@@ -142,13 +142,13 @@ const AdminCourseUpdates = () => {
         <AdminSidebar pendingCourseUpdates={pendingUpdates.length} />
 
         <div className="flex-1 flex flex-col overflow-hidden p-4">
-          <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
+          <header className="bg-card rounded-xl border border-border mb-6">
             <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <SidebarTrigger className="text-white" />
                   <div className="text-white">
-                    <h1 className="text-3xl font-bold mb-1">Course Update Approvals</h1>
+                    <h1 className="text-3xl font-semibold mb-1">Course Update Approvals</h1>
                     <p className="text-white/90 text-sm">Review and approve course updates</p>
                   </div>
                 </div>
@@ -164,15 +164,15 @@ const AdminCourseUpdates = () => {
               {pendingUpdates.length === 0 ? (
                 <Card>
                   <CardContent className="py-16 text-center">
-                    <Check className="h-16 w-16 text-green-500 mx-auto mb-4" />
+                    <Check className="h-16 w-16 text-success mx-auto mb-4" />
                     <h3 className="text-xl font-semibold mb-2">All Caught Up!</h3>
-                    <p className="text-gray-600">No pending course updates at the moment</p>
+                    <p className="text-muted-foreground">No pending course updates at the moment</p>
                   </CardContent>
                 </Card>
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {pendingUpdates.map((course) => (
-                    <Card key={course.course_id} className="hover:shadow-xl transition-shadow">
+                    <Card key={course.course_id} className="transition-shadow">
                       <CardHeader>
                         <div className="flex items-start gap-4">
                           {course.thumbnail_url && (
@@ -185,18 +185,18 @@ const AdminCourseUpdates = () => {
                           <div className="flex-1">
                             <CardTitle className="text-xl mb-2">{course.course_title}</CardTitle>
                             <div className="space-y-1">
-                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <User className="h-4 w-4" />
                                 {course.teacher_name}
                               </div>
-                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <Calendar className="h-4 w-4" />
                                 Updated {new Date(course.update_submitted_at).toLocaleDateString()}
                               </div>
                               {course.update_notes && (
-                                <div className="mt-2 p-2 bg-blue-50 rounded text-sm">
-                                  <p className="font-semibold text-blue-900">Update Notes:</p>
-                                  <p className="text-blue-800">{course.update_notes}</p>
+                                <div className="mt-2 p-2 bg-info-surface rounded text-sm">
+                                  <p className="font-semibold text-info-ink">Update Notes:</p>
+                                  <p className="text-info-ink">{course.update_notes}</p>
                                 </div>
                               )}
                             </div>
@@ -208,7 +208,7 @@ const AdminCourseUpdates = () => {
                           <Button
                             onClick={() => handleApprove(course)}
                             disabled={processing}
-                            className="flex-1 bg-green-600 hover:bg-green-700"
+                            className="flex-1 bg-success hover:bg-success-ink"
                           >
                             <Check className="h-4 w-4 mr-2" />
                             Approve Update

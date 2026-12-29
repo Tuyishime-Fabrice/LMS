@@ -1,15 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
-import { Search, Ban, CheckCircle, Shield, User } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
 import { toast } from "sonner";
 import {
   Select,
@@ -34,8 +26,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { AppShell } from "@/components/shell/AppShell";
+import { format } from "date-fns";
+import { Users } from "lucide-react";
+import {
+  EmptyState, Field, PageHeader, PageSkeleton, Panel, Person, SearchField, StatStrip, StatusPill, Toolbar,
+} from "@/components/shell/page";
 
 interface UserProfile {
   id: string;
@@ -208,225 +205,119 @@ const AdminUsers = () => {
     }
   };
 
-  const getRoleBadge = (role: string) => {
-    const colors = {
-      admin: "bg-purple-100 text-purple-800",
-      teacher: "bg-blue-100 text-blue-800",
-      student: "bg-green-100 text-green-800",
-    };
-    return colors[role as keyof typeof colors] || "bg-gray-100 text-gray-800";
-  };
-
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  if (loading) return <AppShell role="admin"><PageSkeleton /></AppShell>;
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-        <AdminSidebar />
+    <AppShell role="admin">
+      <PageHeader title="Users" description="Everyone with an account: role, pricing tier and access." />
 
-        <div className="flex-1 flex flex-col overflow-hidden p-4">
-          <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <SidebarTrigger className="text-white" />
-                  <div className="text-white">
-                    <h1 className="text-3xl font-bold mb-1">User Management</h1>
-                    <p className="text-white/90 text-sm">Manage all platform users</p>
-                  </div>
-                </div>
-                <Badge variant="secondary" className="text-lg px-4 py-2">
-                  {filteredUsers.length} Users
-                </Badge>
-              </div>
-            </div>
-          </header>
+      <StatStrip stats={[
+        { label: "All users", value: users.length, onClick: () => { setRoleFilter("all"); setStatusFilter("all"); } },
+        { label: "Students", value: users.filter((user) => user.role === "student").length, onClick: () => setRoleFilter("student") },
+        { label: "Teachers", value: users.filter((user) => user.role === "teacher").length, onClick: () => setRoleFilter("teacher") },
+        { label: "Suspended", value: users.filter((user) => user.is_suspended).length, onClick: () => setStatusFilter("suspended") },
+      ]} />
 
-          <main className="flex-1 overflow-y-auto px-2">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Filters */}
-              <Card>
-                <CardContent className="p-6">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                      <Input
-                        placeholder="Search users..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-10"
-                      />
-                    </div>
-                    <Select value={roleFilter} onValueChange={setRoleFilter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Filter by role" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Roles</SelectItem>
-                        <SelectItem value="student">Students</SelectItem>
-                        <SelectItem value="teacher">Teachers</SelectItem>
-                        <SelectItem value="admin">Admins</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Filter by status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Status</SelectItem>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="suspended">Suspended</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </CardContent>
-              </Card>
+      <Toolbar>
+        <SearchField placeholder="Search by name or email" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+        <Select value={roleFilter} onValueChange={setRoleFilter}>
+          <SelectTrigger className="w-full sm:w-44" aria-label="Role"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All roles</SelectItem>
+            <SelectItem value="student">Students</SelectItem>
+            <SelectItem value="teacher">Teachers</SelectItem>
+            <SelectItem value="admin">Admins</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-full sm:w-44" aria-label="Status"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="suspended">Suspended</SelectItem>
+          </SelectContent>
+        </Select>
+      </Toolbar>
 
-              {/* Users Table */}
-              <Card>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>User</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Pricing tier</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Joined</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredUsers.map((user) => (
-                        <TableRow key={user.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <Avatar className="h-10 w-10">
-                                {user.avatar_url ? (
-                                  <img src={user.avatar_url} alt={user.full_name} />
-                                ) : (
-                                  <AvatarFallback className="bg-purple-600 text-white">
-                                    {user.full_name?.substring(0, 2).toUpperCase() || "U"}
-                                  </AvatarFallback>
-                                )}
-                              </Avatar>
-                              <div>
-                                <p className="font-medium">{user.full_name || "Unknown"}</p>
-                                <p className="text-sm text-gray-600">{user.email}</p>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge className={getRoleBadge(user.role)}>
-                              {user.role}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            {user.role === "student" ? (
-                              <Select
-                                value={user.pricing_tier || "standard"}
-                                onValueChange={(val) => updatePricingTier(user.id, val)}
-                                disabled={processing}
-                              >
-                                <SelectTrigger className="h-8 w-36 text-xs">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="standard">Standard</SelectItem>
-                                  <SelectItem value="student">Student</SelectItem>
-                                  <SelectItem value="ngo">NGO</SelectItem>
-                                  <SelectItem value="corporate">Corporate</SelectItem>
-                                  <SelectItem value="partner">Partner</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            ) : (
-                              <span className="text-xs text-gray-400">—</span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {user.is_suspended ? (
-                              <Badge variant="destructive">Suspended</Badge>
-                            ) : (
-                              <Badge className="bg-green-100 text-green-800">Active</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm text-gray-600">
-                            {new Date(user.created_at).toLocaleDateString()}
-                          </TableCell>
-                          <TableCell>
-                            {user.is_suspended ? (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleUnsuspend(user)}
-                                disabled={processing}
-                              >
-                                <CheckCircle className="h-4 w-4 mr-1" />
-                                Unsuspend
-                              </Button>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => {
-                                  setSelectedUser(user);
-                                  setShowSuspendDialog(true);
-                                }}
-                                disabled={processing || user.role === "admin"}
-                              >
-                                <Ban className="h-4 w-4 mr-1" />
-                                Suspend
-                              </Button>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </div>
-          </main>
-        </div>
-      </div>
+      <Panel flush>
+        {filteredUsers.length === 0 ? (
+          <EmptyState bare icon={Users} title="No users match" description="Try another name, role or status." />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>User</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Pricing tier</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Joined</TableHead>
+                <TableHead><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredUsers.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell><Person name={user.full_name || "Unknown"} detail={user.email} src={user.avatar_url} /></TableCell>
+                  <TableCell>
+                    <StatusPill tone={user.role === "admin" ? "forest" : user.role === "teacher" ? "blue" : "neutral"} className="capitalize">{user.role}</StatusPill>
+                  </TableCell>
+                  <TableCell>
+                    {user.role === "student" ? (
+                      <Select value={user.pricing_tier || "standard"} onValueChange={(value) => updatePricingTier(user.id, value)} disabled={processing}>
+                        <SelectTrigger className="h-9 w-36" aria-label={`Pricing tier for ${user.full_name}`}><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="standard">Standard</SelectItem>
+                          <SelectItem value="student">Student</SelectItem>
+                          <SelectItem value="ngo">NGO</SelectItem>
+                          <SelectItem value="corporate">Corporate</SelectItem>
+                          <SelectItem value="partner">Partner</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    ) : <span className="text-muted-foreground">–</span>}
+                  </TableCell>
+                  <TableCell>
+                    {user.is_suspended ? <StatusPill tone="red">Suspended</StatusPill> : <StatusPill tone="green">Active</StatusPill>}
+                  </TableCell>
+                  <TableCell className="tabular whitespace-nowrap text-muted-foreground">{format(new Date(user.created_at), "d MMM yyyy")}</TableCell>
+                  <TableCell className="text-right">
+                    {user.is_suspended ? (
+                      <Button size="sm" variant="outline" onClick={() => handleUnsuspend(user)} disabled={processing}>Restore</Button>
+                    ) : user.role !== "admin" && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:bg-destructive-surface hover:text-destructive-ink"
+                        onClick={() => { setSelectedUser(user); setShowSuspendDialog(true); }}
+                        disabled={processing}
+                      >
+                        Suspend
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
+      <p className="mt-3 text-meta" aria-live="polite">{filteredUsers.length} of {users.length} users</p>
 
-      {/* Suspend Dialog */}
       <Dialog open={showSuspendDialog} onOpenChange={setShowSuspendDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Suspend User</DialogTitle>
-            <DialogDescription>
-              Suspend {selectedUser?.full_name}'s account
-            </DialogDescription>
+            <DialogTitle>Suspend {selectedUser?.full_name}?</DialogTitle>
+            <DialogDescription>They lose access until you restore the account. They will see the reason you give.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Suspension Reason</Label>
-              <Textarea
-                placeholder="Explain why this user is being suspended..."
-                value={suspensionReason}
-                onChange={(e) => setSuspensionReason(e.target.value)}
-                rows={4}
-              />
-            </div>
-          </div>
+          <Field label="Reason" htmlFor="suspension-reason" required>
+            <Textarea id="suspension-reason" rows={4} placeholder="Explain why this account is being suspended" value={suspensionReason} onChange={(event) => setSuspensionReason(event.target.value)} />
+          </Field>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowSuspendDialog(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleSuspend}
-              disabled={processing || !suspensionReason.trim()}
-            >
-              Suspend User
-            </Button>
+            <Button variant="outline" onClick={() => setShowSuspendDialog(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleSuspend} disabled={processing || !suspensionReason.trim()}>Suspend account</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </SidebarProvider>
+    </AppShell>
   );
 };
 

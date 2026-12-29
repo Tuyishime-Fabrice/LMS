@@ -77,7 +77,7 @@ function PdfPage({ doc, number, width, zoom, onVisible }: {
     <div
       ref={holder}
       data-page={number}
-      className="mx-auto bg-white shadow-[0_1px_3px_hsl(var(--forest)/0.18)]"
+      className="mx-auto bg-card shadow-[0_1px_3px_hsl(var(--forest)/0.18)]"
       style={{ width: width * zoom, height: width * zoom * ratio }}
     >
       <canvas ref={canvas} className="block" />

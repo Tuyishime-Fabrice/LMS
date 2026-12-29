@@ -146,3 +146,8 @@ export const homePath: Record<AppRole, string> = {
   teacher: "/teacher/dashboard",
   admin: "/admin/dashboard",
 };
+
+export function isItemActive(pathname: string, item: NavItem) {
+  if (pathname === item.to || pathname.startsWith(`${item.to}/`)) return true;
+  return (item.match || []).some((prefix) => pathname.startsWith(prefix));
+}

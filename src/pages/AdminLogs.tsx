@@ -1,13 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
-import { Search, FileText, Calendar, User, Activity } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
 import { toast } from "sonner";
 import {
   Select,
@@ -24,6 +17,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { AppShell } from "@/components/shell/AppShell";
+import { format } from "date-fns";
+import { FileClock } from "lucide-react";
+import {
+  EmptyState, PageHeader, PageSkeleton, Panel, SearchField, StatusPill, Toolbar, type PillTone,
+} from "@/components/shell/page";
 
 interface ActivityLog {
   id: string;
@@ -116,127 +115,70 @@ const AdminLogs = () => {
     setFilteredLogs(filtered);
   };
 
-  const getActionBadge = (action: string) => {
-    const colors: Record<string, string> = {
-      teacher_approved: "bg-green-100 text-green-800",
-      teacher_rejected: "bg-red-100 text-red-800",
-      user_suspended: "bg-orange-100 text-orange-800",
-      user_unsuspended: "bg-blue-100 text-blue-800",
-      course_approved: "bg-green-100 text-green-800",
-      course_rejected: "bg-red-100 text-red-800",
-    };
-    return colors[action] || "bg-gray-100 text-gray-800";
-  };
-
   const uniqueActions = [...new Set(logs.map((log) => log.action))];
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  if (loading) return <AppShell role="admin"><PageSkeleton stats={false} /></AppShell>;
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-        <AdminSidebar />
+    <AppShell role="admin">
+      <PageHeader title="Activity logs" description="The latest 100 actions on the platform." />
 
-        <div className="flex-1 flex flex-col overflow-hidden p-4">
-          <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <SidebarTrigger className="text-white" />
-                  <div className="text-white">
-                    <h1 className="text-3xl font-bold mb-1">Activity Logs</h1>
-                    <p className="text-white/90 text-sm">Track all system activities</p>
-                  </div>
-                </div>
-                <Badge variant="secondary" className="text-lg px-4 py-2">
-                  {filteredLogs.length} Logs
-                </Badge>
-              </div>
-            </div>
-          </header>
+      <Toolbar>
+        <SearchField placeholder="Search by action, name or email" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+        <Select value={actionFilter} onValueChange={setActionFilter}>
+          <SelectTrigger className="w-full sm:w-60" aria-label="Action"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All actions</SelectItem>
+            {uniqueActions.map((action) => <SelectItem key={action} value={action}>{actionLabel(action)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </Toolbar>
 
-          <main className="flex-1 overflow-y-auto px-2">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Filters */}
-              <Card>
-                <CardContent className="p-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                      <Input
-                        placeholder="Search logs..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-10"
-                      />
-                    </div>
-                    <Select value={actionFilter} onValueChange={setActionFilter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Filter by action" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Actions</SelectItem>
-                        {uniqueActions.map((action) => (
-                          <SelectItem key={action} value={action}>
-                            {action.replace(/_/g, " ")}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Logs Table */}
-              <Card>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Action</TableHead>
-                        <TableHead>User</TableHead>
-                        <TableHead>Entity</TableHead>
-                        <TableHead>Date</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredLogs.map((log) => (
-                        <TableRow key={log.id}>
-                          <TableCell>
-                            <Badge className={getActionBadge(log.action)}>
-                              {log.action.replace(/_/g, " ")}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div>
-                              <p className="font-medium">{log.user_full_name || "System"}</p>
-                              <p className="text-sm text-gray-600">{log.user_email}</p>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            {log.entity_type && (
-                              <span className="text-sm text-gray-600">
-                                {log.entity_type}
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-sm text-gray-600">
-                            {new Date(log.created_at).toLocaleString()}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </div>
-          </main>
-        </div>
-      </div>
-    </SidebarProvider>
+      <Panel flush>
+        {filteredLogs.length === 0 ? (
+          <EmptyState bare icon={FileClock} title="No activity found" description="Approvals, suspensions and other changes are listed here." />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Action</TableHead>
+                <TableHead>User</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead className="text-right">Date</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredLogs.map((log) => (
+                <TableRow key={log.id}>
+                  <TableCell><StatusPill tone={actionTones[log.action] || "neutral"}>{actionLabel(log.action)}</StatusPill></TableCell>
+                  <TableCell>
+                    <p className="font-medium text-forest">{log.user_full_name || "System"}</p>
+                    <p className="text-meta">{log.user_email}</p>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{log.entity_type}</TableCell>
+                  <TableCell className="tabular whitespace-nowrap text-right text-muted-foreground">{format(new Date(log.created_at), "d MMM yyyy, HH:mm")}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
+    </AppShell>
   );
 };
+
+const actionTones: Record<string, PillTone> = {
+  teacher_approved: "green",
+  teacher_rejected: "red",
+  user_suspended: "amber",
+  user_unsuspended: "blue",
+  course_approved: "green",
+  course_rejected: "red",
+};
+
+function actionLabel(action: string) {
+  const words = action.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 export default AdminLogs;

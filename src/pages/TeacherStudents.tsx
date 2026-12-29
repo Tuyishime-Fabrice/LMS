@@ -3,17 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Users, Search, Layers, BookOpen, UserPlus } from "lucide-react";
+import { Users } from "lucide-react";
 import { toast } from "sonner";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { TeacherSidebar } from "@/components/TeacherSidebar";
-import { TeacherHeader } from "@/components/TeacherHeader";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import LoadingSpinner from "@/components/LoadingSpinner";
 import { CohortJoinRequests } from "@/components/CohortJoinRequests";
 import {
   Select,
@@ -30,6 +21,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import {
+  EmptyState, PageHeader, PageSkeleton, Panel, Person, SearchField, SectionHeader, StatStrip, StatusPill, Toolbar,
+} from "@/components/shell/page";
+import { useDateLocale } from "@/features/learning/hooks";
+import { cn } from "@/lib/utils";
 
 interface Student {
   id: string;
@@ -57,6 +55,7 @@ interface CohortInfo {
 const TeacherStudents = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const locale = useDateLocale();
   const [loading, setLoading] = useState(true);
   const [students, setStudents] = useState<Student[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -176,245 +175,112 @@ const TeacherStudents = () => {
   // Count students without cohort
   const studentsWithoutCohort = students.filter(s => !s.cohort_name).length;
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  if (loading) return <AppShell role="teacher"><PageSkeleton /></AppShell>;
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
-        <TeacherSidebar />
-        
-        <div className="flex-1 flex flex-col">
-          <TeacherHeader 
-            title={t('students.students')}
-            subtitle={t('teacher.students.manageStudents')}
-          >
-            <Button 
-              onClick={() => navigate("/teacher/cohorts")}
-              className="bg-[#006d2c] hover:bg-[#005523]"
-            >
-              <Layers className="h-4 w-4 mr-2" />
-              {t('teacher.students.manageCohorts')}
-            </Button>
-          </TeacherHeader>
+    <AppShell role="teacher">
+      <PageHeader
+        title={t('students.students')}
+        description={t('teacher.students.manageStudents')}
+        actions={<Button variant="outline" onClick={() => navigate("/teacher/cohorts")}>{t('teacher.students.manageCohorts')}</Button>}
+      />
 
-          {/* Main Content */}
-          <main className="flex-1 overflow-auto p-4">
-            <div className="container mx-auto space-y-6">
-              {/* Join Requests Section */}
-              <CohortJoinRequests />
+      <StatStrip stats={[
+        { label: t('teacher.students.totalStudents'), value: students.length },
+        { label: t('courses.courses'), value: courses.length },
+        { label: t('teacher.students.cohorts'), value: cohortInfoList.length },
+        {
+          label: t('teacher.students.noCohort'),
+          value: studentsWithoutCohort,
+          tone: studentsWithoutCohort > 0 ? "attention" : "default",
+          onClick: () => setSelectedCohort("none"),
+        },
+      ]} />
 
-              {/* Stats Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">{t('teacher.students.totalStudents')}</CardTitle>
-                    <Users className="h-4 w-4 text-[#006d2c]" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{students.length}</div>
-                    <p className="text-xs text-muted-foreground">{t('teacher.students.acrossAllCourses')}</p>
-                  </CardContent>
-                </Card>
+      <div className="mb-8 empty:hidden"><CohortJoinRequests /></div>
 
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">{t('courses.courses')}</CardTitle>
-                    <BookOpen className="h-4 w-4 text-[#006d2c]" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{courses.length}</div>
-                    <p className="text-xs text-muted-foreground">{t('teacher.students.activeCourses')}</p>
-                  </CardContent>
-                </Card>
+      {cohortInfoList.length > 0 && (
+        <section aria-labelledby="cohort-overview" className="mb-8">
+          <SectionHeader id="cohort-overview" title={t('teacher.students.cohorts')} />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {cohortInfoList.map((cohort) => {
+              const active = selectedCohort === cohort.name;
+              return (
+                <button
+                  key={cohort.name}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedCohort(active ? "all" : cohort.name)}
+                  className={cn("surface surface-interactive flex items-center justify-between gap-4 px-5 py-4 text-left", active && "border-forest ring-1 ring-forest")}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-card-title">{cohort.name}</span>
+                    <span className="block truncate text-meta">{cohort.courseTitle}</span>
+                  </span>
+                  <span className="tabular shrink-0 text-right font-display text-xl font-semibold text-forest">
+                    {cohort.studentCount}
+                    <span className="block font-sans text-xs font-normal text-muted-foreground">
+                      {cohort.studentCount === 1 ? t('teacher.students.studentSingular') : t('teacher.students.studentPlural')}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">{t('teacher.students.cohorts')}</CardTitle>
-                    <Layers className="h-4 w-4 text-[#006d2c]" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{cohortInfoList.length}</div>
-                    <p className="text-xs text-muted-foreground">{t('teacher.students.studentGroups')}</p>
-                  </CardContent>
-                </Card>
+      <Toolbar>
+        <SearchField placeholder={t('teacher.students.searchByName')} value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+        <Select value={selectedCourse} onValueChange={setSelectedCourse}>
+          <SelectTrigger className="w-full sm:w-60" aria-label={t('teacher.students.course')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('teacher.students.allCourses')}</SelectItem>
+            {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={selectedCohort} onValueChange={setSelectedCohort}>
+          <SelectTrigger className="w-full sm:w-52" aria-label={t('teacher.students.cohort')}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('teacher.students.allCohorts')}</SelectItem>
+            <SelectItem value="none">{t('teacher.students.noCohort')}</SelectItem>
+            {uniqueCohortNames.map((cohortName) => <SelectItem key={cohortName} value={cohortName}>{cohortName}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </Toolbar>
 
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium">{t('teacher.students.unassigned')}</CardTitle>
-                    <UserPlus className="h-4 w-4 text-orange-500" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{studentsWithoutCohort}</div>
-                    <p className="text-xs text-muted-foreground">{t('teacher.students.noCohortAssigned')}</p>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Cohort Overview */}
-              {cohortInfoList.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Layers className="h-5 w-5 text-[#006d2c]" />
-                      {t('teacher.students.cohortOverview')}
-                    </CardTitle>
-                    <CardDescription>{t('teacher.students.cohortOverviewDesc')}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {cohortInfoList.map((cohort) => (
-                        <div 
-                          key={cohort.name}
-                          className="p-4 border rounded-lg hover:border-[#006d2c] transition-colors cursor-pointer"
-                          onClick={() => setSelectedCohort(cohort.name)}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <h4 className="font-semibold text-gray-900">{cohort.name}</h4>
-                            <Badge variant="secondary" className="bg-[#006d2c]/10 text-[#006d2c]">
-                              {cohort.studentCount} {cohort.studentCount === 1 ? t('teacher.students.studentSingular') : t('teacher.students.studentPlural')}
-                            </Badge>
-                          </div>
-                          {cohort.courseTitle && (
-                            <p className="text-sm text-gray-500 flex items-center gap-1">
-                              <BookOpen className="h-3 w-3" />
-                              {cohort.courseTitle}
-                            </p>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Filters */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('teacher.students.filterStudents')}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <Label>{t('teacher.students.course')}</Label>
-                      <Select value={selectedCourse} onValueChange={setSelectedCourse}>
-                        <SelectTrigger>
-                          <SelectValue placeholder={t('teacher.grades.selectCourse')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">{t('teacher.students.allCourses')}</SelectItem>
-                          {courses.map(course => (
-                            <SelectItem key={course.id} value={course.id}>
-                              {course.title}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>{t('teacher.students.cohort')}</Label>
-                      <Select value={selectedCohort} onValueChange={setSelectedCohort}>
-                        <SelectTrigger>
-                          <SelectValue placeholder={t('teacher.students.selectCohort')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">{t('teacher.students.allCohorts')}</SelectItem>
-                          <SelectItem value="none">{t('teacher.students.noCohort')}</SelectItem>
-                          {uniqueCohortNames.map(cohortName => (
-                            <SelectItem key={cohortName} value={cohortName}>
-                              {cohortName}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>{t('common.search')}</Label>
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                        <Input
-                          placeholder={t('teacher.students.searchByName')}
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          className="pl-9"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Students Table */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('teacher.students.studentsList')}</CardTitle>
-                  <CardDescription>
-                    {t('teacher.students.studentsFound', { count: filteredStudents.length })}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {filteredStudents.length === 0 ? (
-                    <div className="text-center py-12">
-                      <Users className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-                      <p className="text-gray-600">{t('teacher.students.noStudentsFound')}</p>
-                    </div>
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>{t('teacher.students.student')}</TableHead>
-                          <TableHead>{t('teacher.students.email')}</TableHead>
-                          <TableHead>{t('teacher.students.course')}</TableHead>
-                          <TableHead>{t('teacher.students.cohort')}</TableHead>
-                          <TableHead>{t('teacher.students.enrolled')}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {filteredStudents.map((student) => (
-                          <TableRow key={`${student.id}-${student.course_id}`}>
-                            <TableCell>
-                              <div className="flex items-center gap-3">
-                                <Avatar className="h-8 w-8">
-                                  {student.avatar_url ? (
-                                    <img src={student.avatar_url} alt={student.full_name} />
-                                  ) : (
-                                    <AvatarFallback className="bg-[#006d2c] text-white text-xs">
-                                      {student.full_name.substring(0, 2).toUpperCase()}
-                                    </AvatarFallback>
-                                  )}
-                                </Avatar>
-                                <span className="font-medium">{student.full_name}</span>
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-sm text-gray-600">{student.email}</TableCell>
-                            <TableCell className="text-sm">{student.course_title}</TableCell>
-                            <TableCell>
-                              {student.cohort_name ? (
-                                <Badge variant="secondary" className="bg-[#006d2c]/10 text-[#006d2c]">
-                                  {student.cohort_name}
-                                </Badge>
-                              ) : (
-                                <span className="text-sm text-gray-400">{t('teacher.students.noCohort')}</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-sm text-gray-600">
-                              {new Date(student.enrolled_at).toLocaleDateString()}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </main>
-        </div>
-      </div>
-    </SidebarProvider>
+      <Panel flush>
+        {filteredStudents.length === 0 ? (
+          <EmptyState bare icon={Users} title={t('teacher.students.noStudentsFound')} />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('teacher.students.student')}</TableHead>
+                <TableHead>{t('teacher.students.course')}</TableHead>
+                <TableHead>{t('teacher.students.cohort')}</TableHead>
+                <TableHead className="text-right">{t('teacher.students.enrolled')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredStudents.map((student) => (
+                <TableRow key={`${student.id}-${student.course_id}`}>
+                  <TableCell><Person name={student.full_name} detail={student.email} src={student.avatar_url} /></TableCell>
+                  <TableCell className="min-w-44">{student.course_title}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {student.cohort_name ? <StatusPill>{student.cohort_name}</StatusPill> : <span className="text-muted-foreground">{t('teacher.students.noCohort')}</span>}
+                  </TableCell>
+                  <TableCell className="tabular whitespace-nowrap text-right text-muted-foreground">
+                    {format(new Date(student.enrolled_at), "d MMM yyyy", { locale })}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
+      <p className="mt-3 text-meta" aria-live="polite">{t('teacher.students.studentsFound', { count: filteredStudents.length })}</p>
+    </AppShell>
   );
 };
 

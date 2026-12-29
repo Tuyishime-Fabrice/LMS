@@ -5,15 +5,10 @@ import {
   SidebarHeader, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
 } from "@/components/ui/sidebar";
 import { Brand } from "./Brand";
-import { homePath, navigation, type AppRole, type NavItem } from "./navigation";
+import { homePath, isItemActive, navigation, type AppRole, type NavItem } from "./navigation";
 import { cn } from "@/lib/utils";
 
 type Badges = Partial<Record<NonNullable<NavItem["badge"]>, number>>;
-
-function isItemActive(pathname: string, item: NavItem) {
-  if (pathname === item.to || pathname.startsWith(`${item.to}/`)) return true;
-  return (item.match || []).some((prefix) => pathname.startsWith(prefix));
-}
 
 /**
  * One sidebar for every role. Groups and items come from `navigation.ts`,
@@ -35,21 +30,22 @@ export function RoleSidebar({
   const collapsed = state === "collapsed" && !isMobile;
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-      <SidebarHeader className={cn("h-16 justify-center", collapsed ? "px-2" : "px-4")}>
-        <NavLink to={homePath[role]} aria-label="DataPlus Academy home" className="rounded-lg">
-          <Brand compact={collapsed} />
+    <Sidebar collapsible="icon" className="on-forest !border-r-0">
+      <SidebarHeader className={cn("h-16 justify-center", collapsed ? "items-center px-0" : "px-6")}>
+        <NavLink to={homePath[role]} aria-label="DATA+ Academy" className="rounded-md">
+          <Brand compact={collapsed} tone="reversed" />
         </NavLink>
       </SidebarHeader>
 
-      <SidebarContent className="scrollbar-hide gap-1 px-1 pb-2">
-        {navigation[role].map((group) => (
-          <SidebarGroup key={group.key} className="py-1.5">
-            {group.label && (
-              <SidebarGroupLabel className="h-7 px-3 text-xs font-medium text-muted-foreground">
+      <SidebarContent className={cn("scrollbar-hide gap-0 pb-6 pt-2", collapsed && "items-center")}>
+        {navigation[role].map((group, index) => (
+          <SidebarGroup key={group.key} className={cn("px-3 py-2", collapsed && "w-auto px-0 py-1")}>
+            {group.label && !collapsed && (
+              <SidebarGroupLabel className="h-8 px-3 text-xs font-medium text-sage/70">
                 {t(`shell.group.${group.key}`, group.label)}
               </SidebarGroupLabel>
             )}
+            {collapsed && index > 0 && <span aria-hidden className="mx-auto mb-2 h-px w-6 bg-sidebar-border" />}
             <SidebarGroupContent>
               <SidebarMenu className="gap-0.5">
                 {group.items.map((item) => {
@@ -63,21 +59,22 @@ export function RoleSidebar({
                         isActive={active}
                         tooltip={label}
                         className={cn(
-                          "relative h-10 rounded-lg px-3 text-[0.9375rem] font-medium text-sidebar-foreground transition-colors duration-150",
-                          "hover:bg-forest/[0.06] hover:text-forest",
-                          "data-[active=true]:bg-card data-[active=true]:font-semibold data-[active=true]:text-forest data-[active=true]:shadow-[0_1px_2px_hsl(var(--forest)/0.08),0_0_0_1px_hsl(var(--border))]",
+                          "relative h-10 gap-3 rounded-lg px-3 text-[0.875rem] font-medium text-sidebar-foreground transition-colors duration-150",
+                          "hover:bg-white/[0.06] hover:text-white active:bg-white/10 active:text-white",
+                          "data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-white",
                         )}
                       >
                         <NavLink to={item.to} onClick={() => isMobile && setOpenMobile(false)} aria-current={active ? "page" : undefined}>
-                          <item.icon className={cn("!size-[1.125rem]", active ? "text-primary" : "text-muted-foreground")} strokeWidth={active ? 2.25 : 1.9} />
-                          <span>{label}</span>
+                          <item.icon className={cn("!size-[1.125rem]", active ? "text-lime" : "text-sage/80")} strokeWidth={active ? 2.2 : 1.8} />
+                          {!collapsed && <span>{label}</span>}
                         </NavLink>
                       </SidebarMenuButton>
-                      {count > 0 && (
-                        <SidebarMenuBadge className="right-2 rounded-full bg-primary px-1.5 text-[0.6875rem] font-semibold text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground">
+                      {count > 0 && !collapsed && (
+                        <SidebarMenuBadge className="!top-2.5 right-2.5 h-5 min-w-5 rounded-md bg-lime px-1.5 text-[0.6875rem] font-semibold !text-forest">
                           {count}
                         </SidebarMenuBadge>
                       )}
+                      {count > 0 && collapsed && <span aria-hidden className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-lime ring-2 ring-forest" />}
                     </SidebarMenuItem>
                   );
                 })}
@@ -88,7 +85,7 @@ export function RoleSidebar({
         {!collapsed && children}
       </SidebarContent>
 
-      <SidebarRail />
+      <SidebarRail className="hover:after:bg-eucalyptus" />
     </Sidebar>
   );
 }

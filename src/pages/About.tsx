@@ -1,122 +1,71 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { SiteLayout } from "@/components/site/SiteLayout";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
 
-const About = () => {
-  const navigate = useNavigate();
+const facts = [
+  { value: "2021", label: "Year founded" },
+  { value: "1,000+", label: "Individuals empowered" },
+  { value: "500+", label: "Professionals trained" },
+];
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-green-100">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
-        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img
-              src="/images/dataplus_logggg-removebg-preview.png"
-              alt="DataPlus Logo"
-              className="w-8 h-8 object-contain"
-            />
-            <span className="text-xl font-bold text-[#006d2c]">Labs</span>
+const About = () => (
+  <SiteLayout>
+    <section className="page-x grid items-center gap-x-16 gap-y-12 pb-20 pt-12 sm:pt-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-28 lg:pt-20">
+      <div>
+        <h1 className="text-display text-forest !text-[2.5rem] sm:!text-[3.75rem]">Closing the data skills gap in East Africa</h1>
+        <p className="text-lead mt-6 max-w-xl">
+          DATA+ Rwanda was founded in 2021 to bridge the growing gap in data and digital skills across Rwanda and the East
+          African region.
+        </p>
+      </div>
+      <img
+        src="/images/photos/pair-learning.webp"
+        alt="Two learners working through a problem together, one in a DATA+ shirt"
+        width={567}
+        height={546}
+        className="d-frame aspect-[1/1.02] w-full max-w-md object-cover lg:max-w-none"
+      />
+    </section>
+
+    <section className="on-forest bg-forest text-white">
+      <dl className="page-x grid gap-y-10 py-14 sm:grid-cols-3 sm:gap-y-0 lg:py-20">
+        {facts.map((fact) => (
+          <div key={fact.label} className="flex flex-col-reverse border-white/15 sm:border-l sm:pl-8 sm:first:border-l-0 sm:first:pl-0">
+            <dt className="mt-2 text-base text-white/75">{fact.label}</dt>
+            <dd className="tabular font-display text-5xl font-semibold tracking-[-0.04em] lg:text-6xl">{fact.value}</dd>
           </div>
-          <Button
-            variant="outline"
-            onClick={() => navigate("/")}
-            className="flex items-center gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Home
-          </Button>
+        ))}
+      </dl>
+    </section>
+
+    <section className="bg-card py-20 lg:py-28">
+      <div className="page-x grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <h2 className="text-heading">Training, research and tools under one roof</h2>
+        <div className="max-w-2xl space-y-6 text-lg leading-8 text-slate-green">
+          <p>
+            Through tailored training, research consultancy and tech-driven solutions, we have empowered nearly 1,000
+            individuals, including over 500 professionals across sectors like health, agriculture, education and business,
+            with practical skills in data analytics and emerging technologies.
+          </p>
+          <p>
+            Today, our alumni work with leading national and international institutions, driving data-informed decisions
+            and supporting Rwanda's vision of becoming a knowledge-based and innovation-led economy.
+          </p>
         </div>
-      </header>
+      </div>
+    </section>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-12">
-        <div className="max-w-4xl mx-auto">
-          {/* Page Title */}
-          <div className="text-center mb-12">
-            <h1 className="text-5xl md:text-6xl font-bold mb-4 text-gray-900">
-              Our <span className="text-[#006d2c]">Story</span>
-            </h1>
-            <div className="w-24 h-1 bg-[#006d2c] mx-auto rounded-full"></div>
-          </div>
-
-          {/* White Card with Story */}
-          <div className="bg-white rounded-3xl shadow-2xl p-8 md:p-12 border border-gray-100">
-            <div className="space-y-8">
-              {/* Paragraph 1 */}
-              <div className="space-y-4">
-                <p className="text-xl leading-relaxed text-gray-700">
-                  Founded in <span className="font-bold text-[#006d2c] text-2xl">2021</span>, Data + Rwanda was established to bridge the growing gap in data and digital skills across Rwanda and the East African region.
-                </p>
-              </div>
-
-              {/* Divider */}
-              <div className="border-t-2 border-[#006d2c]/20"></div>
-
-              {/* Paragraph 2 */}
-              <div className="space-y-4">
-                <p className="text-xl leading-relaxed text-gray-700">
-                  Through tailored training, research consultancy, and tech-driven solutions, we've empowered nearly <span className="font-bold text-[#006d2c] text-2xl">1,000 individuals</span> including over <span className="font-bold text-[#006d2c] text-2xl">500 professionals</span> across sectors like health, agriculture, education, and business with practical skills in data analytics and emerging technologies.
-                </p>
-              </div>
-
-              {/* Divider */}
-              <div className="border-t-2 border-[#006d2c]/20"></div>
-
-              {/* Paragraph 3 */}
-              <div className="space-y-4">
-                <p className="text-xl leading-relaxed text-gray-700">
-                  Today, our alumni work with leading national and international institutions, driving data-informed decisions and supporting Rwanda's vision of becoming a <span className="font-bold text-[#006d2c]">knowledge-based and innovation-led economy</span>.
-                </p>
-              </div>
-
-              {/* Stats Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 pt-8 border-t-2 border-gray-100">
-                {/* Stat 1 */}
-                <div className="text-center p-6 bg-gradient-to-br from-[#006d2c]/5 to-green-50 rounded-2xl">
-                  <p className="text-5xl font-bold text-[#006d2c] mb-2">1,000+</p>
-                  <p className="text-gray-700 font-medium">Individuals Empowered</p>
-                </div>
-
-                {/* Stat 2 */}
-                <div className="text-center p-6 bg-gradient-to-br from-[#006d2c]/5 to-green-50 rounded-2xl">
-                  <p className="text-5xl font-bold text-[#006d2c] mb-2">500+</p>
-                  <p className="text-gray-700 font-medium">Professionals Trained</p>
-                </div>
-
-                {/* Stat 3 */}
-                <div className="text-center p-6 bg-gradient-to-br from-[#006d2c]/5 to-green-50 rounded-2xl">
-                  <p className="text-5xl font-bold text-[#006d2c] mb-2">2021</p>
-                  <p className="text-gray-700 font-medium">Year Founded</p>
-                </div>
-              </div>
-
-              {/* Bottom CTA */}
-              <div className="mt-12 text-center">
-                <div className="inline-flex items-center gap-3 bg-gradient-to-r from-[#006d2c] to-[#005523] text-white px-8 py-4 rounded-full shadow-lg">
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                  <span className="text-lg font-semibold">Empowering Rwanda's Digital Future</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Call to Action */}
-          <div className="mt-12 text-center">
-            <Button
-              size="lg"
-              onClick={() => navigate("/signup")}
-              className="bg-[#006d2c] hover:bg-[#005523] text-white px-8 py-3 text-lg font-medium transition-colors duration-300"
-            >
-              Join Our Community
-            </Button>
-          </div>
+    <section className="bg-lime">
+      <div className="page-x flex flex-col gap-8 py-16 lg:flex-row lg:items-center lg:justify-between lg:py-20">
+        <h2 className="text-heading max-w-xl">Join a community that puts data to work</h2>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button asChild size="lg"><Link to="/signup">Create an account<ArrowRight /></Link></Button>
+          <Button asChild size="lg" variant="ghost" className="border border-forest/30 hover:border-forest/60"><Link to="/courses">Browse courses</Link></Button>
         </div>
-      </main>
-    </div>
-  );
-};
+      </div>
+    </section>
+  </SiteLayout>
+);
 
 export default About;

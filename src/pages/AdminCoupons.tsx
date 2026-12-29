@@ -320,13 +320,13 @@ export default function AdminCoupons() {
             <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
                 <AdminSidebar />
                 <div className="flex-1 flex flex-col overflow-hidden p-4">
-                    <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
+                    <header className="bg-card rounded-xl border border-border mb-6">
                         <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <SidebarTrigger className="text-white" />
                                     <div className="text-white">
-                                        <h1 className="text-3xl font-bold mb-1">Coupon Codes</h1>
+                                        <h1 className="text-3xl font-semibold mb-1">Coupon Codes</h1>
                                         <p className="text-white/90 text-sm">Create discount codes for courses and bundles</p>
                                     </div>
                                 </div>
@@ -358,13 +358,13 @@ export default function AdminCoupons() {
                         <TableBody>
                             {loading ? (
                                 <TableRow>
-                                    <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                                         Loading coupons...
                                     </TableCell>
                                 </TableRow>
                             ) : coupons.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                                         No coupons yet. Create your first discount code.
                                     </TableCell>
                                 </TableRow>
@@ -372,11 +372,11 @@ export default function AdminCoupons() {
                                 coupons.map((coupon) => (
                                     <TableRow key={coupon.id}>
                                         <TableCell>
-                                            <code className="font-semibold bg-gray-100 px-2 py-1 rounded">
+                                            <code className="font-semibold bg-muted px-2 py-1 rounded">
                                                 {coupon.code}
                                             </code>
                                             {coupon.description && (
-                                                <p className="text-xs text-gray-500 mt-1">{coupon.description}</p>
+                                                <p className="text-xs text-muted-foreground mt-1">{coupon.description}</p>
                                             )}
                                         </TableCell>
                                         <TableCell>
@@ -388,7 +388,7 @@ export default function AdminCoupons() {
                                             {coupon.uses_count}
                                             {coupon.max_uses != null ? ` / ${coupon.max_uses}` : " uses"}
                                         </TableCell>
-                                        <TableCell className="text-sm text-gray-500">
+                                        <TableCell className="text-sm text-muted-foreground">
                                             {coupon.valid_until
                                                 ? new Date(coupon.valid_until).toLocaleDateString()
                                                 : "No expiry"}
@@ -416,7 +416,7 @@ export default function AdminCoupons() {
                                                     size="icon"
                                                     onClick={() => deleteCoupon(coupon.id)}
                                                 >
-                                                    <Trash2 className="h-4 w-4 text-red-500" />
+                                                    <Trash2 className="h-4 w-4 text-destructive" />
                                                 </Button>
                                             </div>
                                         </TableCell>
@@ -639,7 +639,7 @@ export default function AdminCoupons() {
                             <Button variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button className="flex-1 bg-[#006d2c] hover:bg-[#005523]" onClick={handleSave}>
+                            <Button className="flex-1 bg-forest hover:bg-primary-hover" onClick={handleSave}>
                                 {editingCoupon ? "Save Changes" : "Create Coupon"}
                             </Button>
                         </div>

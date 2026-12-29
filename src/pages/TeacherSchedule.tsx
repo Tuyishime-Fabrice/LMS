@@ -2,25 +2,25 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { TeacherSidebar } from "@/components/TeacherSidebar";
-import { TeacherHeader } from "@/components/TeacherHeader";
-import { Badge } from "@/components/ui/badge";
-import { Video, Clock, Calendar as CalendarIcon, Plus, ExternalLink, Trash2 } from "lucide-react";
+import { Video, Plus, ExternalLink, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import { ConfirmDialog } from "@/components/shell/ConfirmDialog";
+import { DateTile, EmptyState, Field, PageHeader, PageSkeleton, SectionHeader } from "@/components/shell/page";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useDateLocale } from "@/features/learning/hooks";
 
 const TeacherSchedule = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const locale = useDateLocale();
   const { user, profile, loading } = useAuth();
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [courses, setCourses] = useState<any[]>([]);
@@ -68,21 +68,23 @@ const TeacherSchedule = () => {
     if (!user) return;
     const { data, error } = await supabase
       .from("scheduled_classes")
-      .select(`
-        *,
-        courses (
-          title
-        )
-      `)
+      .select("*")
       .eq("teacher_id", user.id)
       .gte("scheduled_time", new Date().toISOString())
       .order("scheduled_time", { ascending: true });
 
     if (error) {
       console.error("Error fetching scheduled classes:", error);
-    } else {
-      setScheduledClasses(data || []);
+      return;
     }
+
+    // scheduled_classes has no foreign key to courses, so course titles are read separately.
+    const courseIds = [...new Set((data || []).map((item) => item.course_id))];
+    const { data: classCourses } = courseIds.length
+      ? await supabase.from("courses").select("id, title").in("id", courseIds)
+      : { data: [] };
+    const byId = new Map((classCourses || []).map((course) => [course.id, course]));
+    setScheduledClasses((data || []).map((item) => ({ ...item, courses: byId.get(item.course_id) })));
   };
 
   const handleScheduleClass = async (e: React.FormEvent) => {
@@ -135,270 +137,122 @@ const TeacherSchedule = () => {
     }
   };
 
-  if (loading || !profile) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">{t('common.loading')}</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading || !profile) return <AppShell role="teacher"><PageSkeleton /></AppShell>;
+  if (!user) return null;
 
-  if (!user) {
-    return null;
-  }
+  const weekFromNow = new Date();
+  weekFromNow.setDate(weekFromNow.getDate() + 7);
+  const thisWeek = scheduledClasses.filter((item) => new Date(item.scheduled_time) <= weekFromNow).length;
+  const update = (values: Partial<typeof scheduleForm>) => setScheduleForm({ ...scheduleForm, ...values });
+  const newClass = (
+    <Button onClick={() => setShowForm(true)}>
+      <Plus />
+      {t('teacher.schedule.scheduleClass')}
+    </Button>
+  );
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
-        <TeacherSidebar />
-        
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <TeacherHeader 
-            title={t('teacher.schedule.classSchedule')}
-            subtitle={t('teacher.schedule.manageClasses')}
+    <AppShell role="teacher">
+      <PageHeader title={t('teacher.schedule.classSchedule')} description={t('teacher.schedule.manageClasses')} actions={newClass} />
+
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <section aria-labelledby="upcoming-classes">
+          <SectionHeader
+            id="upcoming-classes"
+            title={t('teacher.schedule.upcomingClasses')}
+            action={scheduledClasses.length > 0 && (
+              <p className="tabular text-sm text-muted-foreground">{scheduledClasses.length} · {t('teacher.schedule.thisWeek')}: {thisWeek}</p>
+            )}
           />
-
-          <main className="flex-1 overflow-y-auto p-4">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Action Button */}
-              <div className="flex justify-end">
-                <Button 
-                  size="lg" 
-                  className="gap-2 bg-[#006d2c] hover:bg-[#005523] text-white"
-                  onClick={() => setShowForm(!showForm)}
-                >
-                  <Plus className="h-5 w-5" />
-                  {t('teacher.schedule.scheduleNewClass')}
-                </Button>
-              </div>
-
-              {/* Schedule Form */}
-              {showForm && (
-                <Card className="border-2 border-[#006d2c]/20 shadow-xl">
-                  <CardContent className="p-8">
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className="w-12 h-12 rounded-full bg-[#006d2c]/10 flex items-center justify-center">
-                        <Video className="h-6 w-6 text-[#006d2c]" />
+          {scheduledClasses.length === 0 ? (
+            <EmptyState icon={Video} title={t('teacher.schedule.noClassesScheduled')} description={t('teacher.schedule.startScheduling')} action={newClass} />
+          ) : (
+            <ul className="surface divide-y">
+              {scheduledClasses.map((classItem) => {
+                const start = new Date(classItem.scheduled_time);
+                return (
+                  <li key={classItem.id} className="flex gap-4 px-5 py-5">
+                    <DateTile date={start} locale={locale} />
+                    <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6">
+                      <div className="min-w-0">
+                        <h3 className="text-card-title">{classItem.title}</h3>
+                        <p className="mt-0.5 text-meta">{format(start, "EEEE, HH:mm", { locale })} · {classItem.courses?.title}</p>
+                        {classItem.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-green">{classItem.description}</p>}
                       </div>
-                      <div>
-                        <h2 className="text-2xl font-bold text-black">{t('teacher.schedule.scheduleOnlineClass')}</h2>
-                        <p className="text-gray-600">{t('teacher.schedule.createLiveSession')}</p>
+                      <div className="flex items-start gap-1">
+                        <Button size="sm" variant="outline" onClick={() => window.open(classItem.meet_link, '_blank')}>
+                          {t('schedule.join')}
+                          <ExternalLink />
+                        </Button>
+                        <ConfirmDialog
+                          title={t('schedule.deleteClass')}
+                          description={classItem.title}
+                          confirmLabel={t('common.delete')}
+                          onConfirm={() => handleDeleteClass(classItem.id)}
+                        >
+                          <Button size="icon" variant="ghost" className="h-9 w-9 text-muted-foreground hover:text-destructive" aria-label={t('schedule.deleteClass')}>
+                            <Trash2 />
+                          </Button>
+                        </ConfirmDialog>
                       </div>
                     </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
-                    <form onSubmit={handleScheduleClass} className="space-y-5">
-                      <div className="grid md:grid-cols-2 gap-5">
-                        <div className="space-y-2">
-                          <Label htmlFor="course" className="text-sm font-semibold text-gray-700">{t('teacher.schedule.selectCourse')} *</Label>
-                          <Select
-                            value={scheduleForm.course_id}
-                            onValueChange={(value) => setScheduleForm({ ...scheduleForm, course_id: value })}
-                          >
-                            <SelectTrigger className="h-12 border-gray-300">
-                              <SelectValue placeholder={t('teacher.schedule.chooseCourse')} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {courses.map((course) => (
-                                <SelectItem key={course.id} value={course.id}>
-                                  {course.title}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="title" className="text-sm font-semibold text-gray-700">{t('teacher.schedule.classTitle')} *</Label>
-                          <Input
-                            id="title"
-                            value={scheduleForm.title}
-                            onChange={(e) => setScheduleForm({ ...scheduleForm, title: e.target.value })}
-                            placeholder={t('teacher.schedule.classTitlePlaceholder')}
-                            className="h-12 border-gray-300"
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="description" className="text-sm font-semibold text-gray-700">{t('teacher.schedule.description')}</Label>
-                        <Textarea
-                          id="description"
-                          value={scheduleForm.description}
-                          onChange={(e) => setScheduleForm({ ...scheduleForm, description: e.target.value })}
-                          placeholder={t('teacher.schedule.descriptionPlaceholder')}
-                          rows={3}
-                          className="border-gray-300"
-                        />
-                      </div>
-
-                      <div className="grid md:grid-cols-2 gap-5">
-                        <div className="space-y-2">
-                          <Label htmlFor="scheduled_time" className="text-sm font-semibold text-gray-700">{t('teacher.schedule.dateTime')} *</Label>
-                          <Input
-                            id="scheduled_time"
-                            type="datetime-local"
-                            value={scheduleForm.scheduled_time}
-                            onChange={(e) => setScheduleForm({ ...scheduleForm, scheduled_time: e.target.value })}
-                            className="h-12 border-gray-300"
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="meet_link" className="text-sm font-semibold text-gray-700">{t('teacher.schedule.meetLink')} *</Label>
-                          <Input
-                            id="meet_link"
-                            type="url"
-                            value={scheduleForm.meet_link}
-                            onChange={(e) => setScheduleForm({ ...scheduleForm, meet_link: e.target.value })}
-                            placeholder="https://meet.google.com/xxx-xxxx-xxx"
-                            className="h-12 border-gray-300"
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex gap-3 pt-4">
-                        <Button type="submit" className="bg-[#006d2c] hover:bg-[#005523] text-white px-8">
-                          {t('teacher.schedule.scheduleClass')}
-                        </Button>
-                        <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
-                          {t('common.cancel')}
-                        </Button>
-                      </div>
-                    </form>
-                  </CardContent>
-                </Card>
-              )}
-
-              <div className="grid lg:grid-cols-3 gap-6">
-                {/* Scheduled Classes List */}
-                <div className="lg:col-span-2 space-y-4">
-                  <h2 className="text-2xl font-bold text-black mb-4">{t('teacher.schedule.upcomingClasses')}</h2>
-                  
-                  {scheduledClasses.length === 0 ? (
-                    <Card className="border-2 border-dashed border-gray-300">
-                      <CardContent className="p-12 text-center">
-                        <Video className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('teacher.schedule.noClassesScheduled')}</h3>
-                        <p className="text-gray-600 mb-6">{t('teacher.schedule.startScheduling')}</p>
-                        <Button onClick={() => setShowForm(true)} className="bg-[#006d2c] hover:bg-[#005523]">
-                          <Plus className="h-4 w-4 mr-2" />
-                          {t('teacher.schedule.scheduleClass')}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    scheduledClasses.map((classItem) => (
-                      <Card key={classItem.id} className="border-l-4 border-l-[#006d2c] hover:shadow-lg transition-shadow">
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between mb-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-2">
-                                <div className="w-12 h-12 rounded-lg bg-[#006d2c]/10 flex items-center justify-center">
-                                  <Video className="h-6 w-6 text-[#006d2c]" />
-                                </div>
-                                <div>
-                                  <h3 className="text-lg font-bold text-black">{classItem.title}</h3>
-                                  <p className="text-sm text-gray-600">{classItem.courses?.title}</p>
-                                </div>
-                              </div>
-                              
-                              {classItem.description && (
-                                <p className="text-gray-700 mb-4 ml-15">{classItem.description}</p>
-                              )}
-
-                              <div className="flex flex-wrap gap-4 ml-15">
-                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                  <CalendarIcon className="h-4 w-4 text-[#006d2c]" />
-                                  <span>{format(new Date(classItem.scheduled_time), "MMM dd, yyyy")}</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-sm text-gray-600">
-                                  <Clock className="h-4 w-4 text-[#006d2c]" />
-                                  <span>{format(new Date(classItem.scheduled_time), "hh:mm a")}</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="flex gap-2">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => window.open(classItem.meet_link, '_blank')}
-                                className="gap-2"
-                              >
-                                <ExternalLink className="h-4 w-4" />
-                                {t('schedule.join')}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleDeleteClass(classItem.id)}
-                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 ml-15">
-                            <Badge className="bg-[#006d2c]/10 text-[#006d2c] hover:bg-[#006d2c]/20">
-                              {t('teacher.schedule.scheduled')}
-                            </Badge>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))
-                  )}
-                </div>
-
-                {/* Calendar Sidebar */}
-                <div className="space-y-6">
-                  <Card className="border-2 border-gray-200">
-                    <CardContent className="p-6">
-                      <h3 className="text-lg font-bold text-black mb-4">{t('schedule.calendar')}</h3>
-                      <Calendar
-                        mode="single"
-                        selected={date}
-                        onSelect={setDate}
-                        className="rounded-md"
-                      />
-                    </CardContent>
-                  </Card>
-
-                  <Card className="border-2 border-[#006d2c]/20 bg-gradient-to-br from-[#006d2c]/5 to-white">
-                    <CardContent className="p-6">
-                      <h3 className="text-lg font-bold text-black mb-4">{t('teacher.schedule.quickStats')}</h3>
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <span className="text-gray-600">{t('teacher.schedule.totalClasses')}</span>
-                          <span className="text-2xl font-bold text-[#006d2c]">{scheduledClasses.length}</span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-gray-600">{t('teacher.schedule.thisWeek')}</span>
-                          <span className="text-2xl font-bold text-[#006d2c]">
-                            {scheduledClasses.filter(c => {
-                              const classDate = new Date(c.scheduled_time);
-                              const weekFromNow = new Date();
-                              weekFromNow.setDate(weekFromNow.getDate() + 7);
-                              return classDate <= weekFromNow;
-                            }).length}
-                          </span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-            </div>
-          </main>
-        </div>
+        <section aria-label={t('schedule.calendar')} className="surface self-start px-4 py-4">
+          <Calendar
+            mode="single"
+            selected={date}
+            onSelect={setDate}
+            locale={locale}
+            className="w-full p-0"
+            modifiers={{ scheduled: scheduledClasses.map((item) => new Date(item.scheduled_time)) }}
+            modifiersClassNames={{ scheduled: "[&:not([aria-selected])]:bg-sage/60 font-semibold text-forest" }}
+          />
+        </section>
       </div>
-    </SidebarProvider>
+
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{t('teacher.schedule.scheduleOnlineClass')}</DialogTitle>
+            <DialogDescription>{t('teacher.schedule.createLiveSession')}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleScheduleClass} className="space-y-5">
+            <Field label={t('teacher.schedule.selectCourse')} htmlFor="course" required>
+              <Select value={scheduleForm.course_id} onValueChange={(value) => update({ course_id: value })}>
+                <SelectTrigger id="course"><SelectValue placeholder={t('teacher.schedule.chooseCourse')} /></SelectTrigger>
+                <SelectContent>
+                  {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label={t('teacher.schedule.classTitle')} htmlFor="title" required>
+              <Input id="title" required value={scheduleForm.title} placeholder={t('teacher.schedule.classTitlePlaceholder')} onChange={(event) => update({ title: event.target.value })} />
+            </Field>
+            <Field label={t('teacher.schedule.description')} htmlFor="description">
+              <Textarea id="description" rows={3} value={scheduleForm.description} placeholder={t('teacher.schedule.descriptionPlaceholder')} onChange={(event) => update({ description: event.target.value })} />
+            </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label={t('teacher.schedule.dateTime')} htmlFor="scheduled_time" required>
+                <Input id="scheduled_time" type="datetime-local" required value={scheduleForm.scheduled_time} onChange={(event) => update({ scheduled_time: event.target.value })} />
+              </Field>
+              <Field label={t('teacher.schedule.meetLink')} htmlFor="meet_link" required>
+                <Input id="meet_link" type="url" required value={scheduleForm.meet_link} placeholder="https://meet.google.com/…" onChange={(event) => update({ meet_link: event.target.value })} />
+              </Field>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowForm(false)}>{t('common.cancel')}</Button>
+              <Button type="submit">{t('teacher.schedule.scheduleClass')}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </AppShell>
   );
 };
 

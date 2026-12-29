@@ -42,13 +42,13 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-10">
+    <div className="min-h-screen flex items-center justify-center bg-muted/60 px-4 py-10">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-3">
           <Button
             type="button"
             variant="ghost"
-            className="w-fit px-0 text-gray-600 hover:text-[#006d2c]"
+            className="w-fit px-0 text-muted-foreground hover:text-forest"
             onClick={() => navigate("/auth")}
           >
             <ArrowLeft className="h-4 w-4" />
@@ -63,7 +63,7 @@ const ForgotPassword = () => {
         </CardHeader>
         <CardContent className="space-y-5">
           {sentTo && (
-            <Alert className="border-[#006d2c]/30 bg-green-50 text-green-900">
+            <Alert className="border-eucalyptus/60 bg-success-surface text-success-ink">
               <Mail className="h-4 w-4" />
               <AlertTitle>Check your email</AlertTitle>
               <AlertDescription>
@@ -89,7 +89,7 @@ const ForgotPassword = () => {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-black hover:bg-[#006d2c] text-white"
+              className="w-full bg-forest hover:bg-primary-hover text-white"
             >
               {loading ? "Sending..." : "Send reset link"}
             </Button>
