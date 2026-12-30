@@ -28,6 +28,7 @@ interface EnrolledStudent {
   certificate_id: string | null;
   certificate_status: string | null;
   certificate_url: string | null;
+  certificate_notes: string | null;
 }
 
 interface Course { id: string; title: string; }
@@ -92,7 +93,7 @@ export default function AdminCertificates() {
       // Fetch existing certificates
       const { data: certificates, error: certError } = await supabase
         .from("certificates")
-        .select("id, student_id, course_id, certificate_url, status");
+        .select("id, student_id, course_id, certificate_url, status, notes");
 
       if (certError) throw certError;
 
@@ -117,6 +118,7 @@ export default function AdminCertificates() {
           certificate_id: cert?.id || null,
           certificate_status: cert?.status || null,
           certificate_url: cert?.certificate_url || null,
+          certificate_notes: cert?.notes || null,
         };
       });
 
@@ -151,7 +153,7 @@ export default function AdminCertificates() {
   const handleUploadClick = (student: EnrolledStudent) => {
     setSelectedStudent(student);
     setCertificateUrl(student.certificate_url || "");
-    setNotes("");
+    setNotes(student.certificate_notes || "");
     setUploadedFileName("");
     setShowUploadDialog(true);
   };
@@ -199,14 +201,22 @@ export default function AdminCertificates() {
     }
   };
 
+  const isUpdate = selectedStudent?.certificate_status === "approved";
+  const note = notes.trim() || null;
+  // Changing only the note must not re-issue the certificate or move its dates.
+  const noteOnly = isUpdate && certificateUrl.trim() === (selectedStudent?.certificate_url || "") && note !== (selectedStudent?.certificate_notes || null);
+
   const handleIssueCertificate = async () => {
-    if (!selectedStudent || !certificateUrl.trim()) {
+    if (!selectedStudent || (!noteOnly && !certificateUrl.trim())) {
       toast.error("Please upload or provide a certificate URL");
       return;
     }
     setProcessing(true);
     try {
-      if (selectedStudent.certificate_id) {
+      if (noteOnly) {
+        const { error } = await supabase.from("certificates").update({ notes: note }).eq("id", selectedStudent.certificate_id!);
+        if (error) throw error;
+      } else if (selectedStudent.certificate_id) {
         // Update existing certificate
         const { error } = await supabase
           .from("certificates")
@@ -215,6 +225,7 @@ export default function AdminCertificates() {
             status: "approved",
             approved_at: new Date().toISOString(),
             completion_date: new Date().toISOString(),
+            notes: note,
           })
           .eq("id", selectedStudent.certificate_id);
         if (error) throw error;
@@ -229,11 +240,12 @@ export default function AdminCertificates() {
             status: "approved",
             approved_at: new Date().toISOString(),
             completion_date: new Date().toISOString(),
+            notes: note,
           });
         if (error) throw error;
       }
 
-      toast.success("Certificate issued successfully!");
+      toast.success(noteOnly ? "Note saved" : "Certificate issued successfully!");
       setShowUploadDialog(false);
       setSelectedStudent(null);
       setCertificateUrl("");
@@ -268,8 +280,6 @@ export default function AdminCertificates() {
   if (loading) return <AppShell role="admin"><PageSkeleton /></AppShell>;
 
   const issuedCount = students.filter((s) => s.certificate_status === "approved").length;
-  const isUpdate = selectedStudent?.certificate_status === "approved";
-
   return (
     <AppShell role="admin">
       <PageHeader
@@ -385,8 +395,8 @@ export default function AdminCertificates() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowUploadDialog(false)}>Cancel</Button>
-            <Button onClick={handleIssueCertificate} disabled={processing || !certificateUrl.trim() || uploading}>
-              {processing ? "Saving..." : isUpdate ? "Replace certificate" : "Issue certificate"}
+            <Button onClick={handleIssueCertificate} disabled={processing || uploading || (!noteOnly && !certificateUrl.trim())}>
+              {processing ? "Saving..." : noteOnly ? "Save note" : isUpdate ? "Replace certificate" : "Issue certificate"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -153,52 +153,32 @@ const AdminExhibition = () => {
       return;
     }
 
+    // One set of fields for adding and editing, so both save everything on the form.
+    const project = {
+      student_name: formData.student_name,
+      student_image_url: formData.student_image_url || null,
+      course_name: formData.course_name,
+      project_title: formData.project_title,
+      project_description: formData.project_description,
+      course_score: formData.course_score,
+      achievements: formData.achievements,
+      technologies: formData.technologies,
+      project_link: formData.project_link || null,
+      is_featured: formData.is_featured,
+      display_order: formData.display_order,
+      problem_definition: formData.problem_definition || null,
+      data_evidence: formData.data_evidence || null,
+      tools_methods: formData.tools_methods || null,
+      analysis: formData.analysis || null,
+      recommendations: formData.recommendations || null,
+    };
+
     try {
-      if (selectedProject) {
-        const { error } = await supabase
-          .from("exhibition_projects")
-          .update({
-            student_name: formData.student_name,
-            student_image_url: formData.student_image_url || null,
-            course_name: formData.course_name,
-            project_title: formData.project_title,
-            project_description: formData.project_description,
-            course_score: formData.course_score,
-            achievements: formData.achievements,
-            technologies: formData.technologies,
-            project_link: formData.project_link || null,
-            is_featured: formData.is_featured,
-            display_order: formData.display_order,
-          })
-          .eq("id", selectedProject.id);
-
-        if (error) throw error;
-        toast.success("Project updated successfully");
-      } else {
-        const { error } = await supabase
-          .from("exhibition_projects")
-          .insert({
-            student_name: formData.student_name,
-            student_image_url: formData.student_image_url || null,
-            course_name: formData.course_name,
-            project_title: formData.project_title,
-            project_description: formData.project_description,
-            course_score: formData.course_score,
-            achievements: formData.achievements,
-            technologies: formData.technologies,
-            project_link: formData.project_link || null,
-            is_featured: formData.is_featured,
-            display_order: formData.display_order,
-            problem_definition: formData.problem_definition || null,
-            data_evidence: formData.data_evidence || null,
-            tools_methods: formData.tools_methods || null,
-            analysis: formData.analysis || null,
-            recommendations: formData.recommendations || null,
-          });
-
-        if (error) throw error;
-        toast.success("Project added successfully");
-      }
+      const { error } = selectedProject
+        ? await supabase.from("exhibition_projects").update(project).eq("id", selectedProject.id)
+        : await supabase.from("exhibition_projects").insert(project);
+      if (error) throw error;
+      toast.success(selectedProject ? "Project updated successfully" : "Project added successfully");
 
       setDialogOpen(false);
       resetForm();
