@@ -1,4 +1,4 @@
--- Behaviour checks for the 2026-11-12 migrations.
+-- Behaviour checks for the 2026-11-12 and 2026-12-30 migrations.
 -- Run against a scratch database only (never production):
 --   psql -v ON_ERROR_STOP=1 -U authenticator -d <scratch> -f supabase/tests/security_and_certificates.sql
 -- Expects the fixtures created by supabase/tests/fixtures.sql and a session
@@ -177,4 +177,18 @@ SELECT pg_temp.denied($$SELECT public.mark_conversation_read('00000000-0000-0000
 SELECT pg_temp.ok((SELECT count(*) = 1 AND bool_and(email_status = 'pending') FROM public.notifications
                    WHERE user_id = :student2 AND type = 'application_received'),
                   'an application is acknowledged and queued for email');
+
+-- 10. Student progress for admins ---------------------------------------
+SELECT pg_temp.denied($$SELECT * FROM public.get_all_student_progress()$$, 'a student reading everyone''s progress');
+SELECT pg_temp.act_as(:teacher);
+SELECT pg_temp.denied($$SELECT * FROM public.get_all_student_progress()$$, 'a teacher reading everyone''s progress');
+SELECT pg_temp.act_as(:admin);
+SELECT pg_temp.ok((SELECT count(*) > 0 AND bool_and(total_lessons = 3) FROM public.get_all_student_progress()
+                   WHERE course_id = '00000000-0000-0000-0000-0000000000c1'),
+                  'an admin sees every enrolment with its number of lessons');
+SELECT pg_temp.ok((SELECT bool_and(g.completed_lessons = (SELECT count(*) FROM public.student_lesson_progress slp
+                                                          WHERE slp.student_id = g.student_id AND slp.is_completed)
+                                   AND g.progress_percentage = round(g.completed_lessons * 100.0 / g.total_lessons))
+                   FROM public.get_all_student_progress() g WHERE g.course_id = '00000000-0000-0000-0000-0000000000c1'),
+                  'progress matches the lessons each student completed');
 \echo ALL CHECKS PASSED

@@ -71,3 +71,4 @@ submission's student; deletion policy for academic records needs a DATA+ decisio
 7. Then run `20261125000000_facilitators.sql` (needs the previous migration) and assign facilitators from the instructor Overview.
 8. Then run `20261126000000_drafts_and_cohort_announcements.sql`.
 9. Then run `20261127000000_listing_and_verification.sql`, unlist test courses in Admin › Courses, and verify exhibition projects in Admin › Exhibition. Use `scripts/catalogue-check.sql` to find courses with missing details.
+10. Then run `20261230000000_fix_student_progress.sql`, so Admin › Student progress loads.

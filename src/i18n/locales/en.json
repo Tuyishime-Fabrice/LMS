@@ -2192,7 +2192,11 @@
     "anyNotesAboutThisCertificate": "Any notes about this certificate...",
     "cancel": "Cancel",
     "issuing": "Issuing...",
-    "updateCertificate": "Update Certificate"
+    "updateCertificate": "Update Certificate",
+    "saveNotes": "Save notes",
+    "savingNotes": "Saving...",
+    "notesSaved": "Notes saved",
+    "failedToSaveNotes": "The notes could not be saved"
   },
   "adminTeacherApprovals": {
     "accessDenied": "Access denied",

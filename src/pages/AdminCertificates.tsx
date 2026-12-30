@@ -30,6 +30,7 @@ interface EnrolledStudent {
   certificate_id: string | null;
   certificate_status: string | null;
   certificate_url: string | null;
+  certificate_notes: string | null;
 }
 
 interface Course { id: string; title: string; }
@@ -95,7 +96,7 @@ export default function AdminCertificates() {
       // Fetch existing certificates
       const { data: certificates, error: certError } = await supabase
         .from("certificates")
-        .select("id, student_id, course_id, certificate_url, status");
+        .select("id, student_id, course_id, certificate_url, status, notes");
 
       if (certError) throw certError;
 
@@ -120,6 +121,7 @@ export default function AdminCertificates() {
           certificate_id: cert?.id || null,
           certificate_status: cert?.status || null,
           certificate_url: cert?.certificate_url || null,
+          certificate_notes: cert?.notes || null,
         };
       });
 
@@ -154,7 +156,7 @@ export default function AdminCertificates() {
   const handleUploadClick = (student: EnrolledStudent) => {
     setSelectedStudent(student);
     setCertificateUrl(student.certificate_url || "");
-    setNotes("");
+    setNotes(student.certificate_notes || "");
     setUploadedFileName("");
     setShowUploadDialog(true);
   };
@@ -202,14 +204,23 @@ export default function AdminCertificates() {
     }
   };
 
+  const note = notes.trim() || null;
+  // Changing only the notes must not re-issue the certificate or move its dates.
+  const notesOnly = selectedStudent?.certificate_status === "approved"
+    && certificateUrl.trim() === (selectedStudent.certificate_url || "")
+    && note !== selectedStudent.certificate_notes;
+
   const handleIssueCertificate = async () => {
-    if (!selectedStudent || !certificateUrl.trim()) {
+    if (!selectedStudent || (!notesOnly && !certificateUrl.trim())) {
       toast.error(t("adminCertificates.pleaseUploadOrProvideACertificate", "Please upload or provide a certificate URL"));
       return;
     }
     setProcessing(true);
     try {
-      if (selectedStudent.certificate_id) {
+      if (notesOnly) {
+        const { error } = await supabase.from("certificates").update({ notes: note }).eq("id", selectedStudent.certificate_id!);
+        if (error) throw error;
+      } else if (selectedStudent.certificate_id) {
         // Update existing certificate
         const { error } = await supabase
           .from("certificates")
@@ -218,6 +229,7 @@ export default function AdminCertificates() {
             status: "approved",
             approved_at: new Date().toISOString(),
             completion_date: new Date().toISOString(),
+            notes: note,
           })
           .eq("id", selectedStudent.certificate_id);
         if (error) throw error;
@@ -232,11 +244,14 @@ export default function AdminCertificates() {
             status: "approved",
             approved_at: new Date().toISOString(),
             completion_date: new Date().toISOString(),
+            notes: note,
           });
         if (error) throw error;
       }
 
-      toast.success(t("adminCertificates.certificateIssuedSuccessfully", "Certificate issued successfully!"));
+      toast.success(notesOnly
+        ? t("adminCertificates.notesSaved", "Notes saved")
+        : t("adminCertificates.certificateIssuedSuccessfully", "Certificate issued successfully!"));
       setShowUploadDialog(false);
       setSelectedStudent(null);
       setCertificateUrl("");
@@ -245,7 +260,7 @@ export default function AdminCertificates() {
       fetchData();
     } catch (error: any) {
       console.error("Error:", error);
-      toast.error(error.message || t("adminCertificates.failedToIssueCertificate", "Failed to issue certificate"));
+      toast.error(error.message || (notesOnly ? t("adminCertificates.failedToSaveNotes", "The notes could not be saved") : t("adminCertificates.failedToIssueCertificate", "Failed to issue certificate")));
     } finally {
       setProcessing(false);
     }
@@ -522,10 +537,12 @@ export default function AdminCertificates() {
             <Button variant="outline" onClick={() => setShowUploadDialog(false)}>{t("adminCertificates.cancel", "Cancel")}</Button>
             <Button
               onClick={handleIssueCertificate}
-              disabled={processing || !certificateUrl.trim() || uploading}
+              disabled={processing || uploading || (!notesOnly && !certificateUrl.trim())}
               className="bg-action hover:bg-action-hover"
             >
-              {processing ? t("adminCertificates.issuing", "Issuing...") : selectedStudent?.certificate_status === "approved" ? t("adminCertificates.updateCertificate", "Update Certificate") : t("adminCertificates.issueCertificate", "Issue Certificate")}
+              {notesOnly
+                ? (processing ? t("adminCertificates.savingNotes", "Saving...") : t("adminCertificates.saveNotes", "Save notes"))
+                : processing ? t("adminCertificates.issuing", "Issuing...") : selectedStudent?.certificate_status === "approved" ? t("adminCertificates.updateCertificate", "Update Certificate") : t("adminCertificates.issueCertificate", "Issue Certificate")}
             </Button>
           </DialogFooter>
         </DialogContent>

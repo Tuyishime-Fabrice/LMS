@@ -2192,7 +2192,11 @@
     "anyNotesAboutThisCertificate": "Notes éventuelles sur ce certificat…",
     "cancel": "Annuler",
     "issuing": "Délivrance…",
-    "updateCertificate": "Mettre à jour le certificat"
+    "updateCertificate": "Mettre à jour le certificat",
+    "saveNotes": "Enregistrer les notes",
+    "savingNotes": "Enregistrement…",
+    "notesSaved": "Notes enregistrées",
+    "failedToSaveNotes": "Les notes n'ont pas pu être enregistrées"
   },
   "adminTeacherApprovals": {
     "accessDenied": "Accès refusé",
