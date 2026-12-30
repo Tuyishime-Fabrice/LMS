@@ -4207,7 +4207,8 @@
       "geo": "Geospatial",
       "me": "Monitoring and evaluation",
       "research": "Research and proposals"
-    }
+    },
+    "kind": "Professional Training"
   },
   "intro": {
     "skip": "Skip intro"

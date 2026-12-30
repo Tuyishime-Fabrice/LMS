@@ -42,7 +42,7 @@ export function CourseListingCard({ course, start, actions }: { course: LandingC
   return (
     <li className="hover-lift group flex flex-col overflow-hidden rounded-lg border bg-card">
       <Link to={`/course/${course.id}`} className="block overflow-hidden" tabIndex={-1} aria-hidden>
-        <CourseThumb title={course.title} category={course.category} className="hover-img aspect-[16/10] rounded-none" />
+        <CourseThumb title={course.title} category={course.category} start={start} className="hover-img aspect-[16/10] rounded-none" />
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <h3 className="text-lg font-semibold leading-snug text-forest">

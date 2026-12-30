@@ -58,14 +58,28 @@ Allowed places, and nowhere else without asking: hero (trail) · course level in
 course progress for enrolled learners (centred) · capstone steps (stepped) · certificate preview seal (centred) ·
 section markers, at most three on the home page, and page-header accents (stepped, 28 px) · final call-to-action band
 (centred, 8 to 12% opacity) · loading and route transitions (centred loop) · empty states and 404 (trail) ·
-outcome lists (solid mark) · generated course covers (stepped).
+outcome lists (solid mark) · home page subject tiles (stepped).
 Rules: one large motif per screen; never behind body text; brightest green only inside the motif.
-Built in Phase 2: level indicator on catalogue cards, route loading, covers. The other places arrive with Phases 3 and 4.
+Built in Phase 2: level indicator on catalogue cards, route loading, subject tiles. The other places arrive with Phases 3 and 4.
 
 ## Course covers
-`<CourseThumb title category compact?>` (`src/features/learning/CourseThumb.tsx`) generates every course tile from data:
-the subject family (`coverFamily()`, category first, then title; tested in `tests/coverFamily.test.mjs`) picks the tint,
-the title is set in League Spartan, and a stepped plus is cut by the right edge. No dates, no uploaded posters.
+`<CourseThumb title category start? compact?>` (`src/features/learning/CourseThumb.tsx`) draws every course cover in the
+style of the course images on dataplusrwanda.com: dark green ground, two circles, a cut-out person on the right, the
+title in Montserrat Bold with its subject in lime, "Professional Training", a white label and the logo.
+Nothing is uploaded per course: the cover is worked out from the title and category, so a new course gets one at once.
+- **Rules** are in `src/features/courses/coverArt.ts` (tested in `tests/coverArt.test.mjs`): who is on the cover, which word
+  is lime, and the largest title size that fits. The subject named first in the title decides. "Bootcamp" shows three
+  people; "delegation" and "executives" show two. A title with no known subject always gets the same person.
+- **White label:** the month of the next cohort when the page passes `start`, else the subject family (`coverFamily()`).
+  No date is ever part of a picture.
+- **Sizes:** positions are in design units of the 1600 by 1000 artwork (`.course-cover` in `src/index.css`). Short tiles drop
+  the label and logo; tiles under 300 px wide keep the title only. `compact` (tiles beside a title) shows the face without text.
+- **Tokens:** `cover-ground`, `cover-lime`, `cover-sage`. Montserrat is self-hosted and used on covers only.
+- **People:** `public/covers/<person>-480.webp` and `-900.webp`, from the DATA+ Canva course images. To add a person, export
+  the cut-out at both heights and add it to `COVER_PEOPLE`, `SOLO`, `PERSON_WORDS` and `COVER_FACE`. The `mel` and `r`
+  pictures end at their right edge, so they are placed just past the edge of the cover.
+
+The home page subject tiles keep one tint per family:
 | Family | Token | Text |
 |---|---|---|
 | Data analysis (default) | `cover-data` green-900 | cream |
@@ -73,7 +87,6 @@ the title is set in League Spartan, and a stepped plus is cut by the right edge.
 | AI for professionals | `cover-ai` green-950 | cream |
 | Research and proposals | `cover-research` green-700 | cream |
 | Geospatial | `cover-geo` light olive | green-900 |
-`compact` (tiles beside a title) keeps tint and motif without text.
 
 ## Intro
 `<BrandIntro>` (`src/features/site/BrandIntro.tsx`, rules in `introPolicy.ts`, tested) on the home page only:

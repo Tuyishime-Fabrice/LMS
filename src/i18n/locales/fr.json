@@ -4237,7 +4237,8 @@
       "geo": "Géospatial",
       "me": "Suivi et évaluation",
       "research": "Recherche et propositions"
-    }
+    },
+    "kind": "Formation professionnelle"
   },
   "intro": {
     "skip": "Passer l'intro"
