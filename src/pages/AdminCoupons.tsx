@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -33,10 +30,13 @@ import {
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { formatPrice } from "@/services/paymentService";
 import { useToast } from "@/hooks/use-toast";
-import LoadingSpinner from "@/components/LoadingSpinner";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
 import { toast as sonnerToast } from "sonner";
+import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import { ConfirmDialog } from "@/components/shell/ConfirmDialog";
+import { Tag } from "lucide-react";
+import { DialogFooter } from "@/components/ui/dialog";
+import { EmptyState, Field, PageHeader, PageSkeleton, Panel, StatusPill } from "@/components/shell/page";
 
 interface CourseOption {
     id: string;
@@ -270,7 +270,6 @@ export default function AdminCoupons() {
     };
 
     const deleteCoupon = async (couponId: string) => {
-        if (!confirm("Delete this coupon? Existing redemptions will remain in history.")) return;
         try {
             const { error } = await supabase.from("coupons").delete().eq("id", couponId);
             if (error) throw error;
@@ -281,25 +280,14 @@ export default function AdminCoupons() {
         }
     };
 
-    const couponTypeLabel = (type: Coupon["coupon_type"]) => {
-        const labels: Record<Coupon["coupon_type"], string> = {
-            promo: "Promo",
-            scholarship: "Scholarship",
-            early_bird: "Early bird",
-            staff: "Staff",
-            referral: "Referral",
-        };
-        return labels[type] || type;
-    };
-
     const scopeLabel = (coupon: Coupon) => {
         if (coupon.applies_to === "course") {
             const course = courses.find((c) => c.id === coupon.course_id);
-            return course ? `Course: ${course.title}` : "Specific course";
+            return course?.title || "Specific course";
         }
         if (coupon.applies_to === "bundle") {
             const bundle = bundles.find((b) => b.id === coupon.bundle_id);
-            return bundle ? `Bundle: ${bundle.title}` : "Specific bundle";
+            return bundle ? `${bundle.title} (bundle)` : "Specific bundle";
         }
         return "All purchases";
     };
@@ -311,341 +299,182 @@ export default function AdminCoupons() {
         return `${formatPrice(coupon.discount_value, coupon.currency)} off`;
     };
 
-    if (!accessChecked) {
-        return <LoadingSpinner />;
-    }
+    if (!accessChecked || (loading && coupons.length === 0)) return <AppShell role="admin"><PageSkeleton stats={false} /></AppShell>;
+
+    const createButton = <Button onClick={openCreateDialog}><Plus />Create coupon</Button>;
 
     return (
-        <SidebarProvider>
-            <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-                <AdminSidebar />
-                <div className="flex-1 flex flex-col overflow-hidden p-4">
-                    <header className="bg-card rounded-xl border border-border mb-6">
-                        <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-4">
-                                    <SidebarTrigger className="text-white" />
-                                    <div className="text-white">
-                                        <h1 className="text-3xl font-semibold mb-1">Coupon Codes</h1>
-                                        <p className="text-white/90 text-sm">Create discount codes for courses and bundles</p>
-                                    </div>
-                                </div>
-                                <Button onClick={openCreateDialog} variant="secondary" size="sm">
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Create Coupon
-                                </Button>
-                            </div>
-                        </div>
-                    </header>
-                    <main className="flex-1 overflow-y-auto px-2">
-                        <div className="max-w-7xl mx-auto space-y-6">
+        <AppShell role="admin">
+            <PageHeader title="Coupons" description="Discount codes students enter at checkout." actions={createButton} />
 
-            <Card>
-                <CardContent className="p-0">
+            {coupons.length === 0 ? (
+                <EmptyState icon={Tag} title="No coupons yet" description="Create a code for a promotion, a partner or your staff." action={createButton} />
+            ) : (
+                <Panel flush>
                     <Table>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Code</TableHead>
-                                <TableHead>Type</TableHead>
                                 <TableHead>Discount</TableHead>
-                                <TableHead>Scope</TableHead>
-                                <TableHead>Usage</TableHead>
-                                <TableHead>Valid Until</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Actions</TableHead>
+                                <TableHead>Applies to</TableHead>
+                                <TableHead className="text-right">Uses</TableHead>
+                                <TableHead>Valid until</TableHead>
+                                <TableHead>Active</TableHead>
+                                <TableHead><span className="sr-only">Actions</span></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                                        Loading coupons...
-                                    </TableCell>
-                                </TableRow>
-                            ) : coupons.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                                        No coupons yet. Create your first discount code.
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                coupons.map((coupon) => (
+                            {coupons.map((coupon) => {
+                                const expired = !!coupon.valid_until && new Date(coupon.valid_until) < new Date();
+                                return (
                                     <TableRow key={coupon.id}>
+                                        <TableCell className="min-w-44">
+                                            <p className="font-semibold tracking-wide text-forest">{coupon.code}</p>
+                                            {coupon.description && <p className="line-clamp-1 text-meta">{coupon.description}</p>}
+                                        </TableCell>
+                                        <TableCell className="whitespace-nowrap">
+                                            <p className="tabular font-medium text-forest">{discountLabel(coupon)}</p>
+                                            <p className="text-meta">{couponTypes[coupon.coupon_type || "promo"]}</p>
+                                        </TableCell>
+                                        <TableCell className="min-w-44">{scopeLabel(coupon)}</TableCell>
+                                        <TableCell className="tabular text-right">{coupon.uses_count}{coupon.max_uses != null && ` / ${coupon.max_uses}`}</TableCell>
+                                        <TableCell className="tabular whitespace-nowrap text-muted-foreground">
+                                            {!coupon.valid_until ? "No end date" : expired ? <StatusPill tone="amber">Expired</StatusPill> : format(new Date(coupon.valid_until), "d MMM yyyy")}
+                                        </TableCell>
+                                        <TableCell><Switch checked={coupon.is_active} onCheckedChange={() => toggleActive(coupon)} aria-label={`${coupon.code} active`} /></TableCell>
                                         <TableCell>
-                                            <code className="font-semibold bg-muted px-2 py-1 rounded">
-                                                {coupon.code}
-                                            </code>
-                                            {coupon.description && (
-                                                <p className="text-xs text-muted-foreground mt-1">{coupon.description}</p>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant="outline">{couponTypeLabel(coupon.coupon_type || "promo")}</Badge>
-                                        </TableCell>
-                                        <TableCell>{discountLabel(coupon)}</TableCell>
-                                        <TableCell className="text-sm">{scopeLabel(coupon)}</TableCell>
-                                        <TableCell className="text-sm">
-                                            {coupon.uses_count}
-                                            {coupon.max_uses != null ? ` / ${coupon.max_uses}` : " uses"}
-                                        </TableCell>
-                                        <TableCell className="text-sm text-muted-foreground">
-                                            {coupon.valid_until
-                                                ? new Date(coupon.valid_until).toLocaleDateString()
-                                                : "No expiry"}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant={coupon.is_active ? "default" : "secondary"}>
-                                                {coupon.is_active ? "Active" : "Inactive"}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center gap-1">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => openEditDialog(coupon)}
-                                                >
-                                                    <Pencil className="h-4 w-4" />
-                                                </Button>
-                                                <Switch
-                                                    checked={coupon.is_active}
-                                                    onCheckedChange={() => toggleActive(coupon)}
-                                                />
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => deleteCoupon(coupon.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
+                                            <div className="flex justify-end gap-1">
+                                                <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => openEditDialog(coupon)} aria-label={`Edit ${coupon.code}`}><Pencil /></Button>
+                                                <ConfirmDialog title={`Delete ${coupon.code}?`} description="Nobody can use the code any more. Past redemptions stay in the history." confirmLabel="Delete coupon" onConfirm={() => deleteCoupon(coupon.id)}>
+                                                    <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-destructive" aria-label={`Delete ${coupon.code}`}><Trash2 /></Button>
+                                                </ConfirmDialog>
                                             </div>
                                         </TableCell>
                                     </TableRow>
-                                ))
-                            )}
+                                );
+                            })}
                         </TableBody>
                     </Table>
-                </CardContent>
-            </Card>
-                        </div>
-                    </main>
-                </div>
-            </div>
+                </Panel>
+            )}
 
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+                <DialogContent className="sm:max-w-xl">
                     <DialogHeader>
-                        <DialogTitle>{editingCoupon ? "Edit Coupon" : "Create Coupon"}</DialogTitle>
-                        <DialogDescription>
-                            Students enter this code at checkout. Discount is applied server-side.
-                        </DialogDescription>
+                        <DialogTitle>{editingCoupon ? "Edit coupon" : "Create coupon"}</DialogTitle>
+                        <DialogDescription>Students enter this code at checkout.</DialogDescription>
                     </DialogHeader>
 
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <Label>Code</Label>
-                            <Input
-                                value={code}
-                                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                                placeholder="SUMMER20"
-                                className="uppercase"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label>Description (optional)</Label>
-                            <Textarea
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Summer promotion"
-                                rows={2}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label>Coupon type</Label>
-                            <Select
-                                value={couponType}
-                                onValueChange={(v) => setCouponType(v as Coupon["coupon_type"])}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
+                    <div className="grid gap-5 sm:grid-cols-2">
+                        <Field label="Code" htmlFor="coupon-code" required>
+                            <Input id="coupon-code" className="font-semibold uppercase tracking-wide" placeholder="SUMMER20" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} />
+                        </Field>
+                        <Field label="Type" htmlFor="coupon-type">
+                            <Select value={couponType} onValueChange={(value) => setCouponType(value as Coupon["coupon_type"])}>
+                                <SelectTrigger id="coupon-type"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="promo">Promo</SelectItem>
-                                    <SelectItem value="scholarship">Scholarship</SelectItem>
-                                    <SelectItem value="early_bird">Early bird</SelectItem>
-                                    <SelectItem value="staff">Staff</SelectItem>
-                                    <SelectItem value="referral">Referral</SelectItem>
+                                    {Object.entries(couponTypes).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                                 </SelectContent>
                             </Select>
-                        </div>
+                        </Field>
+                        <Field label="Description" htmlFor="coupon-description" className="sm:col-span-2">
+                            <Textarea id="coupon-description" rows={2} placeholder="Summer promotion" value={description} onChange={(event) => setDescription(event.target.value)} />
+                        </Field>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-2">
-                                <Label>Discount Type</Label>
-                                <Select
-                                    value={discountType}
-                                    onValueChange={(v) => setDiscountType(v as "percent" | "fixed")}
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="percent">Percent (%)</SelectItem>
-                                        <SelectItem value="fixed">Fixed amount</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Value</Label>
-                                <Input
-                                    type="number"
-                                    min="0"
-                                    step={discountType === "percent" ? "1" : "0.01"}
-                                    value={discountValue}
-                                    onChange={(e) => setDiscountValue(e.target.value)}
-                                    placeholder={discountType === "percent" ? "20" : "5000"}
-                                />
-                            </div>
-                        </div>
-
+                        <FormRule>Discount</FormRule>
+                        <Field label="Discount as" htmlFor="discount-type">
+                            <Select value={discountType} onValueChange={(value) => setDiscountType(value as "percent" | "fixed")}>
+                                <SelectTrigger id="discount-type"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="percent">Percentage</SelectItem>
+                                    <SelectItem value="fixed">Fixed amount</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <Field label={discountType === "percent" ? "Percentage" : "Amount"} htmlFor="discount-value" required>
+                            <Input id="discount-value" type="number" min="0" step={discountType === "percent" ? "1" : "0.01"} placeholder={discountType === "percent" ? "20" : "5000"} value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} />
+                        </Field>
                         {discountType === "fixed" && (
-                            <div className="space-y-2">
-                                <Label>Currency</Label>
+                            <Field label="Currency" htmlFor="coupon-currency">
                                 <Select value={currency} onValueChange={setCurrency}>
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
+                                    <SelectTrigger id="coupon-currency"><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="RWF">RWF</SelectItem>
                                         <SelectItem value="USD">USD</SelectItem>
                                     </SelectContent>
                                 </Select>
-                            </div>
+                            </Field>
                         )}
+                        <Field label="Minimum purchase" htmlFor="min-purchase">
+                            <Input id="min-purchase" type="number" min="0" placeholder="No minimum" value={minPurchase} onChange={(event) => setMinPurchase(event.target.value)} />
+                        </Field>
 
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-2">
-                                <Label>Max total uses</Label>
-                                <Input
-                                    type="number"
-                                    min="1"
-                                    value={maxUses}
-                                    onChange={(e) => setMaxUses(e.target.value)}
-                                    placeholder="Unlimited"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Max uses per student</Label>
-                                <Input
-                                    type="number"
-                                    min="1"
-                                    value={maxUsesPerUser}
-                                    onChange={(e) => setMaxUsesPerUser(e.target.value)}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label>Applies to</Label>
-                            <Select
-                                value={appliesTo}
-                                onValueChange={(v) => setAppliesTo(v as "all" | "course" | "bundle")}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
+                        <FormRule>Where and when</FormRule>
+                        <Field label="Applies to" htmlFor="applies-to">
+                            <Select value={appliesTo} onValueChange={(value) => setAppliesTo(value as "all" | "course" | "bundle")}>
+                                <SelectTrigger id="applies-to"><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">All purchases</SelectItem>
-                                    <SelectItem value="course">Specific course</SelectItem>
-                                    <SelectItem value="bundle">Specific bundle</SelectItem>
+                                    <SelectItem value="course">One course</SelectItem>
+                                    <SelectItem value="bundle">One bundle</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-
+                        </Field>
                         {appliesTo === "course" && (
-                            <div className="space-y-2">
-                                <Label>Course</Label>
+                            <Field label="Course" htmlFor="coupon-course" required>
                                 <Select value={courseId} onValueChange={setCourseId}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select course" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {courses.map((course) => (
-                                            <SelectItem key={course.id} value={course.id}>
-                                                {course.title}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
+                                    <SelectTrigger id="coupon-course"><SelectValue placeholder="Choose a course" /></SelectTrigger>
+                                    <SelectContent>{courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}</SelectContent>
                                 </Select>
-                            </div>
+                            </Field>
                         )}
-
                         {appliesTo === "bundle" && (
-                            <div className="space-y-2">
-                                <Label>Bundle</Label>
+                            <Field label="Bundle" htmlFor="coupon-bundle" required>
                                 <Select value={bundleId} onValueChange={setBundleId}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select bundle" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {bundles.map((bundle) => (
-                                            <SelectItem key={bundle.id} value={bundle.id}>
-                                                {bundle.title}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
+                                    <SelectTrigger id="coupon-bundle"><SelectValue placeholder="Choose a bundle" /></SelectTrigger>
+                                    <SelectContent>{bundles.map((bundle) => <SelectItem key={bundle.id} value={bundle.id}>{bundle.title}</SelectItem>)}</SelectContent>
                                 </Select>
-                            </div>
+                            </Field>
                         )}
-
-                        <div className="space-y-2">
-                            <Label>Minimum purchase (optional)</Label>
-                            <Input
-                                type="number"
-                                min="0"
-                                value={minPurchase}
-                                onChange={(e) => setMinPurchase(e.target.value)}
-                                placeholder="No minimum"
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-2">
-                                <Label>Valid from</Label>
-                                <Input
-                                    type="datetime-local"
-                                    value={validFrom}
-                                    onChange={(e) => setValidFrom(e.target.value)}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Valid until</Label>
-                                <Input
-                                    type="datetime-local"
-                                    value={validUntil}
-                                    onChange={(e) => setValidUntil(e.target.value)}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                            <Label>Active</Label>
+                        <Field label="Valid from" htmlFor="valid-from" className="sm:col-start-1">
+                            <Input id="valid-from" type="datetime-local" value={validFrom} onChange={(event) => setValidFrom(event.target.value)} />
+                        </Field>
+                        <Field label="Valid until" htmlFor="valid-until">
+                            <Input id="valid-until" type="datetime-local" value={validUntil} onChange={(event) => setValidUntil(event.target.value)} />
+                        </Field>
+                        <Field label="Total uses" htmlFor="max-uses">
+                            <Input id="max-uses" type="number" min="1" placeholder="No limit" value={maxUses} onChange={(event) => setMaxUses(event.target.value)} />
+                        </Field>
+                        <Field label="Uses per student" htmlFor="max-uses-user">
+                            <Input id="max-uses-user" type="number" min="1" value={maxUsesPerUser} onChange={(event) => setMaxUsesPerUser(event.target.value)} />
+                        </Field>
+                        <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border px-4 py-3 sm:col-span-2">
+                            <span>
+                                <span className="block text-sm font-semibold text-forest">Active</span>
+                                <span className="block text-meta">Students can use the code now.</span>
+                            </span>
                             <Switch checked={isActive} onCheckedChange={setIsActive} />
-                        </div>
-
-                        <div className="flex gap-2 pt-2">
-                            <Button variant="outline" className="flex-1" onClick={() => setDialogOpen(false)}>
-                                Cancel
-                            </Button>
-                            <Button className="flex-1 bg-forest hover:bg-primary-hover" onClick={handleSave}>
-                                {editingCoupon ? "Save Changes" : "Create Coupon"}
-                            </Button>
-                        </div>
+                        </label>
                     </div>
+
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+                        <Button onClick={handleSave}>{editingCoupon ? "Save changes" : "Create coupon"}</Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </SidebarProvider>
+        </AppShell>
     );
+}
+
+const couponTypes: Record<Coupon["coupon_type"], string> = {
+    promo: "Promotion",
+    scholarship: "Scholarship",
+    early_bird: "Early bird",
+    staff: "Staff",
+    referral: "Referral",
+};
+
+function FormRule({ children }: { children: string }) {
+    return <h3 className="border-t pt-5 text-card-title sm:col-span-2">{children}</h3>;
 }

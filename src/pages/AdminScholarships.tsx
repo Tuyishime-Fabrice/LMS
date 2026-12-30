@@ -2,29 +2,13 @@ import { z } from "zod";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
-import { CheckCircle, XCircle } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import { GraduationCap } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EmptyState, PageHeader, PageSkeleton, Person, SkeletonBlock, StatusPill } from "@/components/shell/page";
 
 interface Application {
     id: string;
@@ -156,123 +140,52 @@ export default function AdminScholarships() {
         }
     };
 
-    if (!accessChecked) return <LoadingSpinner />;
+    if (!accessChecked) return <AppShell role="admin"><PageSkeleton stats={false} /></AppShell>;
 
     return (
-        <SidebarProvider>
-            <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-                <AdminSidebar />
-                <div className="flex-1 flex flex-col overflow-hidden p-4">
-                    <header className="bg-card rounded-xl border border-border mb-6">
-                        <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-4">
-                                    <SidebarTrigger className="text-white" />
-                                    <div className="text-white">
-                                        <h1 className="text-3xl font-semibold mb-1">Scholarship Applications</h1>
-                                        <p className="text-white/90 text-sm">Review applications and issue scholarship codes</p>
-                                    </div>
-                                </div>
-                                <Select value={filter} onValueChange={setFilter}>
-                                    <SelectTrigger className="w-40 bg-card">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="pending">Pending</SelectItem>
-                                        <SelectItem value="approved">Approved</SelectItem>
-                                        <SelectItem value="redeemed">Redeemed</SelectItem>
-                                        <SelectItem value="rejected">Rejected</SelectItem>
-                                        <SelectItem value="all">All</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                    </header>
-                    <main className="flex-1 overflow-y-auto px-2">
-                        <div className="max-w-7xl mx-auto space-y-6">
+        <AppShell role="admin">
+            <PageHeader title="Scholarships" description="Read each application and issue a scholarship code." />
 
-            <Card>
-                <CardContent className="p-0">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Applicant</TableHead>
-                                <TableHead>Course</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Code</TableHead>
-                                <TableHead>Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-8">Loading...</TableCell>
-                                </TableRow>
-                            ) : applications.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                                        No applications found
-                                    </TableCell>
-                                </TableRow>
+            <Tabs value={filter} onValueChange={setFilter} className="mb-6">
+                <TabsList variant="line">
+                    <TabsTrigger value="pending">Pending</TabsTrigger>
+                    <TabsTrigger value="approved">Approved</TabsTrigger>
+                    <TabsTrigger value="redeemed">Redeemed</TabsTrigger>
+                    <TabsTrigger value="rejected">Rejected</TabsTrigger>
+                    <TabsTrigger value="all">All</TabsTrigger>
+                </TabsList>
+            </Tabs>
+
+            {loading && applications.length === 0 ? (
+                <div className="space-y-3" aria-busy="true"><SkeletonBlock className="h-36" /><SkeletonBlock className="h-36" /></div>
+            ) : applications.length === 0 ? (
+                <EmptyState icon={GraduationCap} title="No applications here" description="Students can apply on courses that have scholarships open." />
+            ) : (
+                <ul className="surface divide-y" aria-busy={loading}>
+                    {applications.map((app) => (
+                        <li key={app.id} className="grid gap-x-10 gap-y-5 px-5 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+                            <div className="min-w-0">
+                                <Person name={app.full_name} detail={[app.email, app.phone].filter(Boolean).join(" · ")} size="md" />
+                                <p className="mt-4 text-sm font-semibold text-forest">{app.course_title}</p>
+                                <p className="mt-1 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-slate-green">{app.motivation}</p>
+                                <p className="mt-2 text-meta">Applied {format(new Date(app.created_at), "d MMMM yyyy")}</p>
+                            </div>
+                            {app.status === "pending" ? (
+                                <div className="flex flex-wrap items-start gap-2">
+                                    <Button size="sm" disabled={processingId === app.id} onClick={() => approve(app, "full")}>Award 100%</Button>
+                                    <Button size="sm" variant="outline" disabled={processingId === app.id} onClick={() => approve(app, "partial")}>Award 50%</Button>
+                                    <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive-surface hover:text-destructive-ink" disabled={processingId === app.id} onClick={() => reject(app)}>Reject</Button>
+                                </div>
                             ) : (
-                                applications.map((app) => (
-                                    <TableRow key={app.id}>
-                                        <TableCell>
-                                            <div className="font-medium">{app.full_name}</div>
-                                            <div className="text-xs text-muted-foreground">{app.email}</div>
-                                        </TableCell>
-                                        <TableCell className="text-sm">{app.course_title}</TableCell>
-                                        <TableCell>
-                                            <Badge variant={app.status === "pending" ? "secondary" : "default"}>
-                                                {app.status}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            {app.generated_code ? (
-                                                <code className="text-xs bg-success-surface px-2 py-1 rounded">{app.generated_code}</code>
-                                            ) : "—"}
-                                        </TableCell>
-                                        <TableCell>
-                                            {app.status === "pending" && (
-                                                <div className="flex flex-wrap gap-1">
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={processingId === app.id}
-                                                        onClick={() => approve(app, "full")}
-                                                    >
-                                                        <CheckCircle className="h-3 w-3 mr-1" /> 100%
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={processingId === app.id}
-                                                        onClick={() => approve(app, "partial")}
-                                                    >
-                                                        50%
-                                                    </Button>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled={processingId === app.id}
-                                                        onClick={() => reject(app)}
-                                                    >
-                                                        <XCircle className="h-3 w-3 mr-1" /> Reject
-                                                    </Button>
-                                                </div>
-                                            )}
-                                        </TableCell>
-                                    </TableRow>
-                                ))
+                                <div className="flex items-start gap-3 lg:flex-col lg:items-end">
+                                    <StatusPill tone={app.status === "rejected" ? "red" : app.status === "redeemed" ? "blue" : "green"} className="capitalize">{app.status}</StatusPill>
+                                    {app.generated_code && <p className="text-sm font-semibold tracking-wide text-forest">{app.generated_code}</p>}
+                                </div>
                             )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-                        </div>
-                    </main>
-                </div>
-            </div>
-        </SidebarProvider>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </AppShell>
     );
 }

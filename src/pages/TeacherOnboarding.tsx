@@ -2,12 +2,13 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Image } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAppAuth } from "@/contexts/AuthContext";
 import { authContinuationUrl, getPaymentReturnUrl, postAuthDestination } from "@/lib/coursePaymentReturn";
+import { OnboardingLayout } from "@/components/auth/OnboardingLayout";
+import { AvatarPicker } from "@/components/auth/AvatarPicker";
+import { Field } from "@/components/shell/page";
 
 const TeacherOnboarding = () => {
   const navigate = useNavigate();
@@ -20,23 +21,6 @@ const TeacherOnboarding = () => {
     telephone: "",
     avatar: "",
   });
-
-  const avatars = [
-    "/images/avators/1.webp",
-    "/images/avators/2.webp",
-    "/images/avators/3.webp",
-    "/images/avators/4 (1).webp",
-    "/images/avators/5.webp",
-    "/images/avators/6.webp",
-    "/images/avators/7.webp",
-    "/images/avators/8.webp",
-    "/images/avators/9.webp",
-    "/images/avators/10.webp",
-    "/images/avators/woman.webp",
-    "/images/avators/hacker.webp",
-    "/images/avators/3d-rendering-zoom-call-avatar.webp",
-    "/images/avators/androgynous-avatar-non-binary-queer-person.webp",
-  ];
 
   useEffect(() => {
     checkUserAuth();
@@ -192,155 +176,36 @@ const TeacherOnboarding = () => {
     }
   };
 
+  const update = (patch: Partial<typeof formData>) => setFormData((current) => ({ ...current, ...patch }));
+
   return (
-    <div className="min-h-screen flex bg-muted/60">
-      {/* Left Sidebar - Green */}
-      <div className="w-80 bg-gradient-to-br from-[#006d2c] to-[#006d2c] p-8 flex flex-col">
-        <div className="flex items-center gap-3 mb-12">
-          <img
-            src="/images/dataplus_logggg-removebg-preview.png"
-            alt="DataPlus Logo"
-            className="w-10 h-10 object-contain"
-          />
-          <span className="text-2xl font-semibold text-white">DataPlus Labs</span>
+    <OnboardingLayout
+      steps={[{ title: "Your profile", detail: "Name, contact and avatar" }]}
+      current={1}
+      title="Set up your teacher profile"
+      lead="Students see your name and avatar. An admin then reviews your application."
+    >
+      <form onSubmit={(event) => { event.preventDefault(); handleComplete(); }} className="space-y-6">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="First name" htmlFor="firstName" required>
+            <Input id="firstName" autoComplete="given-name" className="h-11" value={formData.firstName} onChange={(event) => update({ firstName: event.target.value })} />
+          </Field>
+          <Field label="Last name" htmlFor="lastName" required>
+            <Input id="lastName" autoComplete="family-name" className="h-11" value={formData.lastName} onChange={(event) => update({ lastName: event.target.value })} />
+          </Field>
+          <Field label="Email" htmlFor="email" required>
+            <Input id="email" type="email" autoComplete="email" className="h-11" value={formData.email} onChange={(event) => update({ email: event.target.value })} />
+          </Field>
+          <Field label="Phone number" htmlFor="telephone" required>
+            <Input id="telephone" type="tel" autoComplete="tel" placeholder="+250 788 123 456" className="h-11" value={formData.telephone} onChange={(event) => update({ telephone: event.target.value })} />
+          </Field>
         </div>
-
-        {/* Step Indicator */}
-        <div className="flex-1 space-y-8">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-card text-forest">
-              <Image className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-white">Teacher Profile</h3>
-              <p className="text-sm text-white/90">Complete your profile to get started</p>
-            </div>
-          </div>
+        <AvatarPicker value={formData.avatar} onChange={(avatar) => update({ avatar })} />
+        <div className="border-t pt-6">
+          <Button type="submit" size="lg" disabled={loading}>{loading ? "Saving..." : "Send for review"}</Button>
         </div>
-
-        <div className="text-white/60 text-sm">
-          All rights reserved @DataPlus Labs
-        </div>
-      </div>
-
-      {/* Right Content Area - White */}
-      <div className="flex-1 flex items-center justify-center p-12">
-        <div className="w-full max-w-2xl">
-          <div className="space-y-6">
-            <div>
-              <h1 className="text-4xl font-semibold text-foreground mb-3">Welcome, Teacher!</h1>
-              <p className="text-muted-foreground">
-                Let's set up your profile so you can start creating amazing courses.
-              </p>
-            </div>
-
-            <div className="space-y-5">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="firstName" className="text-sm font-medium text-slate-green">
-                    First name *
-                  </Label>
-                  <Input
-                    id="firstName"
-                    placeholder="John"
-                    value={formData.firstName}
-                    onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    className="h-12 border-border rounded-lg"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lastName" className="text-sm font-medium text-slate-green">
-                    Last name *
-                  </Label>
-                  <Input
-                    id="lastName"
-                    placeholder="Doe"
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    className="h-12 border-border rounded-lg"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium text-slate-green">
-                  Email *
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="john.doe@example.com"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="h-12 border-border rounded-lg"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="telephone" className="text-sm font-medium text-slate-green">
-                  Telephone number *
-                </Label>
-                <Input
-                  id="telephone"
-                  type="tel"
-                  placeholder="+250 788 123 456"
-                  value={formData.telephone}
-                  onChange={(e) => setFormData({ ...formData, telephone: e.target.value })}
-                  className="h-12 border-border rounded-lg"
-                />
-              </div>
-
-              {/* Avatar Selection */}
-              <div className="space-y-3">
-                <Label className="text-sm font-medium text-slate-green">
-                  Choose your avatar *
-                </Label>
-                <div className="grid grid-cols-7 gap-3 max-h-64 overflow-y-auto p-2 border border-border rounded-lg">
-                  {avatars.map((avatar, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      onClick={() => setFormData({ ...formData, avatar })}
-                      className={`relative rounded-full overflow-hidden border-4 transition-all ${
-                        formData.avatar === avatar
-                          ? "border-forest ring-4 ring-eucalyptus/40"
-                          : "border-border hover:border-eucalyptus/60"
-                      }`}
-                    >
-                      <img
-                        src={avatar}
-                        alt={`Avatar ${index + 1}`}
-                        className="w-full h-full object-cover aspect-square"
-                      />
-                      {formData.avatar === avatar && (
-                        <div className="absolute inset-0 bg-leaf flex items-center justify-center">
-                          <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                          </svg>
-                        </div>
-                      )}
-                    </button>
-                  ))}
-                </div>
-                {formData.avatar && (
-                  <p className="text-sm text-forest font-medium">✓ Avatar selected</p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-4">
-              <Button
-                onClick={handleComplete}
-                disabled={loading}
-                className="bg-forest hover:bg-primary-hover text-foreground font-medium h-12 px-8"
-              >
-                {loading ? "Saving..." : "Complete Setup"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      </form>
+    </OnboardingLayout>
   );
 };
 

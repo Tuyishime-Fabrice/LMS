@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     Select,
     SelectContent,
@@ -21,11 +19,12 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Plus, Trash2 } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
 import { formatPrice } from "@/services/paymentService";
 import { toast } from "sonner";
+import { AppShell } from "@/components/shell/AppShell";
+import { ConfirmDialog } from "@/components/shell/ConfirmDialog";
+import { Layers } from "lucide-react";
+import { EmptyState, Field, PageHeader, PageSkeleton, Panel, Toolbar } from "@/components/shell/page";
 
 const TIER_OPTIONS = [
     { code: "student", label: "Student / Individual" },
@@ -84,6 +83,7 @@ export default function AdminPricing() {
             .eq("is_free", false)
             .order("title");
         setCourses((data as Course[]) || []);
+        setSelectedCourseId(data?.[0]?.id || "");
         setLoading(false);
     };
 
@@ -102,6 +102,8 @@ export default function AdminPricing() {
             return;
         }
         setTiers((data as TierRow[]) || []);
+        const priced = new Set((data || []).map((tier) => tier.tier_code));
+        setNewTier(TIER_OPTIONS.find((option) => !priced.has(option.code))?.code || "student");
     };
 
     useEffect(() => {
@@ -133,117 +135,92 @@ export default function AdminPricing() {
         else fetchTiers(selectedCourseId);
     };
 
-    if (!accessChecked) return <LoadingSpinner />;
+    if (!accessChecked || loading) return <AppShell role="admin"><PageSkeleton stats={false} /></AppShell>;
 
-    const selectedCourse = courses.find((c) => c.id === selectedCourseId);
+    const selectedCourse = courses.find((course) => course.id === selectedCourseId);
+    const hasTier = (code: string) => tiers.some((tier) => tier.tier_code === code);
 
     return (
-        <SidebarProvider>
-            <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-                <AdminSidebar />
-                <div className="flex-1 flex flex-col overflow-hidden p-4">
-                    <header className="bg-card rounded-xl border border-border mb-6">
-                        <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
-                            <div className="flex items-center gap-4">
-                                <SidebarTrigger className="text-white" />
-                                <div className="text-white">
-                                    <h1 className="text-3xl font-semibold mb-1">Audience Pricing Tiers</h1>
-                                    <p className="text-white/90 text-sm">
-                                        Set different prices per learner category. Assign users a tier in their profile.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </header>
-                    <main className="flex-1 overflow-y-auto px-2">
-                        <div className="max-w-7xl mx-auto space-y-6">
+        <AppShell role="admin">
+            <PageHeader title="Pricing tiers" description="Set a different price for each group of learners. Choose a learner's tier on the Users page." />
 
-            <Card>
-                <CardContent className="p-4 space-y-4">
-                    <div className="space-y-2">
-                        <Label>Paid course</Label>
-                        <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select course" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {courses.map((c) => (
-                                    <SelectItem key={c.id} value={c.id}>
-                                        {c.title} — {formatPrice(c.price, c.currency)} (standard)
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
+            {!selectedCourse ? (
+                <EmptyState icon={Layers} title="No paid courses yet" description="Set a price on a course first. Its tiers can then be added here." />
+            ) : (
+                <>
+                    <Toolbar>
+                        <Field label="Course" htmlFor="pricing-course" className="w-full max-w-xl">
+                            <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+                                <SelectTrigger id="pricing-course"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                    </Toolbar>
 
-                    {selectedCourse && (
-                        <>
-                            <div className="flex flex-wrap gap-2 items-end">
-                                <div className="space-y-1">
-                                    <Label>Tier</Label>
-                                    <Select value={newTier} onValueChange={setNewTier}>
-                                        <SelectTrigger className="w-44">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {TIER_OPTIONS.map((t) => (
-                                                <SelectItem key={t.code} value={t.code}>{t.label}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-1">
-                                    <Label>Price ({selectedCourse.currency})</Label>
-                                    <Input
-                                        type="number"
-                                        className="w-32"
-                                        value={newPrice}
-                                        onChange={(e) => setNewPrice(e.target.value)}
-                                    />
-                                </div>
-                                <Button onClick={addTier} className="bg-forest hover:bg-primary-hover">
-                                    <Plus className="h-4 w-4 mr-1" /> Add tier price
-                                </Button>
-                            </div>
-
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Tier</TableHead>
-                                        <TableHead>Price</TableHead>
-                                        <TableHead></TableHead>
+                    <Panel flush>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Tier</TableHead>
+                                    <TableHead className="text-right">Price</TableHead>
+                                    <TableHead className="text-right">Against standard</TableHead>
+                                    <TableHead className="w-16"><span className="sr-only">Actions</span></TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                <TableRow>
+                                    <TableCell>
+                                        <p className="font-medium text-forest">Standard</p>
+                                        <p className="text-meta">Everyone without a tier price below</p>
+                                    </TableCell>
+                                    <TableCell className="tabular text-right font-semibold text-forest">{formatPrice(selectedCourse.price, selectedCourse.currency)}</TableCell>
+                                    <TableCell className="text-right text-muted-foreground">–</TableCell>
+                                    <TableCell />
+                                </TableRow>
+                                {tiers.map((tier) => (
+                                    <TableRow key={tier.id}>
+                                        <TableCell className="font-medium text-forest">{tier.label || tier.tier_code}</TableCell>
+                                        <TableCell className="tabular text-right font-semibold text-forest">{formatPrice(tier.price, tier.currency)}</TableCell>
+                                        <TableCell className="tabular text-right text-muted-foreground">{difference(tier, selectedCourse)}</TableCell>
+                                        <TableCell className="text-right">
+                                            <ConfirmDialog
+                                                title="Remove this tier price?"
+                                                description={`${tier.label || tier.tier_code} learners will pay the standard price for ${selectedCourse.title}.`}
+                                                confirmLabel="Remove"
+                                                onConfirm={() => deleteTier(tier.id)}
+                                            >
+                                                <Button size="icon" variant="ghost" className="h-9 w-9 text-muted-foreground hover:text-destructive" aria-label={`Remove ${tier.label || tier.tier_code} price`}><Trash2 /></Button>
+                                            </ConfirmDialog>
+                                        </TableCell>
                                     </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {tiers.length === 0 ? (
-                                        <TableRow>
-                                            <TableCell colSpan={3} className="text-center text-muted-foreground py-6">
-                                                No tier prices — standard price applies to all users
-                                            </TableCell>
-                                        </TableRow>
-                                    ) : (
-                                        tiers.map((tier) => (
-                                            <TableRow key={tier.id}>
-                                                <TableCell>{tier.label || tier.tier_code}</TableCell>
-                                                <TableCell>{formatPrice(tier.price, tier.currency)}</TableCell>
-                                                <TableCell>
-                                                    <Button size="icon" variant="ghost" onClick={() => deleteTier(tier.id)}>
-                                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                                    </Button>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </>
-                    )}
-                </CardContent>
-            </Card>
-                        </div>
-                    </main>
-                </div>
-            </div>
-        </SidebarProvider>
+                                ))}
+                            </TableBody>
+                        </Table>
+                        <form className="flex flex-col gap-3 border-t bg-ivory/50 px-5 py-5 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); addTier(); }}>
+                            <Field label="Tier" htmlFor="new-tier" className="sm:w-60">
+                                <Select value={newTier} onValueChange={setNewTier}>
+                                    <SelectTrigger id="new-tier"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        {TIER_OPTIONS.map((option) => <SelectItem key={option.code} value={option.code} disabled={hasTier(option.code)}>{option.label}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </Field>
+                            <Field label={`Price (${selectedCourse.currency})`} htmlFor="new-price" className="sm:w-44">
+                                <Input id="new-price" type="number" value={newPrice} onChange={(event) => setNewPrice(event.target.value)} />
+                            </Field>
+                            <Button type="submit" disabled={!newPrice.trim() || hasTier(newTier)}><Plus />Add tier price</Button>
+                        </form>
+                    </Panel>
+                </>
+            )}
+        </AppShell>
     );
+}
+
+function difference(tier: TierRow, course: Course) {
+    if (!course.price || tier.currency !== course.currency) return "–";
+    const percent = Math.round(((tier.price - course.price) / course.price) * 100);
+    return percent === 0 ? "Same price" : `${Math.abs(percent)}% ${percent < 0 ? "less" : "more"}`;
 }
