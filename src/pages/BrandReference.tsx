@@ -20,11 +20,18 @@ const SWATCHES = [
 ] as const;
 
 const COVERS = [
-  { title: "Data analysis with Excel and Power BI", category: "Data & Analytics" },
-  { title: "Monitoring and evaluation for project teams", category: "M&E" },
-  { title: "AI for professionals", category: null },
-  { title: "Writing research proposals", category: null },
-  { title: "Mapping with QGIS", category: "GIS" },
+  { title: "Geospatial Data Analysis", category: "GIS" },
+  { title: "Advanced Excel & Power BI", category: "Data & Analytics" },
+  { title: "AI for Project Management", category: null },
+  { title: "Python for Data Analytics", category: "Data & Analytics" },
+  { title: "Monitoring, Evaluation & Learning", category: "M&E" },
+  { title: "Data Management", category: "Data & Analytics" },
+  { title: "R Programming", category: "Data & Analytics" },
+  { title: "Grant Proposal Writing", category: null },
+  { title: "DATA+ Bootcamp", category: "Data & Analytics" },
+  { title: "Data Analytics & AI for the Sudanese Delegation", category: "Data & Analytics" },
+  { title: "Applied AI for African Executives & Professionals", category: null },
+  { title: "Initiation à la culture des données", category: null },
 ];
 
 export default function BrandReference() {
@@ -128,12 +135,12 @@ export default function BrandReference() {
 
         <section aria-labelledby="ref-covers" className="space-y-4">
           <h2 id="ref-covers" className="text-3xl font-bold text-forest">Course covers</h2>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {COVERS.map((course) => (
               <li key={course.title}><CourseThumb title={course.title} category={course.category} className="aspect-[16/10]" /></li>
             ))}
           </ul>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             {COVERS.map((course) => <CourseThumb key={course.title} compact title={course.title} category={course.category} className="h-16 w-24" />)}
           </div>
         </section>

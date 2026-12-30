@@ -45,6 +45,23 @@
   src: url(/fonts/league-spartan-latin-ext-700.woff2) format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+/* Montserrat is for course covers only, where it matches the course images on dataplusrwanda.com. */
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(/fonts/montserrat-latin-400.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url(/fonts/montserrat-latin-700.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 @tailwind base;
 @tailwind components;
@@ -95,12 +112,16 @@
     --cream: 46.2 44.8% 94.3%;
     --mint: 120 40.7% 94.7%;
 
-    /* Generated course covers: one tint per subject family, all from the green range. */
+    /* Subject tiles on the home page: one tint per subject family, all from the green range. */
     --cover-data: 153.6 100% 12.9%;
     --cover-me: 120 38% 87%;
     --cover-ai: 153.1 100% 9.6%;
     --cover-research: 143.2 94.9% 22.9%;
     --cover-geo: 84 32% 82%;
+    /* Course covers, from the course images on dataplusrwanda.com. */
+    --cover-ground: 168.8 54.4% 15.5%;
+    --cover-lime: 78.1 82.9% 67.8%;
+    --cover-sage: 151.8 19.8% 51.6%;
 
     --forest: 153.6 100% 12.9%;
     --forest-foreground: 46.2 44.8% 94.3%;
@@ -327,6 +348,46 @@
 }
 .plus-mask { clip-path: polygon(48% 43%, 52% 43%, 52% 48%, 57% 48%, 57% 52%, 52% 52%, 52% 57%, 48% 57%, 48% 52%, 43% 52%, 43% 48%, 48% 48%); }
 .is-in .plus-mask, .plus-mask.is-in { animation: plus-mask 900ms var(--ease-out) forwards; }
+
+/* Course covers (<CourseThumb>). The artwork is 1600 by 1000 design units; --cover-u is one unit at the
+   tile's size, so people and circles keep their place at any size. --cover-t is the same for text,
+   which grows on short, wide tiles so that it stays readable. */
+.course-cover {
+  container: course-cover / size;
+  position: relative;
+  overflow: hidden;
+  background: hsl(var(--cover-ground));
+  --cover-u: min(0.0625cqw, 0.1cqh);
+  --cover-t: min(0.0625cqw, 0.1cqh);
+}
+.course-cover-text {
+  position: absolute;
+  inset: auto auto calc(60 * var(--cover-u)) calc(90 * var(--cover-u));
+  font-family: Montserrat, Inter, system-ui, sans-serif;
+  color: hsl(0 0% 100%);
+  white-space: nowrap;
+}
+.course-cover-title { font-weight: 700; line-height: 1.02; letter-spacing: 0; }
+.course-cover-kind { margin-top: calc(20 * var(--cover-t)); font-size: calc(52 * var(--cover-t)); line-height: 1.2; }
+.course-cover-label {
+  display: table;
+  margin-top: calc(30 * var(--cover-t));
+  padding: calc(21 * var(--cover-t)) calc(52 * var(--cover-t));
+  border-radius: 999px;
+  background: hsl(0 0% 100%);
+  color: hsl(var(--cover-ground));
+  font-size: calc(42 * var(--cover-t));
+  font-weight: 700;
+  line-height: 1.2;
+}
+.course-cover-logo { margin-top: calc(42 * var(--cover-u)); height: calc(78 * var(--cover-u)); width: auto; max-width: none; }
+@container course-cover (max-height: 190px) {
+  .course-cover-text { --cover-t: min(0.0625cqw, 0.15cqh); }
+  .course-cover-label, .course-cover-logo { display: none; }
+}
+@container course-cover (max-width: 300px) {
+  .course-cover-kind, .course-cover-label, .course-cover-logo { display: none; }
+}
 
 /* Hover on course covers and instructor cards: image scale 1.03, border to green-700. */
 .hover-lift { transition: border-color 200ms var(--ease-out); }

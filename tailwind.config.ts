@@ -53,6 +53,9 @@ export default {
           ai: "hsl(var(--cover-ai))",
           research: "hsl(var(--cover-research))",
           geo: "hsl(var(--cover-geo))",
+          ground: "hsl(var(--cover-ground) / <alpha-value>)",
+          lime: "hsl(var(--cover-lime) / <alpha-value>)",
+          sage: "hsl(var(--cover-sage) / <alpha-value>)",
         },
         mint: "hsl(var(--mint))",
         primary: {
