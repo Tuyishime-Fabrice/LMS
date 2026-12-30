@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { Quote, Briefcase, GraduationCap, TrendingUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { InitialsAvatar, SkeletonBlock } from "@/components/shell/page";
+import { cn } from "@/lib/utils";
 
 type Testimonial = {
     id: string;
@@ -37,126 +38,46 @@ export const TestimonialsSection = () => {
         fetchTestimonials();
     }, []);
 
-    if (loading) {
-        return (
-            <section className="py-20 bg-gray-50">
-                <div className="container mx-auto px-6">
-                    <div className="text-center mb-14">
-                        <h2 className="text-3xl font-bold text-gray-900">What Our Graduates Say</h2>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {[1, 2, 3].map((i) => (
-                            <div key={i} className="animate-pulse bg-white rounded-2xl p-8 shadow-sm">
-                                <div className="flex items-center gap-4 mb-6">
-                                    <div className="w-16 h-16 bg-gray-200 rounded-full" />
-                                    <div className="space-y-2 flex-1">
-                                        <div className="h-4 bg-gray-200 rounded w-2/3" />
-                                        <div className="h-3 bg-gray-200 rounded w-1/2" />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <div className="h-3 bg-gray-200 rounded w-full" />
-                                    <div className="h-3 bg-gray-200 rounded w-4/5" />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-        );
-    }
-
-    if (testimonials.length === 0) return null;
+    if (!loading && testimonials.length === 0) return null;
+    // One voice gets the room; the rest sit beside and below it.
+    const feature = testimonials.length >= 3;
 
     return (
-        <section className="py-20 bg-gray-50">
-            <div className="container mx-auto px-6">
-                {/* Header */}
-                <div className="text-center mb-14">
-                    <span className="inline-block px-4 py-1.5 bg-[#006d2c]/10 text-[#006d2c] text-sm font-semibold rounded-full mb-4">
-                        Testimonials
-                    </span>
-                    <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">
-                        What Our Graduates Say
-                    </h2>
-                    <p className="text-gray-500 max-w-xl mx-auto">
-                        Real stories from professionals who transformed their careers through our programs.
-                    </p>
-                </div>
+        <section className="border-t py-20 lg:py-28">
+            <div className="page-x">
+                <h2 className="text-heading">What our graduates say</h2>
+                <p className="text-lead mt-4 max-w-xl">Stories from professionals who changed how they work through our programmes.</p>
 
-                {/* Cards Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {testimonials.map((t) => (
-                        <div
-                            key={t.id}
-                            className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 hover:shadow-lg hover:border-gray-200 transition-all duration-300 flex flex-col"
-                        >
-                            {/* Quote Icon */}
-                            <div className="mb-5">
-                                <div className="w-10 h-10 bg-[#006d2c]/10 rounded-xl flex items-center justify-center">
-                                    <Quote className="w-5 h-5 text-[#006d2c]" />
-                                </div>
-                            </div>
-
-                            {/* Testimonial Quote */}
-                            <p className="text-gray-600 text-sm leading-relaxed italic mb-6 flex-grow">
-                                "{t.testimonial_text}"
-                            </p>
-
-                            {/* Career Impact */}
-                            {t.career_impact && (
-                                <div className="bg-green-50 rounded-xl p-4 mb-6 border border-green-100">
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <TrendingUp className="w-4 h-4 text-[#006d2c]" />
-                                        <span className="text-xs font-semibold text-[#006d2c] uppercase tracking-wide">Career Impact</span>
-                                    </div>
-                                    <p className="text-sm text-gray-700 leading-relaxed">{t.career_impact}</p>
-                                </div>
-                            )}
-
-                            {/* Programs */}
-                            {t.programs_participated && (
-                                <div className="flex items-start gap-2 mb-5">
-                                    <GraduationCap className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />
-                                    <div>
-                                        <span className="text-xs font-medium text-gray-400 uppercase tracking-wide block mb-0.5">Programs</span>
-                                        <span className="text-sm text-gray-600">{t.programs_participated}</span>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Divider */}
-                            <div className="border-t border-gray-100 pt-5 mt-auto">
-                                <div className="flex items-center gap-4">
-                                    {/* Avatar */}
-                                    {t.student_image_url ? (
-                                        <img
-                                            src={t.student_image_url}
-                                            alt={t.student_name}
-                                            className="w-14 h-14 rounded-full object-cover ring-2 ring-gray-100"
-                                        />
-                                    ) : (
-                                        <div className="w-14 h-14 rounded-full bg-[#006d2c] flex items-center justify-center text-white text-xl font-bold ring-2 ring-green-100">
-                                            {t.student_name.charAt(0)}
-                                        </div>
-                                    )}
-
-                                    {/* Name & Profession */}
-                                    <div className="flex-1 min-w-0">
-                                        <h4 className="font-semibold text-gray-900 text-base truncate">{t.student_name}</h4>
-                                        {t.profession && (
-                                            <div className="flex items-center gap-1.5 mt-0.5">
-                                                <Briefcase className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                                                <span className="text-sm text-gray-500 truncate">{t.profession}</span>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                <ul className={cn("mt-10 grid gap-5", testimonials.length === 1 ? "max-w-3xl" : "md:grid-cols-2 lg:grid-cols-3")} aria-busy={loading}>
+                    {loading
+                        ? [1, 2, 3].map((item) => <li key={item}><SkeletonBlock className="h-72 rounded-xl" /></li>)
+                        : testimonials.map((item, index) => <Testimony key={item.id} testimonial={item} large={feature && index === 0} />)}
+                </ul>
             </div>
         </section>
     );
 };
+
+const Testimony = ({ testimonial: item, large }: { testimonial: Testimonial; large: boolean }) => (
+    <li className={cn("flex flex-col rounded-xl p-6 sm:p-7", large ? "on-forest bg-forest text-white md:col-span-2 lg:row-span-2 lg:p-10" : "border bg-card")}>
+        <blockquote className={cn(large ? cn("font-display text-xl font-medium leading-9 tracking-[-0.02em] sm:text-2xl sm:leading-10", item.testimonial_text.length < 160 ? "lg:text-[2.25rem] lg:leading-[1.3]" : "lg:text-[1.625rem] lg:leading-[1.5]") : "text-base leading-7 text-foreground")}>
+            {item.testimonial_text}
+        </blockquote>
+        {item.career_impact && (
+            <p className={cn("mt-5 border-l-[3px] pl-4 text-[0.9375rem] leading-7", large ? "border-lime text-white/85" : "border-eucalyptus text-slate-green")}>
+                <span className="font-semibold">Career impact: </span>{item.career_impact}
+            </p>
+        )}
+        <div className="mt-auto flex items-center gap-3.5 pt-8">
+            <InitialsAvatar name={item.student_name} src={item.student_image_url} className="h-12 w-12 bg-sage text-sm" />
+            <div className="min-w-0">
+                <p className={cn("font-semibold", large ? "text-white" : "text-forest")}>{item.student_name}</p>
+                {(item.profession || item.programs_participated) && (
+                    <p className={cn("text-sm leading-5", large ? "text-white/70" : "text-muted-foreground")}>
+                        {[item.profession, item.programs_participated].filter(Boolean).join(" · ")}
+                    </p>
+                )}
+            </div>
+        </div>
+    </li>
+);

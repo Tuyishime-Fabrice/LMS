@@ -1,5 +1,6 @@
-import { readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "@/lib/browserStorage";
+import { removeBrowserStorage } from "@/lib/browserStorage";
 import { useEffect } from "react";
+import { PlusMark } from "@/components/brand/Logo";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { authContinuationUrl, postAuthDestination } from "@/lib/coursePaymentReturn";
@@ -73,12 +74,10 @@ const AuthCallback = () => {
   }, [navigate, searchParams, refreshProfile]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
-        <p className="text-gray-600 text-lg">Completing authentication...</p>
-        <p className="text-gray-400 text-sm mt-2">Please wait while we set up your account</p>
-      </div>
+    <div className="flex min-h-svh flex-col items-center justify-center px-6 text-center" role="status">
+      <PlusMark animated className="h-12" />
+      <p className="mt-6 text-section-title">Signing you in</p>
+      <p className="mt-1 text-sm text-muted-foreground">Setting up your account. This takes a few seconds.</p>
     </div>
   );
 };

@@ -1,15 +1,12 @@
-import { useState, useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { StudentSidebar } from "@/components/StudentSidebar";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Send, MessageSquare, Users, ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { MessageSquare, Users } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { AppShell } from "@/components/shell/AppShell";
+import { EmptyState } from "@/components/shell/page";
+import { ChatLayout, ChatPlaceholder, ChatThread, ConversationList } from "@/components/chat/Chat";
 import { useTranslation } from 'react-i18next';
 
 interface CourseGroup {
@@ -48,8 +45,6 @@ export default function StudentChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (user) {
@@ -64,14 +59,6 @@ export default function StudentChat() {
       markMessagesAsRead();
     }
   }, [selectedConversation]);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
 
   const fetchCourseGroups = async () => {
     const { data, error } = await supabase
@@ -351,271 +338,68 @@ export default function StudentChat() {
     conv.teacher_name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const nextGroup = () => {
-    setCurrentGroupIndex((prev) => (prev + 1) % courseGroups.length);
-  };
-
-  const prevGroup = () => {
-    setCurrentGroupIndex((prev) => (prev - 1 + courseGroups.length) % courseGroups.length);
-  };
+  const groupsWithLink = courseGroups.filter((group) => group.whatsapp_link);
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-green-50 via-white to-green-100">
-        <StudentSidebar />
-
-        <div className="flex-1 flex flex-col p-6 gap-6">
-          {/* Course Group Chat Widgets */}
-          {courseGroups.length > 0 && (
-            <div className="relative">
-              <Card className="bg-gradient-to-r from-[#006d2c] to-[#008d3c] text-white border-0 shadow-2xl rounded-3xl">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Users className="h-5 w-5" />
-                        <h3 className="font-bold text-lg">{t('chat.courseGroupChat')}</h3>
-                      </div>
-                      <p className="text-2xl font-bold mb-1">{courseGroups[currentGroupIndex]?.course_name}</p>
-                      <p className="text-sm text-white/80 mb-4">
-                        {t('chat.connectWithStudents')}
-                      </p>
-                      <Button
-                        className="bg-white text-[#006d2c] hover:bg-gray-100 font-semibold"
-                        onClick={() => {
-                          const link = courseGroups[currentGroupIndex]?.whatsapp_link;
-                          if (link) {
-                            window.open(link, '_blank');
-                          } else {
-                            toast.error(t('chat.noGroupLink'));
-                          }
-                        }}
+    <AppShell role="student" width="flush">
+      <ChatLayout
+        threadOpen={!!selectedConversation}
+        list={
+          <ConversationList
+            title={t('chat.messages')}
+            searchPlaceholder={t('common.search')}
+            search={searchQuery}
+            onSearch={setSearchQuery}
+            formatDate={formatDate}
+            selectedId={selectedConversation?.id}
+            onSelect={(id) => setSelectedConversation(conversations.find((conv) => conv.id === id) || null)}
+            contacts={filteredConversations.map((conv) => ({
+              id: conv.id, name: conv.teacher_name, avatar: conv.teacher_avatar,
+              lastMessage: conv.last_message, lastMessageAt: conv.last_message_at, unread: conv.unread_count,
+            }))}
+            empty={<EmptyState bare icon={MessageSquare} title={t('chat.noConversationsYet')} />}
+          >
+            {groupsWithLink.length > 0 && (
+              <section aria-labelledby="group-chats" className="border-t px-5 py-4">
+                <h2 id="group-chats" className="text-[0.8125rem] font-medium text-muted-foreground">{t('chat.courseGroupChat')}</h2>
+                <ul className="mt-1.5">
+                  {groupsWithLink.map((group) => (
+                    <li key={group.course_id}>
+                      <a
+                        href={group.whatsapp_link!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="-mx-2 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm font-medium text-forest transition-colors hover:bg-leaf"
                       >
-                        <Users className="h-4 w-4 mr-2" />
-                        {t('chat.joinGroupChat')}
-                      </Button>
-                    </div>
-                    <div className="hidden md:block">
-                      <img
-                        src="/images/whatsapp illustration.webp"
-                        alt="Chat illustration"
-                        className="w-48 h-48 object-contain"
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {courseGroups.length > 1 && (
-                <>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="absolute left-2 top-1/2 -translate-y-1/2 bg-white shadow-lg"
-                    onClick={prevGroup}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-white shadow-lg"
-                    onClick={nextGroup}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* Three-Column Chat Layout */}
-          <Card className="flex-1 flex overflow-hidden shadow-2xl rounded-3xl">
-            {/* Left Sidebar - Conversations List */}
-            <div className="w-80 flex flex-col bg-[#006d2c]">
-              <div className="p-4 border-b border-white/10">
-                <h2 className="font-bold text-lg mb-3 flex items-center gap-2 text-white">
-                  <MessageSquare className="h-5 w-5" />
-                  {t('chat.messages')}
-                  {conversations.length > 0 && (
-                    <Badge variant="secondary" className="ml-auto bg-white text-[#006d2c]">
-                      {conversations.reduce((sum, conv) => sum + conv.unread_count, 0)} {t('chat.newMessages')}
-                    </Badge>
-                  )}
-                </h2>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/60" />
-                  <Input
-                    placeholder={t('common.search')}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 bg-white/10 border-white/20 text-white placeholder:text-white/60 focus:bg-white/20"
-                  />
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto">
-                {filteredConversations.length === 0 ? (
-                  <div className="p-6 text-center text-white/60">
-                    <MessageSquare className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                    <p className="text-sm">{t('chat.noConversationsYet')}</p>
-                  </div>
-                ) : (
-                  filteredConversations.map((conv) => (
-                    <button
-                      key={conv.id}
-                      onClick={() => setSelectedConversation(conv)}
-                      className={`w-full p-4 border-b border-white/10 hover:bg-white/10 transition-colors text-left ${selectedConversation?.id === conv.id ? "bg-white/20" : ""
-                        }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="relative">
-                          <Avatar className="h-12 w-12 border-2 border-white/20">
-                            {conv.teacher_avatar ? (
-                              <img src={conv.teacher_avatar} alt={conv.teacher_name} className="object-cover" />
-                            ) : (
-                              <AvatarFallback className="bg-white text-[#006d2c]">
-                                {conv.teacher_name.substring(0, 2).toUpperCase()}
-                              </AvatarFallback>
-                            )}
-                          </Avatar>
-                          <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 rounded-full border-2 border-[#006d2c]" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between mb-1">
-                            <h3 className="font-semibold truncate text-white">{conv.teacher_name}</h3>
-                            {conv.last_message_at && (
-                              <span className="text-xs text-white/60">
-                                {formatDate(conv.last_message_at)}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-sm text-white/80 truncate">
-                            {conv.last_message || t('chat.noMessagesYet')}
-                          </p>
-                          {conv.unread_count > 0 && (
-                            <Badge className="mt-1 bg-white text-[#006d2c]">{conv.unread_count}</Badge>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
-            </div>
-
-            {/* Middle Section - Chat Area */}
-            {selectedConversation ? (
-              <div className="flex-1 flex flex-col bg-white">
-                {/* Chat Header */}
-                <div className="p-4 border-b bg-white flex items-center justify-between shadow-sm">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10">
-                      {selectedConversation.teacher_avatar ? (
-                        <img src={selectedConversation.teacher_avatar} alt={selectedConversation.teacher_name} className="object-cover" />
-                      ) : (
-                        <AvatarFallback className="bg-[#006d2c] text-white">
-                          {selectedConversation.teacher_name.substring(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                      )}
-                    </Avatar>
-                    <div>
-                      <h3 className="font-semibold">{selectedConversation.teacher_name}</h3>
-                      <p className="text-xs text-green-600 flex items-center gap-1">
-                        <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                        {t('chat.online')}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Messages Area */}
-                <div className="flex-1 overflow-y-auto p-6 bg-gradient-to-br from-gray-50 to-white">
-                  {messages.length === 0 ? (
-                    <div className="flex items-center justify-center h-full">
-                      <div className="text-center text-muted-foreground">
-                        <MessageSquare className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                        <p>{t('chat.noMessagesYet')} {t('chat.startTheConversation')}</p>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      {messages.map((message, index) => {
-                        const isOwnMessage = message.sender_id === user?.id;
-                        const showDate =
-                          index === 0 ||
-                          formatDate(messages[index - 1].created_at) !== formatDate(message.created_at);
-
-                        return (
-                          <div key={message.id}>
-                            {showDate && (
-                              <div className="flex justify-center my-4">
-                                <span className="text-xs text-muted-foreground bg-background px-3 py-1 rounded-full">
-                                  {formatDate(message.created_at)}
-                                </span>
-                              </div>
-                            )}
-                            <div className={`flex ${isOwnMessage ? "justify-end" : "justify-start"}`}>
-                              <div className={`max-w-md ${isOwnMessage ? "order-2" : "order-1"}`}>
-                                <div
-                                  className={`rounded-2xl px-4 py-2 shadow-md ${isOwnMessage
-                                    ? "bg-green-500 text-white rounded-br-none"
-                                    : "bg-blue-500 text-white rounded-bl-none"
-                                    }`}
-                                >
-                                  <p className="text-sm whitespace-pre-wrap">{message.message_text}</p>
-                                  <span className="text-xs opacity-70 mt-1 block text-right">
-                                    {formatTime(message.created_at)}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                      <div ref={messagesEndRef} />
-                    </div>
-                  )}
-                </div>
-
-                {/* Input Area */}
-                <div className="p-4 border-t bg-white shadow-lg">
-                  <div className="flex items-center gap-2">
-                    <Input
-                      placeholder={t('chat.message')}
-                      value={newMessage}
-                      onChange={(e) => setNewMessage(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
-                          e.preventDefault();
-                          handleSendMessage();
-                        }
-                      }}
-                      className="flex-1 rounded-full border-gray-300 focus:border-[#006d2c] focus:ring-[#006d2c]"
-                    />
-                    <Button
-                      onClick={handleSendMessage}
-                      disabled={!newMessage.trim()}
-                      className="bg-purple-600 hover:bg-purple-700 text-white rounded-full h-10 w-10"
-                      size="icon"
-                    >
-                      <Send className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="flex-1 flex items-center justify-center bg-gradient-to-br from-gray-50 to-white">
-                <div className="text-center text-muted-foreground">
-                  <MessageSquare className="h-24 w-24 mx-auto mb-4 opacity-50" />
-                  <h3 className="text-xl font-semibold mb-2">{t('chat.selectConversation')}</h3>
-                  <p>{t('chat.chooseTeacher')}</p>
-                </div>
-              </div>
+                        <Users className="h-4 w-4 shrink-0 text-eucalyptus" aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">{group.course_name}</span>
+                        <span className="sr-only">{t('chat.joinGroupChat')}</span>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-          </Card>
-        </div>
-      </div>
-    </SidebarProvider>
+          </ConversationList>
+        }
+        thread={selectedConversation ? (
+          <ChatThread
+            contact={{ name: selectedConversation.teacher_name, avatar: selectedConversation.teacher_avatar }}
+            subtitle={t('chat.teacher', "Teacher")}
+            messages={messages}
+            userId={user?.id}
+            draft={newMessage}
+            onDraft={setNewMessage}
+            onSend={handleSendMessage}
+            onBack={() => setSelectedConversation(null)}
+            formatDate={formatDate}
+            formatTime={formatTime}
+          />
+        ) : (
+          <ChatPlaceholder title={t('chat.selectConversation')} description={t('chat.chooseTeacher')} />
+        )}
+      />
+    </AppShell>
   );
 }

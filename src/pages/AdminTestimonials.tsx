@@ -1,10 +1,6 @@
 import { useState, useEffect } from "react";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -32,9 +28,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Star, Upload, X, MessageSquare, Image } from "lucide-react";
+import { Plus, Pencil, Trash2, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { AppShell } from "@/components/shell/AppShell";
+import { cn } from "@/lib/utils";
+import { MessageSquareQuote } from "lucide-react";
+import { DialogFooter } from "@/components/ui/dialog";
+import { PhotoField } from "@/components/admin/PhotoField";
+import { EmptyState, Field, PageHeader, PageSkeleton, Panel, Person, StatStrip } from "@/components/shell/page";
 
 type Testimonial = {
   id: string;
@@ -253,386 +255,137 @@ const AdminTestimonials = () => {
   };
 
 
+  if (loading) return <AppShell role="admin"><PageSkeleton /></AppShell>;
+
+  const update = (patch: Partial<typeof formData>) => setFormData((current) => ({ ...current, ...patch }));
+  const addButton = <Button onClick={() => { resetForm(); setDialogOpen(true); }}><Plus />Add testimonial</Button>;
+
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
-        <AdminSidebar />
-        <main className="flex-1 p-8">
-          <div className="max-w-7xl mx-auto">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900">Testimonials Management</h1>
-                <p className="text-gray-600 mt-1">Manage student testimonials displayed on the landing page</p>
-              </div>
-              <Button
-                onClick={() => {
-                  resetForm();
-                  setDialogOpen(true);
-                }}
-                className="bg-[#006d2c] hover:bg-[#005523]"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Testimonial
-              </Button>
-            </div>
+    <AppShell role="admin">
+      <PageHeader title="Testimonials" description="What graduates say, shown on the landing page." actions={addButton} />
 
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 bg-green-100 rounded-xl">
-                      <MessageSquare className="w-6 h-6 text-[#006d2c]" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{testimonials.length}</p>
-                      <p className="text-sm text-gray-600">Total Testimonials</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 bg-yellow-100 rounded-xl">
-                      <Star className="w-6 h-6 text-yellow-600" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{testimonials.filter(t => t.is_featured).length}</p>
-                      <p className="text-sm text-gray-600">Featured on Landing</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="p-3 bg-blue-100 rounded-xl">
-                      <Image className="w-6 h-6 text-blue-600" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{testimonials.filter(t => t.student_image_url).length}</p>
-                      <p className="text-sm text-gray-600">With Photos</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+      <StatStrip stats={[
+        { label: "Testimonials", value: testimonials.length },
+        { label: "On the landing page", value: testimonials.filter((item) => item.is_featured).length },
+        { label: "With a photo", value: testimonials.filter((item) => item.student_image_url).length },
+      ]} />
 
-            {/* Testimonials Table */}
-            <Card>
-              <CardHeader>
-                <CardTitle>All Testimonials</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {loading ? (
-                  <div className="space-y-4">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="animate-pulse flex items-center gap-4 p-4 bg-gray-100 rounded-lg">
-                        <div className="w-12 h-12 bg-gray-300 rounded-full" />
-                        <div className="flex-1 space-y-2">
-                          <div className="h-4 bg-gray-300 rounded w-1/4" />
-                          <div className="h-3 bg-gray-300 rounded w-3/4" />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : testimonials.length === 0 ? (
-                  <div className="text-center py-12">
-                    <MessageSquare className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No testimonials yet</h3>
-                    <p className="text-gray-600 mb-4">Add your first testimonial to showcase on the landing page</p>
-                    <Button onClick={() => setDialogOpen(true)} className="bg-[#006d2c] hover:bg-[#005523]">
-                      <Plus className="w-4 h-4 mr-2" />
-                      Add Testimonial
-                    </Button>
-                  </div>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Student</TableHead>
-                        <TableHead>Profession</TableHead>
-                        <TableHead>Programs</TableHead>
-                        <TableHead>Rating</TableHead>
-                        <TableHead>Featured</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {testimonials.map((testimonial) => (
-                        <TableRow key={testimonial.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              {testimonial.student_image_url ? (
-                                <img
-                                  src={testimonial.student_image_url}
-                                  alt={testimonial.student_name}
-                                  className="w-10 h-10 rounded-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-10 h-10 rounded-full bg-[#006d2c] flex items-center justify-center text-white font-bold">
-                                  {testimonial.student_name.charAt(0)}
-                                </div>
-                              )}
-                              <div>
-                                <p className="font-medium">{testimonial.student_name}</p>
-                                {testimonial.course_name && (
-                                  <p className="text-xs text-gray-500">{testimonial.course_name}</p>
-                                )}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <p className="text-sm text-gray-600 truncate max-w-[150px]">
-                              {testimonial.profession || "—"}
-                            </p>
-                          </TableCell>
-                          <TableCell>
-                            <p className="text-sm text-gray-600 truncate max-w-[150px]">
-                              {testimonial.programs_participated || "—"}
-                            </p>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex gap-0.5">
-                              {[...Array(5)].map((_, i) => (
-                                <Star
-                                  key={i}
-                                  className={`w-4 h-4 ${i < testimonial.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`}
-                                />
-                              ))}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Switch
-                              checked={testimonial.is_featured}
-                              onCheckedChange={() => toggleFeatured(testimonial)}
-                            />
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => openEditDialog(testimonial)}
-                              >
-                                <Pencil className="w-4 h-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="text-red-600 hover:text-red-700"
-                                onClick={() => {
-                                  setSelectedTestimonial(testimonial);
-                                  setDeleteDialogOpen(true);
-                                }}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </main>
-      </div>
+      {testimonials.length === 0 ? (
+        <EmptyState icon={MessageSquareQuote} title="No testimonials yet" description="Add a graduate's own words to show on the landing page." action={addButton} />
+      ) : (
+        <Panel flush>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Graduate</TableHead>
+                <TableHead>Quote</TableHead>
+                <TableHead>Rating</TableHead>
+                <TableHead>Landing page</TableHead>
+                <TableHead><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {testimonials.map((testimonial) => (
+                <TableRow key={testimonial.id}>
+                  <TableCell className="min-w-60"><Person name={testimonial.student_name} detail={testimonial.profession || testimonial.course_name} src={testimonial.student_image_url} /></TableCell>
+                  <TableCell className="min-w-72">
+                    <p className="line-clamp-2 max-w-lg leading-6">{testimonial.testimonial_text}</p>
+                    {testimonial.programs_participated && <p className="mt-0.5 text-meta">{testimonial.programs_participated}</p>}
+                  </TableCell>
+                  <TableCell><Rating value={testimonial.rating} /></TableCell>
+                  <TableCell><Switch checked={testimonial.is_featured} onCheckedChange={() => toggleFeatured(testimonial)} aria-label={`Show ${testimonial.student_name} on the landing page`} /></TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => openEditDialog(testimonial)} aria-label={`Edit ${testimonial.student_name}`}><Pencil /></Button>
+                      <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-destructive" onClick={() => { setSelectedTestimonial(testimonial); setDeleteDialogOpen(true); }} aria-label={`Delete ${testimonial.student_name}`}><Trash2 /></Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Panel>
+      )}
 
-      {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{selectedTestimonial ? "Edit Testimonial" : "Add New Testimonial"}</DialogTitle>
-            <DialogDescription>
-              {selectedTestimonial ? "Update the testimonial details" : "Add a new student testimonial"}
-            </DialogDescription>
+            <DialogTitle>{selectedTestimonial ? "Edit testimonial" : "Add testimonial"}</DialogTitle>
+            <DialogDescription>Use the graduate's own words, with their permission.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Student Image Upload */}
-            <div className="space-y-2">
-              <Label>Student Photo</Label>
-              <div className="flex items-center gap-4">
-                {formData.student_image_url ? (
-                  <div className="relative">
-                    <img
-                      src={formData.student_image_url}
-                      alt="Student"
-                      className="w-16 h-16 rounded-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, student_image_url: "" })}
-                      className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center">
-                    <Image className="w-6 h-6 text-gray-400" />
-                  </div>
-                )}
-                <div>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    disabled={uploading}
-                    className="hidden"
-                    id="testimonial-image-upload"
-                  />
-                  <Label
-                    htmlFor="testimonial-image-upload"
-                    className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm transition-colors"
-                  >
-                    <Upload className="w-4 h-4" />
-                    {uploading ? "Uploading..." : "Upload"}
-                  </Label>
-                </div>
-              </div>
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <PhotoField id="testimonial-photo" src={formData.student_image_url} uploading={uploading} onUpload={handleImageUpload} onRemove={() => update({ student_image_url: "" })} />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Name" htmlFor="student_name" required>
+                <Input id="student_name" required value={formData.student_name} onChange={(event) => update({ student_name: event.target.value })} />
+              </Field>
+              <Field label="Profession" htmlFor="profession">
+                <Input id="profession" placeholder="e.g. Data analyst at a bank" value={formData.profession} onChange={(event) => update({ profession: event.target.value })} />
+              </Field>
+              <Field label="Course" htmlFor="course_name">
+                <Input id="course_name" placeholder="e.g. Data Analytics" value={formData.course_name} onChange={(event) => update({ course_name: event.target.value })} />
+              </Field>
+              <Field label="Programmes" htmlFor="programs_participated">
+                <Input id="programs_participated" placeholder="e.g. Data Analytics, cohort 3" value={formData.programs_participated} onChange={(event) => update({ programs_participated: event.target.value })} />
+              </Field>
             </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="student_name">Student Name *</Label>
-              <Input
-                id="student_name"
-                value={formData.student_name}
-                onChange={(e) => setFormData({ ...formData, student_name: e.target.value })}
-                placeholder="Enter student name"
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="course_name">Course Name (Optional)</Label>
-              <Input
-                id="course_name"
-                value={formData.course_name}
-                onChange={(e) => setFormData({ ...formData, course_name: e.target.value })}
-                placeholder="e.g., Data Analytics"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="profession">Profession & Position</Label>
-              <Input
-                id="profession"
-                value={formData.profession}
-                onChange={(e) => setFormData({ ...formData, profession: e.target.value })}
-                placeholder="e.g., Data Analyst at Bank of Kigali"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="programs_participated">Programs Participated In</Label>
-              <Input
-                id="programs_participated"
-                value={formData.programs_participated}
-                onChange={(e) => setFormData({ ...formData, programs_participated: e.target.value })}
-                placeholder="e.g., Data Analytics Cohort 3, AI Bootcamp"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="career_impact">Career Impact *</Label>
-              <Textarea
-                id="career_impact"
-                value={formData.career_impact}
-                onChange={(e) => setFormData({ ...formData, career_impact: e.target.value })}
-                placeholder="How did the program impact their career or profession?"
-                rows={3}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="testimonial_text">Testimonial Quote *</Label>
-              <Textarea
-                id="testimonial_text"
-                value={formData.testimonial_text}
-                onChange={(e) => setFormData({ ...formData, testimonial_text: e.target.value })}
-                placeholder="What did the student say about their experience?"
-                rows={3}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>Rating</Label>
-              <div className="flex gap-1">
+            <Field label="Quote" htmlFor="testimonial_text" required>
+              <Textarea id="testimonial_text" rows={4} required value={formData.testimonial_text} onChange={(event) => update({ testimonial_text: event.target.value })} />
+            </Field>
+            <Field label="Career impact" htmlFor="career_impact">
+              <Textarea id="career_impact" rows={3} placeholder="What changed in their work since the programme?" value={formData.career_impact} onChange={(event) => update({ career_impact: event.target.value })} />
+            </Field>
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-semibold text-forest">Rating</legend>
+              <div className="-ml-1.5 flex">
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setFormData({ ...formData, rating: star })}
-                    className="p-1"
-                  >
-                    <Star
-                      className={`w-6 h-6 transition-colors ${star <= formData.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300 hover:text-yellow-300'
-                        }`}
-                    />
+                  <button key={star} type="button" className="rounded-md p-1.5" aria-label={`${star} out of 5`} aria-pressed={star === formData.rating} onClick={() => update({ rating: star })}>
+                    <Star className={cn("h-6 w-6 transition-colors", star <= formData.rating ? "fill-warning text-warning" : "text-border")} aria-hidden />
                   </button>
                 ))}
               </div>
+            </fieldset>
+            <div className="flex flex-col gap-4 rounded-lg border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-forest">
+                <Switch checked={formData.is_featured} onCheckedChange={(checked) => update({ is_featured: checked })} />
+                Show on the landing page
+              </label>
+              <label className="flex items-center gap-3 text-sm text-muted-foreground">
+                Position
+                <Input type="number" min="0" className="h-9 w-20" value={formData.display_order} onChange={(event) => update({ display_order: parseInt(event.target.value) || 0 })} />
+              </label>
             </div>
-
-            <div className="flex items-center justify-between pt-2">
-              <div className="flex items-center gap-2">
-                <Switch
-                  id="is_featured"
-                  checked={formData.is_featured}
-                  onCheckedChange={(checked) => setFormData({ ...formData, is_featured: checked })}
-                />
-                <Label htmlFor="is_featured">Show on Landing Page</Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <Label htmlFor="display_order">Order:</Label>
-                <Input
-                  id="display_order"
-                  type="number"
-                  min="0"
-                  value={formData.display_order}
-                  onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })}
-                  className="w-20"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-4">
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" className="bg-[#006d2c] hover:bg-[#005523]">
-                {selectedTestimonial ? "Update" : "Add"} Testimonial
-              </Button>
-            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+              <Button type="submit">{selectedTestimonial ? "Save changes" : "Add testimonial"}</Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Testimonial</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this testimonial from {selectedTestimonial?.student_name}? This action cannot be undone.
-            </AlertDialogDescription>
+            <AlertDialogTitle>Delete this testimonial?</AlertDialogTitle>
+            <AlertDialogDescription>The words of {selectedTestimonial?.student_name} are removed from the website. This cannot be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
-              Delete
-            </AlertDialogAction>
+            <AlertDialogAction onClick={handleDelete} className={buttonVariants({ variant: "destructive" })}>Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SidebarProvider>
+    </AppShell>
   );
 };
+
+function Rating({ value }: { value: number }) {
+  return (
+    <span className="flex items-center gap-1.5 text-sm font-semibold text-forest">
+      <Star className="h-4 w-4 fill-warning text-warning" aria-hidden />
+      <span className="tabular">{value}<span className="sr-only"> out of 5</span></span>
+    </span>
+  );
+}
 
 export default AdminTestimonials;

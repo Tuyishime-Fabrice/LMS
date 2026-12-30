@@ -5,8 +5,8 @@ import type { CalendarEvent, CalendarEventKind } from "./events";
 
 export const kindMeta: Record<CalendarEventKind, { icon: LucideIcon; labelKey: string; label: string; className: string; dot: string }> = {
   session: { icon: CalendarClock, labelKey: "calendar2.kind.session", label: "Live session", className: "border-l-primary bg-leaf/70 text-leaf-foreground", dot: "bg-primary" },
-  assignment: { icon: ClipboardList, labelKey: "calendar2.kind.assignment", label: "Assignment due", className: "border-l-warning bg-warning-surface text-warning", dot: "bg-warning" },
-  capstone: { icon: GraduationCap, labelKey: "calendar2.kind.capstone", label: "Capstone due", className: "border-l-warning bg-warning-surface text-warning", dot: "bg-warning" },
+  assignment: { icon: ClipboardList, labelKey: "calendar2.kind.assignment", label: "Assignment due", className: "border-l-warning bg-warning-surface text-warning-ink", dot: "bg-warning" },
+  capstone: { icon: GraduationCap, labelKey: "calendar2.kind.capstone", label: "Capstone due", className: "border-l-warning bg-warning-surface text-warning-ink", dot: "bg-warning" },
   cohort_start: { icon: Flag, labelKey: "calendar2.kind.cohortStart", label: "Cohort starts", className: "border-l-info bg-info-surface text-info", dot: "bg-info" },
   cohort_end: { icon: Flag, labelKey: "calendar2.kind.cohortEnd", label: "Cohort ends", className: "border-l-info bg-info-surface text-info", dot: "bg-info" },
 };

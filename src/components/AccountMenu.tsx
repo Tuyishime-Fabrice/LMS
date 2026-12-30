@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LogOut, Pencil, User } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { LogOut, Pencil, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { settingsPath, type AppRole } from "@/components/shell/navigation";
 import { toast } from "sonner";
 
 interface AccountMenuProps {
@@ -33,10 +35,13 @@ interface AccountMenuProps {
   } | null;
   fallback?: string;
   className?: string;
+  /** Adds a link to this role's settings page. */
+  role?: AppRole;
   onProfileUpdated?: (profile: any) => void;
 }
 
-export function AccountMenu({ profile, fallback = "U", className, onProfileUpdated }: AccountMenuProps) {
+export function AccountMenu({ profile, fallback = "U", className, role, onProfileUpdated }: AccountMenuProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [displayProfile, setDisplayProfile] = useState(profile);
   const [editOpen, setEditOpen] = useState(false);
@@ -117,12 +122,12 @@ export function AccountMenu({ profile, fallback = "U", className, onProfileUpdat
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="rounded-full focus:outline-none focus:ring-2 focus:ring-[#006d2c] focus:ring-offset-2"
+            className="rounded-full focus:outline-none focus:ring-2 focus:ring-forest focus:ring-offset-2"
             aria-label="Open account menu"
           >
             <Avatar className={className}>
               <AvatarImage src={displayProfile?.avatar_url || undefined} alt={displayProfile?.full_name || "User avatar"} />
-              <AvatarFallback className="bg-[#006d2c] text-white text-sm">{initials || fallback}</AvatarFallback>
+              <AvatarFallback className="bg-forest text-sm font-semibold text-lime">{initials || fallback}</AvatarFallback>
             </Avatar>
           </button>
         </DropdownMenuTrigger>
@@ -131,7 +136,7 @@ export function AccountMenu({ profile, fallback = "U", className, onProfileUpdat
             <div className="flex items-center gap-3">
               <Avatar className="h-10 w-10">
                 <AvatarImage src={displayProfile?.avatar_url || undefined} alt={displayProfile?.full_name || "User avatar"} />
-                <AvatarFallback className="bg-[#006d2c] text-white text-sm">{initials || fallback}</AvatarFallback>
+                <AvatarFallback className="bg-forest text-sm font-semibold text-lime">{initials || fallback}</AvatarFallback>
               </Avatar>
               <div className="min-w-0">
                 <p className="truncate font-semibold">{displayProfile?.full_name || "Your profile"}</p>
@@ -146,19 +151,26 @@ export function AccountMenu({ profile, fallback = "U", className, onProfileUpdat
               setEditOpen(true);
             }}
           >
-            <Pencil className="mr-2 h-4 w-4" />
-            Edit name
+            <Pencil className="mr-2.5 h-4 w-4 text-muted-foreground" />
+            {t("shell.account.editName", "Edit name")}
           </DropdownMenuItem>
+          {role && (
+            <DropdownMenuItem onSelect={() => navigate(settingsPath[role])}>
+              <Settings className="mr-2.5 h-4 w-4 text-muted-foreground" />
+              {t("shell.nav.settings", "Settings")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
           <DropdownMenuItem
             onSelect={(event) => {
               event.preventDefault();
               handleSignOut();
             }}
             disabled={signingOut}
-            className="text-red-600 focus:text-red-600"
+            className="text-destructive-ink focus:bg-destructive-surface focus:text-destructive-ink"
           >
-            <LogOut className="mr-2 h-4 w-4" />
-            {signingOut ? "Signing out..." : "Sign out"}
+            <LogOut className="mr-2.5 h-4 w-4" />
+            {signingOut ? t("shell.account.signingOut", "Signing out...") : t("shell.account.signOut", "Sign out")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -166,8 +178,7 @@ export function AccountMenu({ profile, fallback = "U", className, onProfileUpdat
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <User className="h-5 w-5" />
+            <DialogTitle>
               Edit profile name
             </DialogTitle>
             <DialogDescription>
@@ -190,7 +201,7 @@ export function AccountMenu({ profile, fallback = "U", className, onProfileUpdat
               <Button type="button" variant="outline" onClick={() => setEditOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving} className="bg-[#006d2c] hover:bg-[#005523] text-white">
+              <Button type="submit" disabled={saving}>
                 {saving ? "Saving..." : "Save changes"}
               </Button>
             </DialogFooter>

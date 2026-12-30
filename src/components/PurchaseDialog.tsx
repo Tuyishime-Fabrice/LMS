@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
     Dialog,
     DialogContent,
@@ -8,9 +8,11 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Smartphone, CreditCard, Loader2, CheckCircle, XCircle, Phone, Tag } from "lucide-react";
+import { Check, CreditCard, Smartphone, X, type LucideIcon } from "lucide-react";
+import { format } from "date-fns";
+import { PlusMark } from "@/components/brand/Logo";
+import { Field } from "@/components/shell/page";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import { beginPaymentSignUp } from "@/lib/coursePaymentReturn";
@@ -23,7 +25,6 @@ import {
     type CouponValidationResult,
 } from "@/services/paymentService";
 import type { EarlyBirdState } from "@/lib/earlyBirdPricing";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 const PAYMENT_GATEWAY = "xentripay" as const;
 
@@ -249,378 +250,206 @@ export function PurchaseDialog({
         }
     };
 
+    const dueNow = appliedCoupon?.discountAmount ? formatPrice(displayAmount, displayCurrency) : formatPrice(chargeBase, item.currency);
+    const titles: Record<PaymentStep, string> = {
+        method: mode === "instalment-pay" ? `Pay instalment ${instalmentNumber ?? ""}` : type === "bundle" ? "Buy this bundle" : "Buy this course",
+        processing: "Starting your payment",
+        confirming: "Confirm your payment",
+        success: "Payment complete",
+        failed: "Payment failed",
+    };
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle className="text-xl">
-                        {step === "success"
-                            ? "Payment Successful!"
-                            : step === "failed"
-                              ? "Payment Failed"
-                              : step === "confirming"
-                                ? "Confirm Your Payment"
-                                : mode === "instalment-pay"
-                                  ? `Pay Instalment ${instalmentNumber ?? ""}`
-                                  : `Purchase ${type === "bundle" ? "Bundle" : "Course"}`}
-                    </DialogTitle>
+                    <DialogTitle>{titles[step]}</DialogTitle>
                     <DialogDescription>
                         {item.title}
-                        {mode === "instalment-pay" && dueDate && (
-                            <span className="block text-xs mt-1">Due {new Date(dueDate).toLocaleDateString()}</span>
-                        )}
+                        {mode === "instalment-pay" && dueDate && <span className="block">Due {format(new Date(dueDate), "d MMMM yyyy")}</span>}
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4">
-                    <div className="p-3 bg-green-50 rounded-lg border border-green-200 space-y-1">
+                {(step === "method" || step === "confirming") && (
+                    <dl className="tabular space-y-2 rounded-lg bg-leaf px-4 py-3.5 text-sm text-slate-green">
                         {earlyBird?.active && (
-                            <div className="flex items-center justify-between text-sm text-orange-700">
-                                <span>Early bird price</span>
-                                <span className="line-through text-gray-400 mr-2">
-                                    {formatPrice(earlyBird.regularPrice, item.currency)}
-                                </span>
-                                <span>{formatPrice(earlyBird.price, item.currency)}</span>
-                            </div>
+                            <SummaryRow label="Early bird price">
+                                <s className="mr-2 text-muted-foreground">{formatPrice(earlyBird.regularPrice, item.currency)}</s>
+                                {formatPrice(earlyBird.price, item.currency)}
+                            </SummaryRow>
                         )}
+                        {isInstalmentDeposit && <SummaryRow label="Full course price">{formatPrice(listPrice, item.currency)}</SummaryRow>}
+                        {isInstalmentDeposit && <SummaryRow label={`Deposit (${depositPercent}%)`}>{formatPrice(chargeBase, item.currency)}</SummaryRow>}
                         {appliedCoupon?.discountAmount ? (
                             <>
-                                <div className="flex items-center justify-between text-sm text-gray-600">
-                                    <span>{isInstalmentDeposit ? "Deposit" : "Subtotal"}</span>
-                                    <span>{formatPrice(chargeBase, item.currency)}</span>
-                                </div>
-                                {isInstalmentDeposit && (
-                                    <div className="flex items-center justify-between text-xs text-gray-500">
-                                        <span>Full course price</span>
-                                        <span>{formatPrice(listPrice, item.currency)}</span>
-                                    </div>
-                                )}
-                                <div className="flex items-center justify-between text-sm text-emerald-700">
-                                    <span className="flex items-center gap-1">
-                                        <Tag className="h-3.5 w-3.5" />
-                                        {appliedCoupon.code}
-                                    </span>
-                                    <span>-{formatPrice(appliedCoupon.discountAmount, displayCurrency)}</span>
-                                </div>
-                                <div className="flex items-center justify-between pt-1 border-t border-green-200">
-                                    <span className="text-sm font-medium text-gray-700">Total due now</span>
-                                    <span className="text-xl font-bold text-green-700">
-                                        {formatPrice(displayAmount, displayCurrency)}
-                                    </span>
-                                </div>
+                                {!isInstalmentDeposit && <SummaryRow label="Subtotal">{formatPrice(chargeBase, item.currency)}</SummaryRow>}
+                                <SummaryRow label={`Coupon ${appliedCoupon.code}`}>-{formatPrice(appliedCoupon.discountAmount, displayCurrency)}</SummaryRow>
                             </>
-                        ) : isInstalmentDeposit ? (
-                            <>
-                                <div className="flex items-center justify-between text-sm text-gray-600">
-                                    <span>Full course price</span>
-                                    <span>{formatPrice(listPrice, item.currency)}</span>
+                        ) : null}
+                        <div className="flex items-baseline justify-between gap-4 text-forest [&:not(:first-child)]:border-t [&:not(:first-child)]:border-forest/10 [&:not(:first-child)]:pt-2.5">
+                            <dt className="font-semibold">{isInstalmentDeposit ? "Due now" : "Total"}</dt>
+                            <dd className="font-display text-xl font-semibold tracking-[-0.02em]">{dueNow}</dd>
+                        </div>
+                    </dl>
+                )}
+
+                {step === "method" && (
+                    <form onSubmit={(event) => { event.preventDefault(); void handleInitiatePayment(); }} className="space-y-6">
+                        {showPaymentPlan && (
+                            <fieldset>
+                                <legend className="mb-2 text-sm font-semibold text-forest">Payment plan</legend>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {([["full", "Pay in full", "One payment today"], ["instalment", "Instalments", "Deposit now, then monthly"]] as const).map(([value, label, detail]) => (
+                                        <label key={value} className="choice !gap-0 flex-col">
+                                            <input
+                                                type="radio"
+                                                name="payment-plan"
+                                                className="sr-only"
+                                                checked={paymentTrack === value}
+                                                onChange={() => {
+                                                    setPaymentTrack(value);
+                                                    setAppliedCoupon(null);
+                                                    setCouponInput("");
+                                                }}
+                                            />
+                                            <span className="text-sm font-semibold text-forest">{label}</span>
+                                            <span className="text-meta">{detail}</span>
+                                        </label>
+                                    ))}
                                 </div>
-                                <div className="flex items-center justify-between text-sm text-gray-600">
-                                    <span>Deposit ({depositPercent}%)</span>
-                                    <span>{formatPrice(chargeBase, item.currency)}</span>
-                                </div>
-                                <div className="flex items-center justify-between pt-1 border-t border-green-200">
-                                    <span className="text-sm font-medium text-gray-700">Due now</span>
-                                    <span className="text-xl font-bold text-green-700">
-                                        {formatPrice(chargeBase, item.currency)}
-                                    </span>
-                                </div>
-                            </>
-                        ) : (
-                            <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium text-gray-700">Total</span>
-                                <span className="text-xl font-bold text-green-700">
-                                    {formatPrice(chargeBase, item.currency)}
-                                </span>
-                            </div>
+                            </fieldset>
                         )}
-                    </div>
 
-                    {step === "method" && (
-                        <div className="space-y-4">
-                            {showPaymentPlan && (
-                                <div className="space-y-2">
-                                    <Label className="text-sm font-medium">Payment plan</Label>
-                                    <RadioGroup
-                                        value={paymentTrack}
-                                        onValueChange={(v) => {
-                                            setPaymentTrack(v as "full" | "instalment");
-                                            setAppliedCoupon(null);
-                                            setCouponInput("");
-                                        }}
-                                        className="grid grid-cols-2 gap-2"
-                                    >
-                                        <label className="flex items-center gap-2 border rounded-lg p-3 cursor-pointer has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
-                                            <RadioGroupItem value="full" />
-                                            <span className="text-sm font-medium">Pay in full</span>
-                                        </label>
-                                        <label className="flex items-center gap-2 border rounded-lg p-3 cursor-pointer has-[:checked]:border-green-500 has-[:checked]:bg-green-50">
-                                            <RadioGroupItem value="instalment" />
-                                            <span className="text-sm font-medium">Instalments</span>
-                                        </label>
-                                    </RadioGroup>
-                                    {paymentTrack === "instalment" && (
-                                        <p className="text-xs text-gray-500">
-                                            Pay a deposit now; remaining instalments are due monthly.
-                                        </p>
-                                    )}
-                                </div>
-                            )}
+                        <fieldset>
+                            <legend className="mb-2 text-sm font-semibold text-forest">Payment method</legend>
+                            <div className="space-y-2.5">
+                                <label className="choice items-center">
+                                    <input type="radio" name="payment-method" className="sr-only" checked={paymentMethod === "momo"} onChange={() => setPaymentMethod("momo")} />
+                                    <Smartphone className="h-5 w-5 shrink-0 text-eucalyptus" aria-hidden />
+                                    <span>
+                                        <span className="block text-sm font-semibold text-forest">Mobile money</span>
+                                        <span className="block text-meta">MTN MoMo or Airtel in Rwanda, RWF only</span>
+                                    </span>
+                                </label>
+                                <label className="choice items-center">
+                                    <input
+                                        type="radio"
+                                        name="payment-method"
+                                        className="sr-only"
+                                        disabled={!CARD_PAYMENT_ENABLED}
+                                        checked={paymentMethod === "card"}
+                                        onChange={() => setPaymentMethod("card")}
+                                    />
+                                    <CreditCard className="h-5 w-5 shrink-0 text-eucalyptus" aria-hidden />
+                                    <span className="min-w-0 flex-1">
+                                        <span className={cn("block text-sm font-semibold", CARD_PAYMENT_ENABLED ? "text-forest" : "text-muted-foreground")}>Card</span>
+                                        <span className="block text-meta">{CARD_PAYMENT_ENABLED ? "Visa or Mastercard through XentriPay" : "Not available yet"}</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </fieldset>
 
-                            {showCoupons && (
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Coupon Code</Label>
+                        {needsPhone && (
+                            <Field
+                                label={paymentMethod === "momo" ? "Mobile money number" : "Phone number"}
+                                htmlFor="phone"
+                                hint={paymentMethod === "momo" ? "A Rwandan MTN or Airtel number." : "Any number, with its country code if outside Rwanda."}
+                            >
+                                <Input
+                                    id="phone"
+                                    type="tel"
+                                    autoComplete="tel"
+                                    className="h-11"
+                                    placeholder={paymentMethod === "momo" ? "0788 123 456" : "+1 555 123 4567"}
+                                    value={phone}
+                                    onChange={(event) => setPhone(event.target.value)}
+                                />
+                            </Field>
+                        )}
+
+                        {showCoupons && (
+                            <Field label="Coupon code (optional)" htmlFor="coupon" hint={appliedCoupon?.valid ? "Coupon applied." : undefined}>
                                 <div className="flex gap-2">
                                     <Input
-                                        placeholder="Enter code"
+                                        id="coupon"
+                                        className="h-11 uppercase"
                                         value={couponInput}
-                                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                                        onChange={(event) => setCouponInput(event.target.value.toUpperCase())}
                                         disabled={!!appliedCoupon?.valid}
-                                        className="uppercase"
                                     />
                                     {appliedCoupon?.valid ? (
-                                        <Button type="button" variant="outline" onClick={handleRemoveCoupon}>
-                                            Remove
-                                        </Button>
+                                        <Button type="button" variant="outline" className="h-11" onClick={handleRemoveCoupon}>Remove</Button>
                                     ) : (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            onClick={handleApplyCoupon}
-                                            disabled={couponLoading || !couponInput.trim()}
-                                        >
-                                            {couponLoading ? (
-                                                <Loader2 className="h-4 w-4 animate-spin" />
-                                            ) : (
-                                                "Apply"
-                                            )}
+                                        <Button type="button" variant="outline" className="h-11" onClick={handleApplyCoupon} disabled={couponLoading || !couponInput.trim()}>
+                                            {couponLoading ? "Checking..." : "Apply"}
                                         </Button>
                                     )}
                                 </div>
-                                {appliedCoupon?.valid && (
-                                    <p className="text-xs text-emerald-700">Coupon applied successfully</p>
-                                )}
-                            </div>
-                            )}
+                            </Field>
+                        )}
 
-                            <div className="space-y-2">
-                                <Label className="text-sm font-medium">Payment Method</Label>
+                        {error && <p role="alert" className="rounded-lg bg-destructive-surface px-4 py-3 text-sm font-medium text-destructive-ink">{error}</p>}
 
-                                <button
-                                    type="button"
-                                    onClick={() => setPaymentMethod("momo")}
-                                    className={`w-full flex items-center gap-3 p-4 rounded-lg border-2 transition-all ${paymentMethod === "momo"
-                                        ? "border-green-500 bg-green-50"
-                                        : "border-gray-200 hover:border-gray-300"
-                                        }`}
-                                >
-                                    <div
-                                        className={`w-10 h-10 rounded-full flex items-center justify-center ${paymentMethod === "momo" ? "bg-green-500 text-white" : "bg-gray-100 text-gray-500"
-                                            }`}
-                                    >
-                                        <Smartphone className="h-5 w-5" />
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="font-semibold">MTN Mobile Money</p>
-                                        <p className="text-xs text-gray-500">Rwanda MoMo / Airtel (RWF only)</p>
-                                    </div>
-                                    {paymentMethod === "momo" && (
-                                        <CheckCircle className="h-5 w-5 text-green-500 ml-auto" />
-                                    )}
-                                </button>
+                        <Button type="submit" size="lg" className="w-full" disabled={authLoading}>
+                            {displayAmount <= 0 && appliedCoupon?.valid ? "Confirm free enrolment" : `Pay ${formatPrice(displayAmount, displayCurrency)}`}
+                        </Button>
+                    </form>
+                )}
 
-                                <button
-                                    type="button"
-                                    onClick={() => CARD_PAYMENT_ENABLED && setPaymentMethod("card")}
-                                    disabled={!CARD_PAYMENT_ENABLED}
-                                    className={`w-full flex items-center gap-3 p-4 rounded-lg border-2 transition-all ${
-                                        !CARD_PAYMENT_ENABLED
-                                            ? "border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed"
-                                            : paymentMethod === "card"
-                                              ? "border-blue-500 bg-blue-50"
-                                              : "border-gray-200 hover:border-gray-300"
-                                    }`}
-                                >
-                                    <div
-                                        className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                                            !CARD_PAYMENT_ENABLED
-                                                ? "bg-gray-100 text-gray-400"
-                                                : paymentMethod === "card"
-                                                  ? "bg-blue-500 text-white"
-                                                  : "bg-gray-100 text-gray-500"
-                                        }`}
-                                    >
-                                        <CreditCard className="h-5 w-5" />
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="font-semibold text-gray-500">Card Payment</p>
-                                        <p className="text-xs text-gray-400">
-                                            {CARD_PAYMENT_ENABLED
-                                                ? "Visa, Mastercard via XentriPay"
-                                                : "Coming soon — use MoMo for now"}
-                                        </p>
-                                    </div>
-                                    {!CARD_PAYMENT_ENABLED && (
-                                        <span className="ml-auto text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
-                                            Soon
-                                        </span>
-                                    )}
-                                    {CARD_PAYMENT_ENABLED && paymentMethod === "card" && (
-                                        <CheckCircle className="h-5 w-5 text-blue-500 ml-auto" />
-                                    )}
-                                </button>
-                            </div>
+                {step === "processing" && <PaymentState animated>This takes a few seconds.</PaymentState>}
 
-                            {needsPhone && (
-                                <div className="space-y-2">
-                                    <Label htmlFor="phone" className="text-sm">
-                                        {paymentMethod === "momo" ? "MTN MoMo Phone Number" : "Phone Number"}
-                                    </Label>
-                                    <div className="relative">
-                                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                                        <Input
-                                            id="phone"
-                                            type="tel"
-                                            placeholder={paymentMethod === "momo" ? "0788123456" : "+1 555 123 4567"}
-                                            value={phone}
-                                            onChange={(e) => setPhone(e.target.value)}
-                                            className="pl-10"
-                                        />
-                                    </div>
-                                    <p className="text-xs text-gray-500">
-                                        {paymentMethod === "momo"
-                                            ? "Rwanda MTN/Airtel number only (e.g. 0788123456 or +250788123456)"
-                                            : "Any phone number — local or international (e.g. +1 555 123 4567)"}
-                                    </p>
-                                </div>
-                            )}
+                {step === "confirming" && (
+                    <PaymentState animated reference={referenceId}>
+                        <span className="block font-semibold text-forest">
+                            {paymentMethod === "momo" ? "Approve the request on your phone" : "Finish on the card checkout page"}
+                        </span>
+                        <span className="mt-1 block">
+                            {gatewayMessage || (paymentMethod === "momo"
+                                ? "Open mobile money and approve the request to complete your purchase."
+                                : "Enter your card details there to confirm your purchase.")}
+                        </span>
+                        <span className="mt-3 block text-muted-foreground" role="status">Waiting for confirmation...</span>
+                    </PaymentState>
+                )}
 
-                            {error && (
-                                <p className="text-sm text-red-600 flex items-center gap-1">
-                                    <XCircle className="h-4 w-4" /> {error}
-                                </p>
-                            )}
+                {step === "success" && (
+                    <PaymentState icon={Check}>
+                        You are enrolled. All the lessons in this {type} are open to you.
+                        <Button size="lg" className="mt-6 w-full" onClick={() => { onOpenChange(false); onSuccess?.(); }}>Start learning</Button>
+                    </PaymentState>
+                )}
 
-                            <Button
-                                className="w-full bg-[#006d2c] hover:bg-[#005523] text-white h-12 text-base"
-                                onClick={handleInitiatePayment}
-                                disabled={authLoading}
-                            >
-                                {displayAmount <= 0 && appliedCoupon?.valid
-                                    ? "Confirm Free Enrolment"
-                                    : `Pay ${formatPrice(displayAmount, displayCurrency)}`}
-                            </Button>
-                        </div>
-                    )}
-
-                    {step === "confirming" && (
-                        <div className="text-center py-6 space-y-4">
-                            <div className="w-16 h-16 rounded-full bg-amber-50 flex items-center justify-center mx-auto border-2 border-amber-200">
-                                {paymentMethod === "momo" ? (
-                                    <Smartphone className="h-8 w-8 text-amber-600" />
-                                ) : (
-                                    <CreditCard className="h-8 w-8 text-amber-600" />
-                                )}
-                            </div>
-                            <p className="font-semibold text-lg">Confirm your payment</p>
-                            {paymentMethod === "momo" ? (
-                                <p className="text-gray-600 text-sm leading-relaxed">
-                                    A payment prompt has been sent to your phone.
-                                    <br />
-                                    <strong>Open MTN MoMo</strong> and approve the request to complete your purchase.
-                                </p>
-                            ) : (
-                                <p className="text-gray-600 text-sm leading-relaxed">
-                                    Complete your payment on the secure card checkout page.
-                                    <br />
-                                    Enter your card details to confirm your purchase.
-                                </p>
-                            )}
-                            {gatewayMessage && (
-                                <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-3 leading-relaxed">
-                                    {gatewayMessage}
-                                </p>
-                            )}
-                            <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
-                                <Loader2 className="h-4 w-4 animate-spin text-green-600" />
-                                Waiting for payment confirmation…
-                            </div>
-                            {referenceId && (
-                                <Badge variant="outline" className="text-xs">
-                                    Ref: {referenceId}
-                                </Badge>
-                            )}
-                            <Badge variant="secondary" className="text-xs">
-                                XentriPay · {paymentMethod === "momo" ? "MoMo" : "Card"}
-                            </Badge>
-                        </div>
-                    )}
-
-                    {step === "processing" && (
-                        <div className="text-center py-6 space-y-4">
-                            <Loader2 className="h-12 w-12 animate-spin text-green-600 mx-auto" />
-                            <p className="font-semibold text-lg">Starting payment…</p>
-                        </div>
-                    )}
-
-                    {step === "success" && (
-                        <div className="text-center py-6 space-y-4">
-                            <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-                                <CheckCircle className="h-10 w-10 text-green-600" />
-                            </div>
-                            <p className="font-semibold text-lg">Payment Complete!</p>
-                            <p className="text-gray-500 text-sm">
-                                You have been enrolled in the {type}. You can now access all course content.
-                            </p>
-                            <Button
-                                className="w-full bg-[#006d2c] hover:bg-[#005523] text-white"
-                                onClick={() => {
-                                    onOpenChange(false);
-                                    onSuccess?.();
-                                }}
-                            >
-                                Start Learning
-                            </Button>
-                        </div>
-                    )}
-
-                    {step === "failed" && (
-                        <div className="text-center py-6 space-y-4">
-                            <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto">
-                                <XCircle className="h-10 w-10 text-red-600" />
-                            </div>
-                            <p className="font-semibold text-lg">Payment Failed</p>
-                            <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-left space-y-1">
-                                <p className="text-sm text-red-700 font-medium">
-                                    {error || "Something went wrong. Please try again."}
-                                </p>
-                                {referenceId && (
-                                    <p className="text-xs text-red-500 font-mono">
-                                        Ref: {referenceId}
-                                    </p>
-                                )}
-                            </div>
-                            <p className="text-xs text-gray-400">
-                                If the problem persists, contact support with the reference above.
-                            </p>
-                            <div className="flex gap-2">
-                                <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
-                                    Cancel
-                                </Button>
-                                <Button
-                                    className="flex-1 bg-[#006d2c] hover:bg-[#005523] text-white"
-                                    onClick={() => {
-                                        setStep("method");
-                                        setError(null);
-                                    }}
-                                >
-                                    Try Again
-                                </Button>
-                            </div>
-                        </div>
-                    )}
-                </div>
+                {step === "failed" && (
+                    <PaymentState icon={X} reference={referenceId}>
+                        <span role="alert" className="block font-medium text-destructive-ink">{error || "Something went wrong. Please try again."}</span>
+                        <span className="mt-1 block">If it keeps happening, contact support{referenceId ? " with the reference below" : ""}.</span>
+                        <span className="mt-6 grid grid-cols-2 gap-3">
+                            <Button size="lg" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                            <Button size="lg" onClick={() => { setStep("method"); setError(null); }}>Try again</Button>
+                        </span>
+                    </PaymentState>
+                )}
             </DialogContent>
         </Dialog>
+    );
+}
+
+function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
+    return <div className="flex items-baseline justify-between gap-4"><dt>{label}</dt><dd>{children}</dd></div>;
+}
+
+/** What happens between pressing Pay and starting the course. */
+function PaymentState({ icon: Icon, animated = false, reference, children }: { icon?: LucideIcon; animated?: boolean; reference?: string | null; children: ReactNode }) {
+    return (
+        <div className="py-4 text-center text-sm leading-6 text-slate-green">
+            {animated && <PlusMark animated className="mx-auto mb-6 h-10" />}
+            {Icon && (
+                <span className={cn("mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-lg", Icon === Check ? "bg-lime text-forest" : "bg-destructive-surface text-destructive")}>
+                    <Icon className="h-6 w-6" aria-hidden />
+                </span>
+            )}
+            <div>{children}</div>
+            {reference && <p className="mt-5 text-meta">Reference {reference}</p>}
+        </div>
     );
 }

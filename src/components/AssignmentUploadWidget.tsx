@@ -144,14 +144,14 @@ export default function AssignmentUploadWidget({ studentId, capstoneProjectId, o
             />
             {file && (
               <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
-                <FileText className="h-4 w-4 text-[#006d2c]" />
+                <FileText className="h-4 w-4 text-forest" />
               </div>
             )}
           </div>
         </div>
         {file && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground bg-green-50 border border-green-200 rounded-md p-2">
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
+          <div className="flex items-center gap-2 text-sm text-muted-foreground bg-success-surface border border-success/30 rounded-md p-2">
+            <CheckCircle2 className="h-4 w-4 text-success" />
             <span className="truncate">{file.name}</span>
             <span className="text-xs">({(file.size / 1024 / 1024).toFixed(2)} MB)</span>
           </div>
@@ -185,7 +185,7 @@ export default function AssignmentUploadWidget({ studentId, capstoneProjectId, o
       <Button 
         onClick={handleUpload} 
         disabled={uploading || !file || !description.trim()} 
-        className="w-full bg-[#006d2c] hover:bg-[#005523]"
+        className="w-full bg-forest hover:bg-primary-hover"
         size="lg"
       >
         {uploading ? (

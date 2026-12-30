@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { beginPaymentSignUp, clearPaymentReturn } from "@/lib/coursePaymentReturn";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Package, BookOpen, Tag, Percent } from "lucide-react";
+import { Package } from "lucide-react";
+import { CatalogueLayout } from "@/components/site/CatalogueLayout";
+import { EmptyState, SkeletonBlock, StatusPill } from "@/components/shell/page";
+import { CourseThumb } from "@/features/learning/CourseThumb";
 import { useAuth } from "@/hooks/useAuth";
 import { formatPrice } from "@/services/paymentService";
 import { PurchaseDialog } from "@/components/PurchaseDialog";
@@ -99,113 +100,65 @@ export default function BrowseBundles() {
         return Math.round(((original - discounted) / original) * 100);
     };
 
+    const claim = (bundle: Bundle) => {
+        if (!user) {
+            navigate(beginPaymentSignUp(`/bundles?bundle=${bundle.id}`));
+            return;
+        }
+        setPurchaseBundle(bundle);
+    };
+
     return (
-        <div className="min-h-screen bg-gray-50">
-            {/* Header */}
-            <div className="bg-gradient-to-r from-[#133223] to-[#006d2c] text-white py-12 px-4">
-                <div className="max-w-6xl mx-auto">
-                    <div className="flex items-center gap-3 mb-4">
-                        <Package className="h-8 w-8" />
-                        <h1 className="text-3xl font-bold">Course Bundles</h1>
-                    </div>
-                    <p className="text-lg text-white/80 max-w-2xl">
-                        Save more by purchasing course bundles! Get multiple courses at a discounted price.
-                    </p>
-                </div>
-            </div>
-
-            {/* Bundles Grid */}
-            <div className="max-w-6xl mx-auto px-4 py-8">
+        <CatalogueLayout title="Course bundles" description="Take several courses together and pay less than buying them one by one.">
+            <div className="grid gap-5 lg:grid-cols-2" aria-busy={loading}>
                 {loading ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {[1, 2, 3].map((i) => (
-                            <div key={i} className="h-80 bg-gray-200 rounded-xl animate-pulse" />
-                        ))}
-                    </div>
+                    [1, 2].map((item) => <SkeletonBlock key={item} className="h-80 rounded-xl" />)
                 ) : bundles.length === 0 ? (
-                    <div className="text-center py-16">
-                        <Package className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                        <h2 className="text-xl font-semibold text-gray-600 mb-2">No bundles available</h2>
-                        <p className="text-gray-500">Check back later for special offers!</p>
-                        <Button onClick={() => navigate("/courses")} className="mt-4 bg-[#006d2c] hover:bg-[#005523]">
-                            Browse Individual Courses
-                        </Button>
-                    </div>
+                    <EmptyState
+                        className="col-span-full"
+                        icon={Package}
+                        title="No bundles available"
+                        description="Check back later, or start with a single course."
+                        action={<Button variant="outline" onClick={() => navigate("/courses")}>Browse courses</Button>}
+                    />
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {bundles.map((bundle) => {
-                            const discount = getDiscount(bundle.original_price, bundle.bundle_price);
-                            return (
-                                <Card
-                                    key={bundle.id}
-                                    className="overflow-hidden hover:shadow-xl transition-all duration-300 border-0 shadow-md group"
-                                >
-                                    {/* Bundle header */}
-                                    <div className="relative bg-gradient-to-br from-purple-600 to-indigo-700 p-6 text-white">
-                                        {discount > 0 && (
-                                            <Badge className="absolute top-3 right-3 bg-amber-500 text-white text-sm font-bold">
-                                                <Percent className="h-3.5 w-3.5 mr-1" />
-                                                {discount}% OFF
-                                            </Badge>
-                                        )}
-                                        <Package className="h-10 w-10 mb-3 opacity-80" />
-                                        <h3 className="text-xl font-bold mb-1">{bundle.title}</h3>
-                                        {bundle.description && (
-                                            <p className="text-sm text-white/75 line-clamp-2">{bundle.description}</p>
-                                        )}
+                    bundles.map((bundle) => {
+                        const discount = getDiscount(bundle.original_price, bundle.bundle_price);
+                        return (
+                            <article key={bundle.id} className="surface flex flex-col overflow-hidden">
+                                <div className="flex-1 p-6 sm:p-7">
+                                    <div className="flex items-start justify-between gap-4">
+                                        <h2 className="font-display text-xl font-semibold leading-snug tracking-[-0.02em] text-forest">{bundle.title}</h2>
+                                        {discount > 0 && <StatusPill tone="lime" className="font-semibold">Save {discount}%</StatusPill>}
                                     </div>
-
-                                    <CardContent className="p-5 space-y-4">
-                                        {/* Included courses */}
-                                        <div>
-                                            <p className="text-xs font-semibold text-gray-500 uppercase mb-2">
-                                                {bundle.courses.length} Courses Included
-                                            </p>
-                                            <div className="space-y-2">
-                                                {bundle.courses.map((course) => (
-                                                    <div key={course.id} className="flex items-center gap-2 text-sm">
-                                                        <BookOpen className="h-4 w-4 text-[#006d2c] flex-shrink-0" />
-                                                        <span className="truncate">{course.title}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        {/* Pricing */}
-                                        <div className="flex items-baseline gap-2">
-                                            <span className="text-2xl font-bold text-[#006d2c]">
-                                                {formatPrice(bundle.bundle_price, bundle.currency)}
-                                            </span>
-                                            {bundle.original_price > bundle.bundle_price && (
-                                                <span className="text-sm text-gray-400 line-through">
-                                                    {formatPrice(bundle.original_price, bundle.currency)}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {/* CTA */}
-                                        <Button
-                                            className="w-full bg-[#006d2c] hover:bg-[#005523] text-white h-11"
-                                            onClick={() => {
-                                                if (!user) {
-                                                    navigate(beginPaymentSignUp(`/bundles?bundle=${bundle.id}`));
-                                                    return;
-                                                }
-                                                setPurchaseBundle(bundle);
-                                            }}
-                                        >
-                                            <Tag className="h-4 w-4 mr-2" />
-                                            Claim Offer
-                                        </Button>
-                                    </CardContent>
-                                </Card>
-                            );
-                        })}
-                    </div>
+                                    {bundle.description && <p className="mt-2 text-[0.9375rem] leading-6 text-muted-foreground">{bundle.description}</p>}
+                                    <h3 className="mt-6 text-sm font-medium text-muted-foreground">
+                                        {bundle.courses.length} {bundle.courses.length === 1 ? "course" : "courses"} included
+                                    </h3>
+                                    <ul className="mt-2 divide-y border-y">
+                                        {bundle.courses.map((course) => (
+                                            <li key={course.id} className="flex items-center gap-3.5 py-3">
+                                                <CourseThumb src={course.thumbnail_url} title={course.title} className="h-11 w-16 shrink-0 rounded-md" />
+                                                <span className="text-[0.9375rem] font-medium leading-5 text-forest">{course.title}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-4 border-t bg-ivory/60 px-6 py-5 sm:px-7">
+                                    <p className="tabular flex items-baseline gap-2.5">
+                                        <span className="font-display text-2xl font-semibold tracking-[-0.025em] text-forest">{formatPrice(bundle.bundle_price, bundle.currency)}</span>
+                                        {bundle.original_price > bundle.bundle_price && (
+                                            <s className="text-sm text-muted-foreground"><span className="sr-only">Usual price </span>{formatPrice(bundle.original_price, bundle.currency)}</s>
+                                        )}
+                                    </p>
+                                    <Button onClick={() => claim(bundle)}>Get this bundle</Button>
+                                </div>
+                            </article>
+                        );
+                    })
                 )}
             </div>
 
-            {/* Purchase Dialog */}
             {purchaseBundle && (
                 <PurchaseDialog
                     open={!!purchaseBundle}
@@ -223,6 +176,6 @@ export default function BrowseBundles() {
                     }}
                 />
             )}
-        </div>
+        </CatalogueLayout>
     );
 }

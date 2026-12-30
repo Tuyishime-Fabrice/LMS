@@ -1,21 +1,20 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
-import { Award, CheckCircle, Search, FileSpreadsheet, ExternalLink, Upload, Users, Clock, X } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import { Award, CheckCircle, FileSpreadsheet, ExternalLink, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import * as XLSX from "xlsx";
+import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import {
+  EmptyState, Field, PageHeader, PageSkeleton, Panel, Person, SearchField, StatStrip, StatusPill, Toolbar,
+} from "@/components/shell/page";
 
 interface EnrolledStudent {
   enrollment_id: string;
@@ -29,6 +28,7 @@ interface EnrolledStudent {
   certificate_id: string | null;
   certificate_status: string | null;
   certificate_url: string | null;
+  certificate_notes: string | null;
 }
 
 interface Course { id: string; title: string; }
@@ -93,7 +93,7 @@ export default function AdminCertificates() {
       // Fetch existing certificates
       const { data: certificates, error: certError } = await supabase
         .from("certificates")
-        .select("id, student_id, course_id, certificate_url, status");
+        .select("id, student_id, course_id, certificate_url, status, notes");
 
       if (certError) throw certError;
 
@@ -118,6 +118,7 @@ export default function AdminCertificates() {
           certificate_id: cert?.id || null,
           certificate_status: cert?.status || null,
           certificate_url: cert?.certificate_url || null,
+          certificate_notes: cert?.notes || null,
         };
       });
 
@@ -152,7 +153,7 @@ export default function AdminCertificates() {
   const handleUploadClick = (student: EnrolledStudent) => {
     setSelectedStudent(student);
     setCertificateUrl(student.certificate_url || "");
-    setNotes("");
+    setNotes(student.certificate_notes || "");
     setUploadedFileName("");
     setShowUploadDialog(true);
   };
@@ -200,14 +201,22 @@ export default function AdminCertificates() {
     }
   };
 
+  const isUpdate = selectedStudent?.certificate_status === "approved";
+  const note = notes.trim() || null;
+  // Changing only the note must not re-issue the certificate or move its dates.
+  const noteOnly = isUpdate && certificateUrl.trim() === (selectedStudent?.certificate_url || "") && note !== (selectedStudent?.certificate_notes || null);
+
   const handleIssueCertificate = async () => {
-    if (!selectedStudent || !certificateUrl.trim()) {
+    if (!selectedStudent || (!noteOnly && !certificateUrl.trim())) {
       toast.error("Please upload or provide a certificate URL");
       return;
     }
     setProcessing(true);
     try {
-      if (selectedStudent.certificate_id) {
+      if (noteOnly) {
+        const { error } = await supabase.from("certificates").update({ notes: note }).eq("id", selectedStudent.certificate_id!);
+        if (error) throw error;
+      } else if (selectedStudent.certificate_id) {
         // Update existing certificate
         const { error } = await supabase
           .from("certificates")
@@ -216,6 +225,7 @@ export default function AdminCertificates() {
             status: "approved",
             approved_at: new Date().toISOString(),
             completion_date: new Date().toISOString(),
+            notes: note,
           })
           .eq("id", selectedStudent.certificate_id);
         if (error) throw error;
@@ -230,11 +240,12 @@ export default function AdminCertificates() {
             status: "approved",
             approved_at: new Date().toISOString(),
             completion_date: new Date().toISOString(),
+            notes: note,
           });
         if (error) throw error;
       }
 
-      toast.success("Certificate issued successfully!");
+      toast.success(noteOnly ? "Note saved" : "Certificate issued successfully!");
       setShowUploadDialog(false);
       setSelectedStudent(null);
       setCertificateUrl("");
@@ -266,283 +277,130 @@ export default function AdminCertificates() {
     toast.success("Exported!");
   };
 
-  if (loading) return <LoadingSpinner />;
+  if (loading) return <AppShell role="admin"><PageSkeleton /></AppShell>;
 
-  const totalStudents = students.length;
   const issuedCount = students.filter((s) => s.certificate_status === "approved").length;
-  const pendingCount = totalStudents - issuedCount;
-
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
-        <AdminSidebar />
-        <div className="flex-1 flex flex-col p-4">
-          <header className="bg-white rounded-2xl shadow mb-6">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-2xl">
-              <div className="flex items-center justify-between flex-wrap gap-4">
-                <div className="flex items-center gap-4">
-                  <SidebarTrigger className="text-white" />
-                  <div className="text-white">
-                    <h1 className="text-2xl font-bold">Certificate Management</h1>
-                    <p className="text-sm opacity-90">View all students and issue certificates</p>
-                  </div>
-                </div>
-                <Button onClick={exportToExcel} className="bg-white text-[#006d2c]" disabled={!filteredStudents.length}>
-                  <FileSpreadsheet className="h-4 w-4 mr-2" />Export
-                </Button>
-              </div>
-            </div>
-          </header>
+    <AppShell role="admin">
+      <PageHeader
+        title="Certificates"
+        description="Issue a certificate to anyone enrolled in a course."
+        actions={<Button variant="outline" onClick={exportToExcel} disabled={!filteredStudents.length}><FileSpreadsheet />Export to Excel</Button>}
+      />
 
-          <main className="flex-1 overflow-auto">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card>
-                  <CardContent className="p-6 flex justify-between items-center">
-                    <div>
-                      <p className="text-sm text-gray-600">Total Students</p>
-                      <p className="text-3xl font-bold text-blue-600">{totalStudents}</p>
-                    </div>
-                    <Users className="h-10 w-10 text-blue-500" />
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-6 flex justify-between items-center">
-                    <div>
-                      <p className="text-sm text-gray-600">Not Issued</p>
-                      <p className="text-3xl font-bold text-orange-600">{pendingCount}</p>
-                    </div>
-                    <Clock className="h-10 w-10 text-orange-500" />
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-6 flex justify-between items-center">
-                    <div>
-                      <p className="text-sm text-gray-600">Certificates Issued</p>
-                      <p className="text-3xl font-bold text-green-600">{issuedCount}</p>
-                    </div>
-                    <CheckCircle className="h-10 w-10 text-green-500" />
-                  </CardContent>
-                </Card>
-              </div>
+      <StatStrip stats={[
+        { label: "Enrolments", value: students.length, onClick: () => setStatusFilter("all") },
+        { label: "Certificates issued", value: issuedCount, onClick: () => setStatusFilter("approved") },
+        { label: "Not issued yet", value: students.length - issuedCount, onClick: () => setStatusFilter("none") },
+      ]} />
 
-              {/* Filters */}
-              <Card>
-                <CardContent className="p-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                      <Input placeholder="Search student or course..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" />
-                    </div>
-                    <Select value={selectedCourse} onValueChange={setSelectedCourse}>
-                      <SelectTrigger><SelectValue placeholder="All Courses" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Courses</SelectItem>
-                        {courses.map((c) => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
-                      <SelectTrigger><SelectValue placeholder="All Status" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Status</SelectItem>
-                        <SelectItem value="none">Not Issued</SelectItem>
-                        <SelectItem value="approved">Issued</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </CardContent>
-              </Card>
+      <Toolbar>
+        <SearchField placeholder="Search by student or course" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+        <Select value={selectedCourse} onValueChange={setSelectedCourse}>
+          <SelectTrigger className="w-full sm:w-64" aria-label="Course"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All courses</SelectItem>
+            {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-full sm:w-44" aria-label="Certificate"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="none">Not issued</SelectItem>
+            <SelectItem value="approved">Issued</SelectItem>
+          </SelectContent>
+        </Select>
+      </Toolbar>
 
-              {/* Students Table */}
-              <Card>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Student</TableHead>
-                        <TableHead>Course</TableHead>
-                        <TableHead>Teacher</TableHead>
-                        <TableHead>Enrolled</TableHead>
-                        <TableHead>Certificate</TableHead>
-                        <TableHead>Action</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {!filteredStudents.length ? (
-                        <TableRow>
-                          <TableCell colSpan={6} className="text-center py-8 text-gray-500">
-                            No students found
-                          </TableCell>
-                        </TableRow>
-                      ) : filteredStudents.map((s) => (
-                        <TableRow key={s.enrollment_id}>
-                          <TableCell>
-                            <p className="font-medium">{s.student_name}</p>
-                            <p className="text-sm text-gray-500">{s.student_email}</p>
-                          </TableCell>
-                          <TableCell>
-                            <p className="font-medium text-sm">{s.course_title}</p>
-                          </TableCell>
-                          <TableCell>
-                            <p className="text-sm text-gray-600">{s.teacher_name}</p>
-                          </TableCell>
-                          <TableCell>
-                            <p className="text-sm text-gray-500">
-                              {s.enrolled_at ? new Date(s.enrolled_at).toLocaleDateString() : "-"}
-                            </p>
-                          </TableCell>
-                          <TableCell>
-                            {s.certificate_status === "approved" ? (
-                              <div className="flex items-center gap-2">
-                                <Badge className="bg-green-100 text-green-800">Issued</Badge>
-                                {s.certificate_url && (
-                                  <a href={s.certificate_url} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">
-                                    <ExternalLink className="h-3.5 w-3.5" />
-                                  </a>
-                                )}
-                              </div>
-                            ) : (
-                              <Badge className="bg-gray-100 text-gray-600">Not Issued</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Button
-                              size="sm"
-                              onClick={() => handleUploadClick(s)}
-                              className={s.certificate_status === "approved" ? "bg-blue-600 hover:bg-blue-700" : "bg-[#006d2c] hover:bg-[#005522]"}
-                            >
-                              <Upload className="h-4 w-4 mr-1" />
-                              {s.certificate_status === "approved" ? "Update" : "Issue"}
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </div>
-          </main>
-        </div>
-      </div>
+      <Panel flush>
+        {filteredStudents.length === 0 ? (
+          <EmptyState bare icon={Award} title="No students found" description="Try another name, course or status." />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Course</TableHead>
+                <TableHead>Enrolled</TableHead>
+                <TableHead>Certificate</TableHead>
+                <TableHead><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredStudents.map((s) => {
+                const issued = s.certificate_status === "approved";
+                return (
+                  <TableRow key={s.enrollment_id}>
+                    <TableCell><Person name={s.student_name} detail={s.student_email} /></TableCell>
+                    <TableCell className="min-w-52">
+                      <p className="font-medium text-forest">{s.course_title}</p>
+                      <p className="text-meta">{s.teacher_name}</p>
+                    </TableCell>
+                    <TableCell className="tabular whitespace-nowrap text-muted-foreground">{s.enrolled_at ? format(new Date(s.enrolled_at), "d MMM yyyy") : "–"}</TableCell>
+                    <TableCell><StatusPill tone={issued ? "green" : "neutral"}>{issued ? "Issued" : "Not issued"}</StatusPill></TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-1">
+                        {issued && s.certificate_url && (
+                          <Button asChild size="sm" variant="ghost">
+                            <a href={s.certificate_url} target="_blank" rel="noreferrer">Open<ExternalLink /></a>
+                          </Button>
+                        )}
+                        <Button size="sm" variant="outline" onClick={() => handleUploadClick(s)}>{issued ? "Replace" : "Issue"}</Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
 
-      {/* Upload Certificate Dialog */}
       <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-[#006d2c]" />
-              Issue Certificate
-            </DialogTitle>
-            <DialogDescription>
-              Upload a certificate for <strong>{selectedStudent?.student_name}</strong> in <strong>{selectedStudent?.course_title}</strong>
-            </DialogDescription>
+            <DialogTitle>{isUpdate ? "Replace certificate" : "Issue certificate"}</DialogTitle>
+            <DialogDescription>{selectedStudent?.course_title}</DialogDescription>
           </DialogHeader>
+          <div className="space-y-5">
+            <Person name={selectedStudent?.student_name} detail={selectedStudent?.student_email} size="md" />
 
-          <div className="space-y-5 py-4">
-            {/* Student Info */}
-            <div className="bg-gray-50 rounded-lg p-3 space-y-1">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Student:</span>
-                <span className="font-medium">{selectedStudent?.student_name}</span>
+            <input ref={fileInputRef} type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={handleFileUpload} className="hidden" />
+            {uploadedFileName && !uploading ? (
+              <div className="flex items-center gap-3 rounded-lg border bg-leaf/50 px-4 py-3">
+                <CheckCircle className="h-5 w-5 shrink-0 text-success" aria-hidden />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-forest">{uploadedFileName}</span>
+                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Remove file" onClick={() => { setUploadedFileName(""); setCertificateUrl(""); }}><X /></Button>
               </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Email:</span>
-                <span className="font-medium">{selectedStudent?.student_email}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Course:</span>
-                <span className="font-medium">{selectedStudent?.course_title}</span>
-              </div>
-            </div>
-
-            {/* File Upload */}
-            <div>
-              <Label className="text-sm font-medium mb-2 block">Upload Certificate (PDF/Image)</Label>
-              <div
-                className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-[#006d2c] hover:bg-green-50/50 transition-colors"
+            ) : (
+              <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="flex w-full flex-col items-center rounded-lg border border-dashed border-eucalyptus/60 px-6 py-7 text-center transition-colors hover:border-forest hover:bg-leaf/50 disabled:opacity-60"
               >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-                {uploading ? (
-                  <div className="text-sm text-gray-500">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#006d2c] mx-auto mb-2" />
-                    Uploading...
-                  </div>
-                ) : uploadedFileName ? (
-                  <div className="flex items-center justify-center gap-2 text-green-700">
-                    <CheckCircle className="h-5 w-5" />
-                    <span className="text-sm font-medium">{uploadedFileName}</span>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); setUploadedFileName(""); setCertificateUrl(""); }}
-                      className="ml-1 text-gray-400 hover:text-red-500"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                    <p className="text-sm text-gray-600">Click to upload certificate file</p>
-                    <p className="text-xs text-gray-400 mt-1">PDF, PNG, or JPG (max 10MB)</p>
-                  </>
-                )}
-              </div>
-            </div>
+                <Upload className="mb-2.5 h-5 w-5 text-eucalyptus" aria-hidden />
+                <span className="text-sm font-semibold text-forest">{uploading ? "Uploading..." : "Choose a certificate file"}</span>
+                <span className="mt-0.5 text-meta">PDF, PNG or JPG, up to 10 MB</span>
+              </button>
+            )}
 
-            {/* OR separator */}
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-gray-200" />
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="px-3 bg-white text-gray-400">OR paste URL</span>
-              </div>
-            </div>
-
-            {/* URL Input */}
-            <div>
-              <Label className="text-sm font-medium">Certificate URL</Label>
-              <Input
-                placeholder="https://..."
-                value={certificateUrl}
-                onChange={(e) => setCertificateUrl(e.target.value)}
-                className="mt-1"
-              />
-            </div>
-
-            {/* Notes */}
-            <div>
-              <Label className="text-sm font-medium">Notes (Optional)</Label>
-              <Textarea
-                placeholder="Any notes about this certificate..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={2}
-                className="mt-1"
-              />
-            </div>
+            <Field label="Or paste a link" htmlFor="certificate-url">
+              <Input id="certificate-url" placeholder="https://" value={certificateUrl} onChange={(event) => setCertificateUrl(event.target.value)} />
+            </Field>
+            <Field label="Notes (optional)" htmlFor="certificate-notes">
+              <Textarea id="certificate-notes" rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
+            </Field>
           </div>
-
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowUploadDialog(false)}>Cancel</Button>
-            <Button
-              onClick={handleIssueCertificate}
-              disabled={processing || !certificateUrl.trim() || uploading}
-              className="bg-[#006d2c] hover:bg-[#005522]"
-            >
-              {processing ? "Issuing..." : selectedStudent?.certificate_status === "approved" ? "Update Certificate" : "Issue Certificate"}
+            <Button onClick={handleIssueCertificate} disabled={processing || uploading || (!noteOnly && !certificateUrl.trim())}>
+              {processing ? "Saving..." : noteOnly ? "Save note" : isUpdate ? "Replace certificate" : "Issue certificate"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </SidebarProvider>
+    </AppShell>
   );
 }

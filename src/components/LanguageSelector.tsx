@@ -23,7 +23,7 @@ export const LanguageSelector = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-9 gap-1.5 px-2.5 text-muted-foreground hover:text-forest" aria-label={t("shell.language", "Language")}>
+        <Button variant="ghost" size="sm" className="h-9 gap-1.5 px-2.5 text-slate-green hover:text-forest" aria-label={t("shell.language", "Language")}>
           <Languages className="!size-[1.125rem]" />
           <span className="text-xs font-semibold uppercase">{current}</span>
         </Button>

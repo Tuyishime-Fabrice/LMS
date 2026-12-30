@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { AuthLayout } from "@/components/auth/AuthLayout";
+import { PasswordInput } from "@/components/ui/password-input";
+import { Field, SkeletonBlock } from "@/components/shell/page";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -16,8 +14,6 @@ const ResetPassword = () => {
   const [loading, setLoading] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [sessionError, setSessionError] = useState("");
 
   useEffect(() => {
@@ -100,109 +96,34 @@ const ResetPassword = () => {
     }
   };
 
+  if (checkingSession) {
+    return (
+      <AuthLayout title="Create a new password" lead="Checking your reset link...">
+        <div className="space-y-4" aria-busy="true"><SkeletonBlock className="h-11" /><SkeletonBlock className="h-11" /></div>
+      </AuthLayout>
+    );
+  }
+
+  if (!hasRecoverySession) {
+    return (
+      <AuthLayout title="This reset link does not work" lead={sessionError} backTo="/auth" backLabel="Back to sign in">
+        <Button size="lg" className="w-full" onClick={() => navigate("/forgot-password")}>Request a new reset link</Button>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-10">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-3">
-          <Button
-            type="button"
-            variant="ghost"
-            className="w-fit px-0 text-gray-600 hover:text-[#006d2c]"
-            onClick={() => navigate("/auth")}
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to login
-          </Button>
-          <div className="space-y-1">
-            <CardTitle className="text-2xl">Create a new password</CardTitle>
-            <CardDescription>
-              Choose a new password for your DataPlus account.
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {checkingSession ? (
-            <div className="py-8 text-center">
-              <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-2 border-gray-300 border-t-[#006d2c]" />
-              <p className="text-sm text-gray-600">Verifying reset link...</p>
-            </div>
-          ) : !hasRecoverySession ? (
-            <>
-              <Alert variant="destructive">
-                <LockKeyhole className="h-4 w-4" />
-                <AlertTitle>Reset link unavailable</AlertTitle>
-                <AlertDescription>{sessionError}</AlertDescription>
-              </Alert>
-              <Button
-                type="button"
-                className="w-full bg-black hover:bg-[#006d2c] text-white"
-                onClick={() => navigate("/forgot-password")}
-              >
-                Request a new reset link
-              </Button>
-            </>
-          ) : (
-            <form onSubmit={handleUpdatePassword} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="new-password">New password</Label>
-                <div className="relative">
-                  <Input
-                    id="new-password"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    autoComplete="new-password"
-                    minLength={6}
-                    required
-                    className="pr-11"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((value) => !value)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="confirm-new-password">Confirm new password</Label>
-                <div className="relative">
-                  <Input
-                    id="confirm-new-password"
-                    type={showConfirmPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                    autoComplete="new-password"
-                    minLength={6}
-                    required
-                    className="pr-11"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword((value) => !value)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
-                  >
-                    {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full bg-black hover:bg-[#006d2c] text-white"
-              >
-                {loading ? "Updating..." : "Update password"}
-              </Button>
-            </form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <AuthLayout title="Create a new password" lead="Use at least 6 characters." backTo="/auth" backLabel="Back to sign in">
+      <form onSubmit={handleUpdatePassword} className="space-y-5">
+        <Field label="New password" htmlFor="new-password">
+          <PasswordInput id="new-password" autoComplete="new-password" className="h-11" minLength={6} required value={password} onChange={(event) => setPassword(event.target.value)} />
+        </Field>
+        <Field label="Confirm new password" htmlFor="confirm-new-password">
+          <PasswordInput id="confirm-new-password" autoComplete="new-password" className="h-11" minLength={6} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+        </Field>
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>{loading ? "Updating..." : "Update password"}</Button>
+      </form>
+    </AuthLayout>
   );
 };
 

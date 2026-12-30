@@ -1,13 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
-import { Check, X, Clock, User, Calendar } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -17,8 +12,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { AppShell } from "@/components/shell/AppShell";
+import { format } from "date-fns";
+import { EmptyState, Field, PageHeader, PageSkeleton } from "@/components/shell/page";
+import { CourseThumb } from "@/features/learning/CourseThumb";
 
 interface PendingCourseUpdate {
   course_id: string;
@@ -132,152 +130,52 @@ const AdminCourseUpdates = () => {
     }
   };
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  if (loading) return <AppShell role="admin"><PageSkeleton stats={false} /></AppShell>;
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-        <AdminSidebar pendingCourseUpdates={pendingUpdates.length} />
+    <AppShell role="admin">
+      <PageHeader title="Course updates" description="Changes to published courses that need your approval." />
 
-        <div className="flex-1 flex flex-col overflow-hidden p-4">
-          <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <SidebarTrigger className="text-white" />
-                  <div className="text-white">
-                    <h1 className="text-3xl font-bold mb-1">Course Update Approvals</h1>
-                    <p className="text-white/90 text-sm">Review and approve course updates</p>
-                  </div>
+      {pendingUpdates.length === 0 ? (
+        <EmptyState icon={Check} title="All caught up" description="Updates that teachers send for review appear here." />
+      ) : (
+        <ul className="surface divide-y">
+          {pendingUpdates.map((course) => (
+            <li key={course.course_id} className="flex flex-col gap-5 px-5 py-5 sm:px-6 lg:flex-row lg:items-center">
+              <div className="flex min-w-0 flex-1 items-start gap-4">
+                <CourseThumb src={course.thumbnail_url} title={course.course_title} className="h-16 w-24 shrink-0 rounded-lg" />
+                <div className="min-w-0">
+                  <h2 className="text-card-title">{course.course_title}</h2>
+                  <p className="text-meta">{course.teacher_name} · {format(new Date(course.update_submitted_at), "d MMM yyyy")}</p>
+                  {course.update_notes && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-green">{course.update_notes}</p>}
                 </div>
-                <Badge variant="secondary" className="text-lg px-4 py-2">
-                  {pendingUpdates.length} Pending
-                </Badge>
               </div>
-            </div>
-          </header>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => handleApprove(course)} disabled={processing}><Check />Approve</Button>
+                <Button size="sm" variant="outline" onClick={() => { setSelectedCourse(course); setShowRejectDialog(true); }} disabled={processing}>Reject</Button>
+                <Button size="sm" variant="ghost" onClick={() => navigate(`/course/${course.course_id}`)}>View course</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
-          <main className="flex-1 overflow-y-auto px-2">
-            <div className="max-w-7xl mx-auto">
-              {pendingUpdates.length === 0 ? (
-                <Card>
-                  <CardContent className="py-16 text-center">
-                    <Check className="h-16 w-16 text-green-500 mx-auto mb-4" />
-                    <h3 className="text-xl font-semibold mb-2">All Caught Up!</h3>
-                    <p className="text-gray-600">No pending course updates at the moment</p>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {pendingUpdates.map((course) => (
-                    <Card key={course.course_id} className="hover:shadow-xl transition-shadow">
-                      <CardHeader>
-                        <div className="flex items-start gap-4">
-                          {course.thumbnail_url && (
-                            <img
-                              src={course.thumbnail_url}
-                              alt={course.course_title}
-                              className="w-24 h-24 object-cover rounded-lg"
-                            />
-                          )}
-                          <div className="flex-1">
-                            <CardTitle className="text-xl mb-2">{course.course_title}</CardTitle>
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <User className="h-4 w-4" />
-                                {course.teacher_name}
-                              </div>
-                              <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <Calendar className="h-4 w-4" />
-                                Updated {new Date(course.update_submitted_at).toLocaleDateString()}
-                              </div>
-                              {course.update_notes && (
-                                <div className="mt-2 p-2 bg-blue-50 rounded text-sm">
-                                  <p className="font-semibold text-blue-900">Update Notes:</p>
-                                  <p className="text-blue-800">{course.update_notes}</p>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="flex gap-3">
-                          <Button
-                            onClick={() => handleApprove(course)}
-                            disabled={processing}
-                            className="flex-1 bg-green-600 hover:bg-green-700"
-                          >
-                            <Check className="h-4 w-4 mr-2" />
-                            Approve Update
-                          </Button>
-                          <Button
-                            onClick={() => {
-                              setSelectedCourse(course);
-                              setShowRejectDialog(true);
-                            }}
-                            disabled={processing}
-                            variant="destructive"
-                            className="flex-1"
-                          >
-                            <X className="h-4 w-4 mr-2" />
-                            Reject
-                          </Button>
-                        </div>
-                        <Button
-                          onClick={() => navigate(`/course/${course.course_id}`)}
-                          variant="outline"
-                          className="w-full mt-2"
-                        >
-                          View Course Details
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
-          </main>
-        </div>
-      </div>
-
-      {/* Reject Dialog */}
       <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reject Course Update</DialogTitle>
-            <DialogDescription>
-              Provide feedback for why this update to "{selectedCourse?.course_title}" is being rejected
-            </DialogDescription>
+            <DialogTitle>Reject this update?</DialogTitle>
+            <DialogDescription>Tell the teacher what to change in {selectedCourse?.course_title}.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Rejection Reason</Label>
-              <Textarea
-                placeholder="Explain why this course update is being rejected..."
-                value={reviewNotes}
-                onChange={(e) => setReviewNotes(e.target.value)}
-                rows={4}
-              />
-            </div>
-          </div>
+          <Field label="Reason" htmlFor="reject-reason" required>
+            <Textarea id="reject-reason" rows={4} value={reviewNotes} onChange={(event) => setReviewNotes(event.target.value)} />
+          </Field>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowRejectDialog(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleReject}
-              disabled={processing || !reviewNotes.trim()}
-            >
-              Reject Update
-            </Button>
+            <Button variant="outline" onClick={() => setShowRejectDialog(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleReject} disabled={processing || !reviewNotes.trim()}>Reject update</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </SidebarProvider>
+    </AppShell>
   );
 };
 

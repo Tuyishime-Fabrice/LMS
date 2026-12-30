@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -29,11 +26,15 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { Package, Plus, Pencil, Trash2, BookOpen, X } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 import { formatPrice } from "@/services/paymentService";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
 import { useToast } from "@/hooks/use-toast";
+import { AppShell } from "@/components/shell/AppShell";
+import { ConfirmDialog } from "@/components/shell/ConfirmDialog";
+import { Package } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DialogFooter } from "@/components/ui/dialog";
+import { EmptyState, Field, PageHeader, PageSkeleton, Panel } from "@/components/shell/page";
 
 interface Course {
     id: string;
@@ -227,7 +228,6 @@ export default function AdminBundles() {
     };
 
     const deleteBundle = async (bundleId: string) => {
-        if (!confirm("Are you sure you want to delete this bundle?")) return;
         try {
             const { error } = await supabase.from("course_bundles").delete().eq("id", bundleId);
             if (error) throw error;
@@ -244,212 +244,117 @@ export default function AdminBundles() {
         );
     };
 
-    return (
-        <SidebarProvider>
-            <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-                <AdminSidebar />
-                <div className="flex-1 flex flex-col overflow-hidden p-4">
-                    <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
-                        <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-4">
-                                    <SidebarTrigger className="text-white" />
-                                    <div className="text-white">
-                                        <h1 className="text-3xl font-bold mb-1">Course Bundles</h1>
-                                        <p className="text-white/90 text-sm">Create and manage course bundle offers</p>
-                                    </div>
-                                </div>
-                                <Button onClick={openCreateDialog} variant="secondary" size="sm">
-                                    <Plus className="h-4 w-4 mr-2" />
-                                    Create Bundle
-                                </Button>
-                            </div>
-                        </div>
-                    </header>
-                    <main className="flex-1 overflow-y-auto px-2">
-                        <div className="max-w-7xl mx-auto space-y-6">
+    if (loading && bundles.length === 0) return <AppShell role="admin"><PageSkeleton stats={false} /></AppShell>;
 
-            {/* Bundles Table */}
-            <Card>
-                <CardContent className="p-0">
+    const createButton = <Button onClick={openCreateDialog}><Plus />Create bundle</Button>;
+    const originalPrice = calculateOriginalPrice();
+    const newPrice = Number(bundlePrice);
+
+    return (
+        <AppShell role="admin">
+            <PageHeader title="Bundles" description="Groups of courses sold together for less." actions={createButton} />
+
+            {bundles.length === 0 ? (
+                <EmptyState icon={Package} title="No bundles yet" description="Put two or more courses together at a lower price." action={createButton} />
+            ) : (
+                <Panel flush>
                     <Table>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Bundle</TableHead>
                                 <TableHead>Courses</TableHead>
-                                <TableHead>Original Price</TableHead>
-                                <TableHead>Bundle Price</TableHead>
-                                <TableHead>Discount</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Actions</TableHead>
+                                <TableHead className="text-right">Price</TableHead>
+                                <TableHead>Active</TableHead>
+                                <TableHead><span className="sr-only">Actions</span></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {loading ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-8 text-gray-500">
-                                        Loading bundles...
+                            {bundles.map((bundle) => (
+                                <TableRow key={bundle.id} className="align-top">
+                                    <TableCell className="min-w-56">
+                                        <p className="font-semibold text-forest">{bundle.title}</p>
+                                        {bundle.description && <p className="mt-0.5 line-clamp-2 max-w-sm text-meta">{bundle.description}</p>}
+                                    </TableCell>
+                                    <TableCell className="min-w-60">
+                                        <ul className="space-y-0.5">{bundle.courses.map((course) => <li key={course.id}>{course.title}</li>)}</ul>
+                                    </TableCell>
+                                    <TableCell className="tabular whitespace-nowrap text-right">
+                                        <p className="font-semibold text-forest">{formatPrice(bundle.bundle_price, bundle.currency)}</p>
+                                        <p className="text-meta"><s>{formatPrice(bundle.original_price, bundle.currency)}</s>, {savings(bundle.original_price, bundle.bundle_price)}% off</p>
+                                    </TableCell>
+                                    <TableCell><Switch checked={bundle.is_active} onCheckedChange={() => toggleBundleActive(bundle)} aria-label={`${bundle.title} active`} /></TableCell>
+                                    <TableCell>
+                                        <div className="flex justify-end gap-1">
+                                            <Button size="icon" variant="ghost" className="h-9 w-9" onClick={() => openEditDialog(bundle)} aria-label={`Edit ${bundle.title}`}><Pencil /></Button>
+                                            <ConfirmDialog title={`Delete "${bundle.title}"?`} description="The bundle is no longer sold. Its courses stay as they are." confirmLabel="Delete bundle" onConfirm={() => deleteBundle(bundle.id)}>
+                                                <Button size="icon" variant="ghost" className="h-9 w-9 text-muted-foreground hover:text-destructive" aria-label={`Delete ${bundle.title}`}><Trash2 /></Button>
+                                            </ConfirmDialog>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
-                            ) : bundles.length === 0 ? (
-                                <TableRow>
-                                    <TableCell colSpan={7} className="text-center py-8 text-gray-500">
-                                        No bundles created yet
-                                    </TableCell>
-                                </TableRow>
-                            ) : (
-                                bundles.map((bundle) => {
-                                    const discount = bundle.original_price > 0
-                                        ? Math.round(((bundle.original_price - bundle.bundle_price) / bundle.original_price) * 100)
-                                        : 0;
-                                    return (
-                                        <TableRow key={bundle.id}>
-                                            <TableCell>
-                                                <div>
-                                                    <p className="font-medium">{bundle.title}</p>
-                                                    {bundle.description && (
-                                                        <p className="text-xs text-gray-400 truncate max-w-[200px]">{bundle.description}</p>
-                                                    )}
-                                                </div>
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="space-y-1">
-                                                    {bundle.courses.map((c) => (
-                                                        <div key={c.id} className="flex items-center gap-1 text-xs">
-                                                            <BookOpen className="h-3 w-3 text-gray-400" />
-                                                            <span className="truncate max-w-[150px]">{c.title}</span>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </TableCell>
-                                            <TableCell className="text-sm text-gray-500 line-through">
-                                                {formatPrice(bundle.original_price, bundle.currency)}
-                                            </TableCell>
-                                            <TableCell className="font-bold text-[#006d2c]">
-                                                {formatPrice(bundle.bundle_price, bundle.currency)}
-                                            </TableCell>
-                                            <TableCell>
-                                                <Badge className="bg-amber-100 text-amber-800">{discount}% OFF</Badge>
-                                            </TableCell>
-                                            <TableCell>
-                                                <Switch
-                                                    checked={bundle.is_active}
-                                                    onCheckedChange={() => toggleBundleActive(bundle)}
-                                                />
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="flex gap-1">
-                                                    <Button size="sm" variant="ghost" onClick={() => openEditDialog(bundle)}>
-                                                        <Pencil className="h-4 w-4" />
-                                                    </Button>
-                                                    <Button size="sm" variant="ghost" className="text-red-500" onClick={() => deleteBundle(bundle.id)}>
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    );
-                                })
-                            )}
+                            ))}
                         </TableBody>
                     </Table>
-                </CardContent>
-            </Card>
-                        </div>
-                    </main>
-                </div>
-            </div>
+                </Panel>
+            )}
 
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+                <DialogContent className="sm:max-w-xl">
                     <DialogHeader>
-                        <DialogTitle>{editingBundle ? "Edit Bundle" : "Create Bundle"}</DialogTitle>
-                        <DialogDescription>
-                            {editingBundle ? "Update bundle details" : "Combine courses into a discounted bundle"}
-                        </DialogDescription>
+                        <DialogTitle>{editingBundle ? "Edit bundle" : "Create bundle"}</DialogTitle>
+                        <DialogDescription>Choose at least two courses and set one price for all of them.</DialogDescription>
                     </DialogHeader>
-
-                    <div className="space-y-4">
-                        <div>
-                            <Label>Bundle Title</Label>
-                            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Data Science Starter Pack" />
-                        </div>
-
-                        <div>
-                            <Label>Description (optional)</Label>
-                            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe what's included..." rows={2} />
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <Label>Bundle Price</Label>
-                                <Input type="number" value={bundlePrice} onChange={(e) => setBundlePrice(e.target.value)} placeholder="0" />
+                    <div className="space-y-5">
+                        <Field label="Title" htmlFor="bundle-title" required>
+                            <Input id="bundle-title" placeholder="e.g. Data science starter pack" value={title} onChange={(event) => setTitle(event.target.value)} />
+                        </Field>
+                        <Field label="Description" htmlFor="bundle-description">
+                            <Textarea id="bundle-description" rows={2} placeholder="What the bundle covers and who it is for" value={description} onChange={(event) => setDescription(event.target.value)} />
+                        </Field>
+                        <fieldset>
+                            <legend className="mb-2 flex w-full items-baseline justify-between text-sm font-semibold text-forest">
+                                Courses<span className="tabular font-normal text-muted-foreground">{selectedCourseIds.length} selected</span>
+                            </legend>
+                            <div className="max-h-56 divide-y overflow-y-auto rounded-lg border">
+                                {allCourses.map((course) => (
+                                    <label key={course.id} className="flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-leaf/50 has-[[data-state=checked]]:bg-leaf/50">
+                                        <Checkbox checked={selectedCourseIds.includes(course.id)} onCheckedChange={() => toggleCourseSelection(course.id)} />
+                                        <span className="min-w-0 flex-1 truncate text-sm text-forest">{course.title}</span>
+                                        <span className="tabular text-meta">{course.is_free ? "Free" : formatPrice(course.price, course.currency)}</span>
+                                    </label>
+                                ))}
                             </div>
-                            <div>
-                                <Label>Currency</Label>
+                        </fieldset>
+                        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+                            <Field label="Bundle price" htmlFor="bundle-price" required>
+                                <Input id="bundle-price" type="number" placeholder="0" value={bundlePrice} onChange={(event) => setBundlePrice(event.target.value)} />
+                            </Field>
+                            <Field label="Currency" htmlFor="bundle-currency">
                                 <Select value={currency} onValueChange={setCurrency}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
+                                    <SelectTrigger id="bundle-currency"><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="RWF">RWF</SelectItem>
                                         <SelectItem value="USD">USD</SelectItem>
                                     </SelectContent>
                                 </Select>
-                            </div>
+                            </Field>
                         </div>
-
-                        {/* Course selector */}
-                        <div>
-                            <Label>Select Courses (min. 2)</Label>
-                            <div className="border rounded-lg mt-1 max-h-48 overflow-y-auto">
-                                {allCourses.map((course) => (
-                                    <label
-                                        key={course.id}
-                                        className={`flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-gray-50 border-b last:border-0 ${selectedCourseIds.includes(course.id) ? "bg-green-50" : ""
-                                            }`}
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={selectedCourseIds.includes(course.id)}
-                                            onChange={() => toggleCourseSelection(course.id)}
-                                            className="rounded"
-                                        />
-                                        <span className="flex-1 text-sm">{course.title}</span>
-                                        <span className="text-xs text-gray-400">
-                                            {course.is_free ? "Free" : formatPrice(course.price, course.currency)}
-                                        </span>
-                                    </label>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Price summary */}
                         {selectedCourseIds.length >= 2 && bundlePrice && (
-                            <div className="bg-green-50 p-3 rounded-lg text-sm space-y-1">
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Original total:</span>
-                                    <span className="line-through text-gray-400">{formatPrice(calculateOriginalPrice(), currency)}</span>
-                                </div>
-                                <div className="flex justify-between font-bold text-[#006d2c]">
-                                    <span>Bundle price:</span>
-                                    <span>{formatPrice(Number(bundlePrice), currency)}</span>
-                                </div>
-                                <div className="flex justify-between text-amber-600 font-medium">
-                                    <span>Savings:</span>
-                                    <span>
-                                        {calculateOriginalPrice() > 0
-                                            ? `${Math.round(((calculateOriginalPrice() - Number(bundlePrice)) / calculateOriginalPrice()) * 100)}% OFF`
-                                            : "—"}
-                                    </span>
-                                </div>
-                            </div>
+                            <p className="tabular rounded-lg bg-leaf px-4 py-3 text-sm leading-6 text-forest" aria-live="polite">
+                                Bought separately: {formatPrice(originalPrice, currency)}. {originalPrice > newPrice && <strong className="font-semibold">Students save {savings(originalPrice, newPrice)}%.</strong>}
+                            </p>
                         )}
-
-                        <Button onClick={handleSaveBundle} className="w-full bg-[#006d2c] hover:bg-[#005523]">
-                            {editingBundle ? "Update Bundle" : "Create Bundle"}
-                        </Button>
                     </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
+                        <Button onClick={handleSaveBundle}>{editingBundle ? "Save changes" : "Create bundle"}</Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </SidebarProvider>
+        </AppShell>
     );
+}
+
+function savings(original: number, price: number) {
+    return original > 0 ? Math.round(((original - price) / original) * 100) : 0;
 }

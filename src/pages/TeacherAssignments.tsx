@@ -3,23 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { TeacherSidebar } from "@/components/TeacherSidebar";
-import { TeacherHeader } from "@/components/TeacherHeader";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { 
-  FileText, 
-  CheckCircle2, 
-  Clock, 
-  Users, 
-  Eye,
-  AlertCircle,
-  Download,
-  ExternalLink,
-  Paperclip
-} from "lucide-react";
+import { FileText, CheckCircle2, Eye, Download, ExternalLink, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import {
   Select,
@@ -41,11 +25,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import LoadingSpinner from "@/components/LoadingSpinner";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { MessageSquare, Send } from "lucide-react";
 import { isViewableSubmissionFile } from "@/lib/submissionFiles";
+import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import {
+  EmptyState, Field, PageHeader, PageSkeleton, Person, StatStrip, StatusPill, TabCount,
+} from "@/components/shell/page";
+import { useDateLocale } from "@/features/learning/hooks";
 
 interface Course {
   id: string;
@@ -91,6 +79,7 @@ interface EnrolledStudent {
 const TeacherAssignments = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const locale = useDateLocale();
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
@@ -245,9 +234,6 @@ const TeacherAssignments = () => {
         return new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime();
       });
 
-      console.log("Assignment submissions found:", assignmentSubmissions.length);
-      console.log("Capstone submissions found:", capstoneSubmissions.length);
-      console.log("Total submissions:", allSubmissions.length);
       
       setSubmissions(allSubmissions);
     } catch (error: any) {
@@ -373,8 +359,6 @@ const TeacherAssignments = () => {
       const isAssignment = 'lesson_id' in submission;
       const tableName = isAssignment ? "assignment_submissions" : "capstone_submissions";
 
-      console.log(`Updating grade/feedback in ${tableName} for submission ${submissionId}`);
-
       const updatePayload: any = { graded_at: new Date().toISOString() };
       if (grade !== undefined) updatePayload.grade = grade;
       if (feedbackText?.trim()) updatePayload.feedback = feedbackText.trim();
@@ -401,681 +385,216 @@ const TeacherAssignments = () => {
     }
   };
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  if (loading) return <AppShell role="teacher"><PageSkeleton /></AppShell>;
 
   const studentsWhoHaventSubmitted = getStudentsWhoHaventSubmitted();
   const submittedCount = submissions.length;
-  const notSubmittedCount = studentsWhoHaventSubmitted.length;
   const totalStudents = enrolledStudents.length;
+  const gradedCount = submissions.filter((submission) => submission.grade !== null).length;
+  const isCapstone = (submission: Submission) => 'capstone_project_id' in submission;
+  const submittedOn = (date: string) => format(new Date(date), "d MMM yyyy, HH:mm", { locale });
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
-        <TeacherSidebar />
+    <AppShell role="teacher">
+      <PageHeader
+        title={t('assignments.assignments')}
+        description={t('teacher.assignments.trackSubmissions')}
+        actions={courses.length > 0 && (
+          <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+            <SelectTrigger className="w-full sm:w-80" aria-label={t('teacher.assignments.selectCourse')}>
+              <SelectValue placeholder={t('teacher.assignments.selectCourse')} />
+            </SelectTrigger>
+            <SelectContent>
+              {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
+      />
 
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <TeacherHeader 
-            title={t('assignments.assignments')}
-            subtitle={t('teacher.assignments.trackSubmissions')}
-          />
+      {courses.length === 0 ? (
+        <EmptyState
+          icon={FileText}
+          title={t('teacher.assignments.noCoursesFound')}
+          action={<Button onClick={() => navigate("/create-course")}>{t('teacher.assignments.createFirstCourse')}</Button>}
+        />
+      ) : selectedCourseId && (
+        <>
+          <StatStrip stats={[
+            { label: t('teacher.assignments.totalStudents'), value: totalStudents },
+            {
+              label: t('teacher.assignments.submitted'),
+              value: submittedCount,
+              hint: `${totalStudents > 0 ? Math.round((submittedCount / totalStudents) * 100) : 0}% ${t('teacher.assignments.completion')}`,
+            },
+            { label: t('teacher.assignments.graded'), value: gradedCount },
+            {
+              label: t('teacher.assignments.notGraded'),
+              value: submittedCount - gradedCount,
+              tone: submittedCount > gradedCount ? "attention" : "default",
+            },
+          ]} />
 
-          <main className="flex-1 overflow-y-auto p-4">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Course Selector */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('teacher.assignments.selectCourse')}</CardTitle>
-                  <CardDescription>
-                    {t('teacher.assignments.chooseToView')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {courses.length === 0 ? (
-                    <div className="text-center py-8">
-                      <FileText className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                      <p className="text-gray-600">{t('teacher.assignments.noCoursesFound')}</p>
-                      <Button
-                        onClick={() => navigate("/create-course")}
-                        className="mt-4 bg-[#006d2c] hover:bg-[#005523]"
-                      >
-                        {t('teacher.assignments.createFirstCourse')}
-                      </Button>
-                    </div>
-                  ) : (
-                    <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder={t('teacher.assignments.selectCourse')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {courses.map((course) => (
-                          <SelectItem key={course.id} value={course.id}>
-                            {course.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </CardContent>
-              </Card>
-
-              {selectedCourseId && (
-                <>
-                  {/* Stats Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <Card className="bg-gradient-to-br from-blue-500/10 to-blue-500/5 border-blue-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('teacher.assignments.totalStudents')}</CardTitle>
-                        <Users className="h-4 w-4 text-blue-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{totalStudents}</div>
-                      </CardContent>
-                    </Card>
-
-                    <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-green-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('teacher.assignments.submitted')}</CardTitle>
-                        <CheckCircle2 className="h-4 w-4 text-green-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{submittedCount}</div>
-                        <p className="text-xs text-muted-foreground">
-                          {totalStudents > 0 ? Math.round((submittedCount / totalStudents) * 100) : 0}% {t('teacher.assignments.completion')}
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    <Card className="bg-gradient-to-br from-orange-500/10 to-orange-500/5 border-orange-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('teacher.assignments.notSubmitted')}</CardTitle>
-                        <Clock className="h-4 w-4 text-orange-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{notSubmittedCount}</div>
-                      </CardContent>
-                    </Card>
-
-                    <Card className="bg-gradient-to-br from-purple-500/10 to-purple-500/5 border-purple-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('teacher.assignments.graded')}</CardTitle>
-                        <FileText className="h-4 w-4 text-purple-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">
-                          {submissions.filter(s => s.grade !== null).length}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </div>
-
-                  {/* Assignment Details */}
-                  {capstoneProject ? (
-                    <Card>
-                      <CardHeader>
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <CardTitle className="text-xl">{capstoneProject.title}</CardTitle>
-                            <CardDescription className="mt-2">
-                              {capstoneProject.description}
-                            </CardDescription>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {capstoneProject.due_date && (
-                              <Badge variant="outline" className="flex items-center gap-1">
-                                <Clock className="h-3 w-3" />
-                                Due: {new Date(capstoneProject.due_date).toLocaleDateString()}
-                              </Badge>
-                            )}
-                            <Button
-                              onClick={() => navigate(`/create-course?edit=${selectedCourseId}`)}
-                              className="bg-[#006d2c] hover:bg-[#005523]"
-                            >
-                              {t('teacher.assignments.editAssignment')}
-                            </Button>
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <Tabs defaultValue="submitted" className="w-full">
-                          <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="submitted">
-                              {t('teacher.assignments.submitted')} ({submittedCount})
-                            </TabsTrigger>
-                            <TabsTrigger value="not-submitted">
-                              {t('teacher.assignments.notSubmitted')} ({notSubmittedCount})
-                            </TabsTrigger>
-                          </TabsList>
-
-                          {/* Submitted Tab */}
-                          <TabsContent value="submitted" className="space-y-4 mt-4">
-                            {submissions.length === 0 ? (
-                              <div className="text-center py-12">
-                                <FileText className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                                <p className="text-gray-600">{t('teacher.assignments.noSubmissions')}</p>
-                              </div>
-                            ) : (
-                              submissions.map((submission) => (
-                                <Card key={submission.id} className="hover:shadow-md transition-shadow">
-                                  <CardContent className="p-4">
-                                    <div className="flex items-start justify-between">
-                                      <div className="flex items-start gap-4 flex-1">
-                                        <Avatar className="h-12 w-12">
-                                          {submission.profiles.avatar_url ? (
-                                            <img src={submission.profiles.avatar_url} alt={submission.profiles.full_name} />
-                                          ) : (
-                                            <AvatarFallback className="bg-[#006d2c] text-white">
-                                              {submission.profiles.full_name.charAt(0)}
-                                            </AvatarFallback>
-                                          )}
-                                        </Avatar>
-                                        <div className="flex-1">
-                                          <h4 className="font-semibold">{submission.profiles.full_name}</h4>
-                                          <p className="text-sm text-muted-foreground">{submission.profiles.email}</p>
-                                          <div className="flex items-center gap-2 mt-1">
-                                            <p className="text-xs text-muted-foreground">
-                                              Submitted: {new Date(submission.submitted_at).toLocaleString()}
-                                            </p>
-                                            {'capstone_project_id' in submission && (
-                                              <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-700">
-                                                Capstone
-                                              </Badge>
-                                            )}
-                                            {'lesson_id' in submission && (
-                                              <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-700">
-                                                Assignment
-                                              </Badge>
-                                            )}
-                                          </div>
-                                          {submission.description && (
-                                            <p className="text-sm mt-2 line-clamp-2">{submission.description}</p>
-                                          )}
-                                          {/* Show project links for capstone submissions */}
-                                          {submission.project_links && submission.project_links.length > 0 && (
-                                            <div className="mt-3 space-y-1">
-                                              <p className="text-xs font-semibold text-gray-600">Project Links:</p>
-                                              {submission.project_links.map((link: string, idx: number) => (
-                                                <a
-                                                  key={idx}
-                                                  href={link.startsWith('http') ? link : '#'}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                  onClick={(e) => {
-                                                    if (!link.startsWith('http')) {
-                                                      e.preventDefault();
-                                                      openInGoogleViewer(link);
-                                                    }
-                                                  }}
-                                                  className="text-xs text-blue-600 hover:underline block truncate max-w-md"
-                                                >
-                                                  {link}
-                                                </a>
-                                              ))}
-                                            </div>
-                                          )}
-                                        </div>
-                                      </div>
-                                      <div className="flex flex-col items-end gap-3">
-                                        <div className="flex items-center gap-2">
-                                          {(submission.project_links?.length > 0 || submission.file_url) && (
-                                            <Button
-                                              size="sm"
-                                              variant="outline"
-                                              onClick={() => handleViewSubmission(submission.id)}
-                                              className="hover:bg-blue-50"
-                                            >
-                                              <Eye className="h-4 w-4 mr-1" />
-                                              View
-                                            </Button>
-                                          )}
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <label className="text-xs text-muted-foreground block mb-1">Marks (0-100)</label>
-                                            <Input
-                                              type="number"
-                                              min={0}
-                                              max={100}
-                                              className="w-24 text-center"
-                                              value={editGrades[submission.id] ?? (submission.grade?.toString() || "")}
-                                              onChange={(e) => handleInlineGradeChange(submission.id, e.target.value)}
-                                              placeholder="0"
-                                            />
-                                          </div>
-                                          <Button 
-                                            size="sm" 
-                                            onClick={() => handleSaveInlineGrade(submission.id)}
-                                            className="bg-[#006d2c] hover:bg-[#005523] mt-5"
-                                          >
-                                            <Send className="h-3.5 w-3.5 mr-1" />
-                                            Save
-                                          </Button>
-                                        </div>
-                                        {submission.grade !== null ? (
-                                          <Badge className="bg-green-500">Graded: {submission.grade}/100</Badge>
-                                        ) : (
-                                          <Badge variant="outline" className="text-orange-500 border-orange-500">Not Graded</Badge>
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    {/* Teacher Feedback / Comment Section */}
-                                    <div className="mt-4 pt-4 border-t border-gray-100">
-                                      <div className="flex items-start gap-3">
-                                        <MessageSquare className="h-4 w-4 text-gray-400 mt-2 flex-shrink-0" />
-                                        <div className="flex-1">
-                                          <label className="text-xs font-semibold text-gray-600 block mb-1.5">Feedback / Comment for Student</label>
-                                          <Textarea
-                                            placeholder="Write your feedback here... (e.g. Great work on the UI! Consider improving error handling.)"
-                                            value={editFeedback[submission.id] ?? (submission.feedback || "")}
-                                            onChange={(e) => handleFeedbackChange(submission.id, e.target.value)}
-                                            rows={2}
-                                            className="text-sm resize-none"
-                                          />
-                                        </div>
-                                      </div>
-                                      {submission.feedback && !editFeedback[submission.id] && (
-                                        <div className="mt-2 ml-7 p-2.5 bg-green-50 rounded-lg border border-green-100">
-                                          <p className="text-xs font-semibold text-green-800 mb-0.5">Your previous feedback:</p>
-                                          <p className="text-sm text-green-700">{submission.feedback}</p>
-                                        </div>
-                                      )}
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                              ))
-                            )}
-                          </TabsContent>
-
-                          {/* Not Submitted Tab */}
-                          <TabsContent value="not-submitted" className="space-y-4 mt-4">
-                            {studentsWhoHaventSubmitted.length === 0 ? (
-                              <div className="text-center py-12">
-                                <CheckCircle2 className="h-16 w-16 text-green-500 mx-auto mb-4" />
-                                <p className="text-gray-600 font-semibold">All students have submitted!</p>
-                              </div>
-                            ) : (
-                              studentsWhoHaventSubmitted.map((student) => (
-                                <Card key={student.student_id} className="border-orange-200">
-                                  <CardContent className="p-4">
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex items-center gap-4">
-                                        <Avatar className="h-12 w-12">
-                                          {student.profiles.avatar_url ? (
-                                            <img src={student.profiles.avatar_url} alt={student.profiles.full_name} />
-                                          ) : (
-                                            <AvatarFallback className="bg-gray-500 text-white">
-                                              {student.profiles.full_name.charAt(0)}
-                                            </AvatarFallback>
-                                          )}
-                                        </Avatar>
-                                        <div>
-                                          <h4 className="font-semibold">{student.profiles.full_name}</h4>
-                                          <p className="text-sm text-muted-foreground">{student.profiles.email}</p>
-                                        </div>
-                                      </div>
-                                      <Badge variant="outline" className="text-orange-500 border-orange-500 flex items-center gap-1">
-                                        <AlertCircle className="h-3 w-3" />
-                                        Pending
-                                      </Badge>
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                              ))
-                            )}
-                          </TabsContent>
-                        </Tabs>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <Card>
-                      <CardHeader>
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <CardTitle className="text-xl">Course Assignments</CardTitle>
-                            <CardDescription className="mt-2">
-                              View and grade student assignment submissions
-                            </CardDescription>
-                          </div>
-                          <Button
-                            onClick={() => navigate(`/create-course?edit=${selectedCourseId}`)}
-                            className="bg-[#006d2c] hover:bg-[#005523]"
-                          >
-                            Manage Course
-                          </Button>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <Tabs defaultValue="submitted" className="w-full">
-                          <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="submitted">
-                              Submitted ({submittedCount})
-                            </TabsTrigger>
-                            <TabsTrigger value="not-submitted">
-                              Not Submitted ({notSubmittedCount})
-                            </TabsTrigger>
-                          </TabsList>
-
-                          {/* Submitted Tab */}
-                          <TabsContent value="submitted" className="space-y-4 mt-4">
-                            {submissions.length === 0 ? (
-                              <div className="text-center py-12">
-                                <FileText className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-                                <p className="text-gray-600">No submissions yet</p>
-                                <p className="text-sm text-muted-foreground mt-2">
-                                  Students will see assignments once you add them to the course structure
-                                </p>
-                              </div>
-                            ) : (
-                              submissions.map((submission) => (
-                                <Card key={submission.id} className="hover:shadow-md transition-shadow">
-                                  <CardContent className="p-4">
-                                    <div className="flex items-start justify-between">
-                                      <div className="flex items-start gap-4 flex-1">
-                                        <Avatar className="h-12 w-12">
-                                          {submission.profiles.avatar_url ? (
-                                            <img src={submission.profiles.avatar_url} alt={submission.profiles.full_name} />
-                                          ) : (
-                                            <AvatarFallback className="bg-[#006d2c] text-white">
-                                              {submission.profiles.full_name.charAt(0)}
-                                            </AvatarFallback>
-                                          )}
-                                        </Avatar>
-                                        <div className="flex-1">
-                                          <h4 className="font-semibold">{submission.profiles.full_name}</h4>
-                                          <p className="text-sm text-muted-foreground">{submission.profiles.email}</p>
-                                          <p className="text-xs text-muted-foreground mt-1">
-                                            Submitted: {new Date(submission.submitted_at).toLocaleString()}
-                                          </p>
-                                          {submission.description && (
-                                            <div className="mt-2 p-2 bg-gray-50 rounded border">
-                                              <p className="text-xs font-semibold text-gray-700 mb-1">Student Remarks:</p>
-                                              <p className="text-sm text-gray-600">{submission.description}</p>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </div>
-                                      <div className="flex flex-col items-end gap-3">
-                                        <div className="flex items-center gap-2">
-                                          <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => handleViewSubmission(submission.id)}
-                                            className="hover:bg-blue-50"
-                                          >
-                                            <Eye className="h-4 w-4 mr-1" />
-                                            View
-                                          </Button>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                          <div className="text-right">
-                                            <label className="text-xs text-muted-foreground block mb-1">Marks (0-100)</label>
-                                            <Input
-                                              type="number"
-                                              min={0}
-                                              max={100}
-                                              className="w-24 text-center"
-                                              value={editGrades[submission.id] ?? (submission.grade?.toString() || "")}
-                                              onChange={(e) => handleInlineGradeChange(submission.id, e.target.value)}
-                                              placeholder="0"
-                                            />
-                                          </div>
-                                          <Button 
-                                            size="sm" 
-                                            onClick={() => handleSaveInlineGrade(submission.id)}
-                                            className="bg-[#006d2c] hover:bg-[#005523] mt-5"
-                                          >
-                                            <Send className="h-3.5 w-3.5 mr-1" />
-                                            Save
-                                          </Button>
-                                        </div>
-                                        {submission.grade !== null ? (
-                                          <Badge className="bg-green-500">Graded: {submission.grade}/100</Badge>
-                                        ) : (
-                                          <Badge variant="outline" className="text-orange-500 border-orange-500">Not Graded</Badge>
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    {/* Teacher Feedback / Comment Section */}
-                                    <div className="mt-4 pt-4 border-t border-gray-100">
-                                      <div className="flex items-start gap-3">
-                                        <MessageSquare className="h-4 w-4 text-gray-400 mt-2 flex-shrink-0" />
-                                        <div className="flex-1">
-                                          <label className="text-xs font-semibold text-gray-600 block mb-1.5">Feedback / Comment for Student</label>
-                                          <Textarea
-                                            placeholder="Write your feedback here... (e.g. Great work on the UI! Consider improving error handling.)"
-                                            value={editFeedback[submission.id] ?? (submission.feedback || "")}
-                                            onChange={(e) => handleFeedbackChange(submission.id, e.target.value)}
-                                            rows={2}
-                                            className="text-sm resize-none"
-                                          />
-                                        </div>
-                                      </div>
-                                      {submission.feedback && !editFeedback[submission.id] && (
-                                        <div className="mt-2 ml-7 p-2.5 bg-green-50 rounded-lg border border-green-100">
-                                          <p className="text-xs font-semibold text-green-800 mb-0.5">Your previous feedback:</p>
-                                          <p className="text-sm text-green-700">{submission.feedback}</p>
-                                        </div>
-                                      )}
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                              ))
-                            )}
-                          </TabsContent>
-
-                          {/* Not Submitted Tab */}
-                          <TabsContent value="not-submitted" className="space-y-4 mt-4">
-                            {studentsWhoHaventSubmitted.length === 0 ? (
-                              <div className="text-center py-12">
-                                <CheckCircle2 className="h-16 w-16 text-green-500 mx-auto mb-4" />
-                                <p className="text-gray-600 font-semibold">All students have submitted!</p>
-                              </div>
-                            ) : (
-                              studentsWhoHaventSubmitted.map((student) => (
-                                <Card key={student.student_id} className="border-orange-200">
-                                  <CardContent className="p-4">
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex items-center gap-4">
-                                        <Avatar className="h-12 w-12">
-                                          {student.profiles.avatar_url ? (
-                                            <img src={student.profiles.avatar_url} alt={student.profiles.full_name} />
-                                          ) : (
-                                            <AvatarFallback className="bg-gray-500 text-white">
-                                              {student.profiles.full_name.charAt(0)}
-                                            </AvatarFallback>
-                                          )}
-                                        </Avatar>
-                                        <div>
-                                          <h4 className="font-semibold">{student.profiles.full_name}</h4>
-                                          <p className="text-sm text-muted-foreground">{student.profiles.email}</p>
-                                        </div>
-                                      </div>
-                                      <Badge variant="outline" className="text-orange-500 border-orange-500 flex items-center gap-1">
-                                        <AlertCircle className="h-3 w-3" />
-                                        Pending
-                                      </Badge>
-                                    </div>
-                                  </CardContent>
-                                </Card>
-                              ))
-                            )}
-                          </TabsContent>
-                        </Tabs>
-                      </CardContent>
-                    </Card>
-                  )}
-                </>
-              )}
-            </div>
-          </main>
-        </div>
-      </div>
-
-      {/* View Submission Dialog */}
-      <Dialog open={showViewDialog} onOpenChange={setShowViewDialog}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Submission Details</DialogTitle>
-            <DialogDescription>
-              {viewingSubmission?.profiles.full_name}'s submission
-              {' • '}
-              {'capstone_project_id' in (viewingSubmission || {}) ? 'Capstone Project' : 'Assignment'}
-            </DialogDescription>
-          </DialogHeader>
-          {viewingSubmission && (
-            <div className="space-y-6 py-4">
-              {/* Student Info */}
-              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                <Avatar className="h-10 w-10">
-                  {viewingSubmission.profiles.avatar_url ? (
-                    <img src={viewingSubmission.profiles.avatar_url} alt={viewingSubmission.profiles.full_name} />
-                  ) : (
-                    <AvatarFallback className="bg-[#006d2c] text-white">
-                      {viewingSubmission.profiles.full_name.charAt(0)}
-                    </AvatarFallback>
-                  )}
-                </Avatar>
-                <div>
-                  <p className="font-semibold">{viewingSubmission.profiles.full_name}</p>
-                  <p className="text-sm text-muted-foreground">{viewingSubmission.profiles.email}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Submitted: {new Date(viewingSubmission.submitted_at).toLocaleString()}
+          <Tabs defaultValue="submitted">
+            <div className="flex flex-col gap-4 border-b sm:flex-row sm:items-end sm:justify-between">
+              <TabsList variant="line" className="border-b-0">
+                <TabsTrigger value="submitted">{t('teacher.assignments.submitted')} <TabCount>{submittedCount}</TabCount></TabsTrigger>
+                <TabsTrigger value="not-submitted">{t('teacher.assignments.notSubmitted')} <TabCount>{studentsWhoHaventSubmitted.length}</TabCount></TabsTrigger>
+              </TabsList>
+              <div className="flex items-center gap-4 pb-2.5 max-sm:order-first">
+                {capstoneProject && (
+                  <p className="min-w-0 text-sm text-muted-foreground">
+                    <span className="font-medium text-forest">{capstoneProject.title}</span>
+                    {capstoneProject.due_date && <span className="whitespace-nowrap"> · {t('studentAssignments.due')} {format(new Date(capstoneProject.due_date), "d MMM yyyy", { locale })}</span>}
                   </p>
-                </div>
-                {viewingSubmission.grade !== null ? (
-                  <Badge className="ml-auto bg-green-500">Grade: {viewingSubmission.grade}/100</Badge>
-                ) : (
-                  <Badge variant="outline" className="ml-auto text-orange-500 border-orange-500">Not Graded</Badge>
+                )}
+                <Button size="sm" variant="outline" className="shrink-0" onClick={() => navigate(`/create-course?edit=${selectedCourseId}`)}>
+                  {capstoneProject ? t('teacher.assignments.editAssignment') : t('teacher.assignments.manageCourse')}
+                </Button>
+              </div>
+            </div>
+
+            <TabsContent value="submitted" className="mt-6">
+              {submissions.length === 0 ? (
+                <EmptyState
+                  icon={FileText}
+                  title={t('teacher.assignments.noSubmissions')}
+                  description={capstoneProject ? undefined : t('teacher.assignments.studentsWillSee')}
+                />
+              ) : (
+                <ul className="space-y-4">
+                  {submissions.map((submission) => {
+                    const hasFiles = submission.project_links?.length > 0 || !!submission.file_url;
+                    return (
+                      <li key={submission.id} className="surface grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+                        <div className="min-w-0 p-5 sm:p-6">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <Person size="md" name={submission.profiles.full_name} detail={submission.profiles.email} src={submission.profiles.avatar_url} />
+                            {submission.grade !== null
+                              ? <StatusPill tone="green">{t('teacher.assignments.graded')}: {submission.grade}/100</StatusPill>
+                              : <StatusPill tone="amber">{t('teacher.assignments.notGraded')}</StatusPill>}
+                          </div>
+                          <p className="mt-4 text-meta">
+                            {isCapstone(submission) ? t('studentAssignments.capstone') : t('studentAssignments.assignment')} · {t('teacher.assignments.submittedTime')} {submittedOn(submission.submitted_at)}
+                          </p>
+                          {submission.description && <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-6 text-slate-green">{submission.description}</p>}
+                          {(hasFiles || submission.description) && (
+                            <Button size="sm" variant="outline" className="mt-4" onClick={() => handleViewSubmission(submission.id)}>
+                              <Eye />
+                              {t('assignments.viewSubmission')}
+                            </Button>
+                          )}
+                        </div>
+                        <form
+                          className="space-y-4 border-t bg-ivory/50 p-5 sm:p-6 lg:rounded-r-xl lg:border-l lg:border-t-0"
+                          onSubmit={(event) => { event.preventDefault(); handleSaveInlineGrade(submission.id); }}
+                        >
+                          <Field label={t('teacher.assignments.marks')} htmlFor={`grade-${submission.id}`}>
+                            <Input
+                              id={`grade-${submission.id}`}
+                              type="number"
+                              min={0}
+                              max={100}
+                              className="tabular w-28"
+                              value={editGrades[submission.id] ?? (submission.grade?.toString() || "")}
+                              onChange={(event) => handleInlineGradeChange(submission.id, event.target.value)}
+                            />
+                          </Field>
+                          <Field label={t('studentScores.teacherFeedback')} htmlFor={`feedback-${submission.id}`}>
+                            <Textarea
+                              id={`feedback-${submission.id}`}
+                              rows={3}
+                              placeholder={t('teacher.assignments.feedbackPlaceholder', "What worked, and what to improve")}
+                              value={editFeedback[submission.id] ?? (submission.feedback || "")}
+                              onChange={(event) => handleFeedbackChange(submission.id, event.target.value)}
+                            />
+                          </Field>
+                          <Button type="submit" size="sm">{t('teacher.grades.saveGrade')}</Button>
+                        </form>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </TabsContent>
+
+            <TabsContent value="not-submitted" className="mt-6">
+              {studentsWhoHaventSubmitted.length === 0 ? (
+                <EmptyState icon={CheckCircle2} title={t('teacher.assignments.allSubmitted')} />
+              ) : (
+                <ul className="surface divide-y">
+                  {studentsWhoHaventSubmitted.map((student) => (
+                    <li key={student.student_id} className="flex items-center justify-between gap-4 px-5 py-3.5">
+                      <Person size="md" name={student.profiles.full_name} detail={student.profiles.email} src={student.profiles.avatar_url} />
+                      <StatusPill tone="amber">{t('studentAssignments.pending')}</StatusPill>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </TabsContent>
+          </Tabs>
+        </>
+      )}
+
+      <Dialog open={showViewDialog} onOpenChange={setShowViewDialog}>
+        <DialogContent className="sm:max-w-2xl">
+          {viewingSubmission && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{viewingSubmission.profiles.full_name}</DialogTitle>
+                <DialogDescription>
+                  {isCapstone(viewingSubmission) ? t('studentAssignments.capstone') : t('studentAssignments.assignment')} · {t('teacher.assignments.submittedTime')} {submittedOn(viewingSubmission.submitted_at)}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-6">
+                {viewingSubmission.description && (
+                  <section>
+                    <h3 className="text-sm font-semibold text-forest">{t('teacher.assignments.studentRemarks')}</h3>
+                    <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6 text-slate-green">{viewingSubmission.description}</p>
+                  </section>
+                )}
+                {(viewingSubmission.project_links?.length > 0 || viewingSubmission.file_url) && (
+                  <section>
+                    <h3 className="text-sm font-semibold text-forest">{t('teacher.assignments.linksAndFiles', "Links and files")}</h3>
+                    <ul className="mt-2 divide-y rounded-lg border">
+                      {[...(viewingSubmission.project_links || []), ...(viewingSubmission.file_url ? [viewingSubmission.file_url] : [])].map((link, index) => (
+                        <SubmissionLink key={`${link}-${index}`} link={link} onDownload={handleDownloadFile} onOpen={handleOpenLink} />
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {viewingSubmission.feedback && (
+                  <section className="rounded-lg bg-leaf/70 px-4 py-3.5">
+                    <h3 className="text-[0.8125rem] font-semibold text-forest">{t('studentScores.teacherFeedback')}</h3>
+                    <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-green">{viewingSubmission.feedback}</p>
+                  </section>
                 )}
               </div>
-
-              {/* Project Links and Uploaded Files */}
-              {viewingSubmission.project_links && viewingSubmission.project_links.length > 0 && (
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
-                    <ExternalLink className="h-4 w-4" />
-                    Project Links & Files
-                  </h4>
-                  <div className="space-y-2">
-                    {viewingSubmission.project_links.map((link: string, idx: number) => {
-                      const isUploadedFile = !/^https?:\/\//i.test(link);
-                      const canPreview = isViewableSubmissionFile(link);
-                      const displayName = isUploadedFile ? link.split("/").pop() || link : link;
-
-                      return (
-                        <div key={idx} className="flex items-center gap-2 p-2 bg-blue-50 rounded border border-blue-100">
-                          <span className="text-xs font-medium text-gray-500 w-14">
-                            {isUploadedFile ? `File ${idx + 1}:` : `Link ${idx + 1}:`}
-                          </span>
-                          {isUploadedFile ? (
-                            <span className="text-sm text-gray-700 truncate flex-1">
-                              {displayName}
-                            </span>
-                          ) : (
-                            <a
-                              href={link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-sm text-blue-600 hover:underline truncate flex-1"
-                            >
-                              {link}
-                            </a>
-                          )}
-                          {isUploadedFile && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2"
-                              onClick={() => handleDownloadFile(link)}
-                            >
-                              <Download className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                          {(!isUploadedFile || canPreview) && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 px-2"
-                              onClick={() => handleOpenLink(link)}
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Uploaded Document */}
-              {viewingSubmission.file_url && (
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
-                    <Paperclip className="h-4 w-4" />
-                    Uploaded Document
-                  </h4>
-                  <div className="flex items-center gap-3 p-3 bg-purple-50 rounded-lg border border-purple-100">
-                    <FileText className="h-8 w-8 text-purple-600 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-800 truncate">
-                        {viewingSubmission.file_url.split('/').pop() || 'Attached document'}
-                      </p>
-                      <p className="text-xs text-muted-foreground">Student uploaded file</p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleDownloadFile(viewingSubmission.file_url!)}
-                        className="hover:bg-purple-100"
-                      >
-                        <Download className="h-4 w-4 mr-1" />
-                        Download
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => openInGoogleViewer(viewingSubmission.file_url!)}
-                        className="hover:bg-blue-50"
-                        disabled={!isViewableSubmissionFile(viewingSubmission.file_url)}
-                      >
-                        <Eye className="h-4 w-4 mr-1" />
-                        Preview
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Student Description */}
-              {viewingSubmission.description && (
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-700 mb-2">Student Description</h4>
-                  <div className="p-3 bg-gray-50 rounded-lg border">
-                    <p className="text-sm text-gray-700 whitespace-pre-wrap">{viewingSubmission.description}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Feedback */}
-              {viewingSubmission.feedback && (
-                <div>
-                  <h4 className="text-sm font-semibold text-gray-700 mb-2">Your Feedback</h4>
-                  <div className="p-3 bg-green-50 rounded-lg border border-green-100">
-                    <p className="text-sm text-gray-700 whitespace-pre-wrap">{viewingSubmission.feedback}</p>
-                  </div>
-                </div>
-              )}
-            </div>
+            </>
           )}
         </DialogContent>
       </Dialog>
-    </SidebarProvider>
+    </AppShell>
   );
 };
+
+/** One link or uploaded file in a submission, with open and download. */
+function SubmissionLink({ link, onDownload, onOpen }: { link: string; onDownload: (link: string) => void; onOpen: (link: string) => void }) {
+  const { t } = useTranslation();
+  const isFile = !/^https?:\/\//i.test(link);
+  const canOpen = !isFile || isViewableSubmissionFile(link);
+  const Icon = isFile ? Paperclip : ExternalLink;
+  return (
+    <li className="flex items-center gap-3 px-4 py-2.5">
+      <Icon className="h-4 w-4 shrink-0 text-eucalyptus" aria-hidden />
+      <span className="min-w-0 flex-1 truncate text-sm text-forest">{isFile ? link.split("/").pop() || link : link}</span>
+      {canOpen && <Button size="sm" variant="ghost" onClick={() => onOpen(link)}>{t('teacher.assignments.open', "Open")}</Button>}
+      {isFile && (
+        <Button size="icon" variant="ghost" className="h-9 w-9" onClick={() => onDownload(link)} aria-label={t('teacher.assignments.download', "Download")}>
+          <Download />
+        </Button>
+      )}
+    </li>
+  );
+}
 
 export default TeacherAssignments;

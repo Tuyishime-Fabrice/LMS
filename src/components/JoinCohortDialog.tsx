@@ -5,19 +5,17 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Users, Calendar, BookOpen, Loader2, DollarSign } from "lucide-react";
+import { Check, Users } from "lucide-react";
+import { EmptyState, Field, SkeletonBlock, StatusPill } from "@/components/shell/page";
 import { useTranslation } from "react-i18next";
 import { formatPrice } from "@/services/paymentService";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
 
 interface Cohort {
   id: string;
@@ -198,7 +196,7 @@ export function JoinCohortDialog({ open, onOpenChange }: JoinCohortDialogProps) 
       });
 
       if (cohort?.requires_payment && paymentTrack === "full" && cohort.course_id) {
-        navigate(`/courses/${cohort.course_id}?cohort=${cohort.id}`);
+        navigate(`/course/${cohort.course_id}?cohort=${cohort.id}`);
       }
 
       setMessage("");
@@ -215,171 +213,93 @@ export function JoinCohortDialog({ open, onOpenChange }: JoinCohortDialogProps) 
     }
   };
 
+  const selected = cohorts.find((cohort) => cohort.id === selectedCohort);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="text-2xl">{t("cohort.joinCohort")}</DialogTitle>
-          <DialogDescription>
-            {t("cohort.browseAndRequest")}
-          </DialogDescription>
+          <DialogTitle>{t("cohort.joinCohort")}</DialogTitle>
+          <DialogDescription>{t("cohort.browseAndRequest")}</DialogDescription>
         </DialogHeader>
 
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-[#006D2C]" />
-          </div>
+          <div className="space-y-3" aria-busy="true"><SkeletonBlock className="h-24" /><SkeletonBlock className="h-24" /></div>
         ) : cohorts.length === 0 ? (
-          <div className="text-center py-12">
-            <Users className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-            <p className="text-gray-600">{t("cohort.noCohortsAvailable")}</p>
-          </div>
+          <EmptyState bare icon={Users} title={t("cohort.noCohortsAvailable")} className="py-8" />
         ) : (
-          <div className="space-y-4">
-            {cohorts.map((cohort) => {
-              const isSelected = selectedCohort === cohort.id;
-              const maxStudents = cohort.max_students || 30;
-              const currentEnrollments = cohort._count?.enrollments || 0;
-              const isFull = currentEnrollments >= maxStudents;
-              const spotsLeft = maxStudents - currentEnrollments;
-
-              return (
-                <Card
-                  key={cohort.id}
-                  className={`transition-all ${
-                    cohort.isAlreadyIn
-                      ? "border-green-300 border-2 bg-green-50"
-                      : cohort.hasPendingRequest
-                      ? "border-yellow-300 border-2 bg-yellow-50"
-                      : isSelected
-                      ? "border-[#006D2C] border-2 shadow-md cursor-pointer"
-                      : "border-2 hover:border-gray-300 cursor-pointer"
-                  } ${isFull && !cohort.isAlreadyIn ? "opacity-60" : ""}`}
-                  onClick={() => !isFull && !cohort.isAlreadyIn && !cohort.hasPendingRequest && setSelectedCohort(cohort.id)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <h3 className="font-bold text-lg mb-1">{cohort.name}</h3>
-                        {cohort.description && (
-                          <p className="text-sm text-gray-600 mb-2">{cohort.description}</p>
-                        )}
-                      </div>
-                      {cohort.isAlreadyIn ? (
-                        <Badge className="bg-green-500">{t("cohort.alreadyInCohort")}</Badge>
-                      ) : cohort.hasPendingRequest ? (
-                        <Badge className="bg-yellow-500">Pending Request</Badge>
-                      ) : isFull ? (
-                        <Badge variant="destructive">{t("cohort.full")}</Badge>
-                      ) : (
-                        <Badge variant="secondary">
-                          {spotsLeft} {t("cohort.spotsLeft")}
-                        </Badge>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-                      {cohort.courses && (
-                        <div className="flex items-center gap-2 text-gray-600">
-                          <BookOpen className="h-4 w-4" />
-                          <span>{cohort.courses.title}</span>
-                        </div>
-                      )}
-                      {cohort.profiles && (
-                        <div className="flex items-center gap-2 text-gray-600">
-                          <Users className="h-4 w-4" />
-                          <span>By {cohort.profiles.full_name}</span>
-                        </div>
-                      )}
-                      <div className="flex items-center gap-2 text-gray-600">
-                        <Users className="h-4 w-4" />
-                        <span>{cohort._count?.enrollments || 0}/{cohort.max_students} {t("cohort.members")}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-
-            {selectedCohort && !cohorts.find(c => c.id === selectedCohort)?.isAlreadyIn && !cohorts.find(c => c.id === selectedCohort)?.hasPendingRequest && (
-              <div className="space-y-3 pt-4 border-t">
-                {(() => {
-                  const cohort = cohorts.find((c) => c.id === selectedCohort);
-                  if (!cohort?.requires_payment || !cohort.price) return null;
-                  return (
-                    <div className="rounded-lg border bg-gray-50 p-3 space-y-2">
-                      <div className="flex items-center gap-2 text-sm font-medium text-gray-800">
-                        <DollarSign className="h-4 w-4 text-[#006D2C]" />
-                        Cohort fee: {formatPrice(Number(cohort.price), cohort.currency || "RWF")}
-                      </div>
-                      <Label className="text-sm">Payment track</Label>
-                      <RadioGroup
-                        value={paymentTrack}
-                        onValueChange={(v) => setPaymentTrack(v as typeof paymentTrack)}
-                        className="space-y-2"
-                      >
-                        <label className="flex items-center gap-2 text-sm">
-                          <RadioGroupItem value="full" />
-                          Pay in full
-                        </label>
-                        {cohort.instalment_enabled && (
-                          <label className="flex items-center gap-2 text-sm">
-                            <RadioGroupItem value="instalment" />
-                            Instalment plan
-                          </label>
-                        )}
-                        <label className="flex items-center gap-2 text-sm">
-                          <RadioGroupItem value="scholarship" />
-                          Scholarship (apply separately on course page)
-                        </label>
-                      </RadioGroup>
-                    </div>
-                  );
-                })()}
-
-                <div>
-                  <label className="text-sm font-medium mb-2 block">
-                    {t("cohort.messageOptional")}
+          <form onSubmit={(event) => { event.preventDefault(); void handleJoinRequest(); }} className="space-y-6">
+            <fieldset className="space-y-3">
+              <legend className="sr-only">{t("cohort.selectCohort")}</legend>
+              {cohorts.map((cohort) => {
+                const seats = cohort.max_students || 30;
+                const spotsLeft = seats - (cohort._count?.enrollments || 0);
+                const isFull = spotsLeft <= 0;
+                return (
+                  <label key={cohort.id} className="choice items-start">
+                    <input
+                      type="radio"
+                      name="cohort"
+                      className="sr-only"
+                      disabled={isFull || cohort.isAlreadyIn || cohort.hasPendingRequest}
+                      checked={selectedCohort === cohort.id}
+                      onChange={() => setSelectedCohort(cohort.id)}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                        <span className="text-card-title">{cohort.name}</span>
+                        {cohort.isAlreadyIn ? <StatusPill tone="green" icon={Check}>{t("cohort.alreadyInCohort")}</StatusPill>
+                          : cohort.hasPendingRequest ? <StatusPill tone="amber">{t("cohort.requested", "Request sent")}</StatusPill>
+                          : isFull ? <StatusPill>{t("cohort.full")}</StatusPill>
+                          : <StatusPill>{spotsLeft} {t("cohort.spotsLeft")}</StatusPill>}
+                      </span>
+                      <span className="mt-0.5 block text-meta">{[cohort.courses?.title, cohort.profiles?.full_name].filter(Boolean).join(" · ")}</span>
+                      {cohort.description && <span className="mt-2 block text-sm leading-6 text-slate-green">{cohort.description}</span>}
+                    </span>
                   </label>
-                  <Textarea
-                    placeholder={t("cohort.messagePlaceholder")}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    rows={3}
-                    className="resize-none"
-                  />
-                </div>
+                );
+              })}
+            </fieldset>
 
-                <div className="flex gap-3 justify-end">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setSelectedCohort(null);
-                      setMessage("");
-                    }}
-                  >
-                    {t("common.cancel")}
-                  </Button>
-                  <Button
-                    onClick={handleJoinRequest}
-                    disabled={submitting}
-                    className="bg-[#006D2C] hover:bg-[#005523]"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        {t("common.sending")}
-                      </>
-                    ) : (
-                      t("cohort.sendRequest")
-                    )}
-                  </Button>
-                </div>
+            {selected && !selected.isAlreadyIn && !selected.hasPendingRequest && (
+              <div className="space-y-5 border-t pt-5">
+                {selected.requires_payment && !!selected.price && (
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-semibold text-forest">
+                      {t("cohort.howToPay", "How do you want to pay {{price}}?", { price: formatPrice(Number(selected.price), selected.currency || "RWF") })}
+                    </legend>
+                    <div className="space-y-2">
+                      {paymentTracks.filter((track) => track.value !== "instalment" || selected.instalment_enabled).map((track) => (
+                        <label key={track.value} className="choice items-center">
+                          <input type="radio" name="payment-track" className="sr-only" checked={paymentTrack === track.value} onChange={() => setPaymentTrack(track.value)} />
+                          <span>
+                            <span className="block text-sm font-semibold text-forest">{t(`cohort.track.${track.value}`, track.label)}</span>
+                            <span className="block text-meta">{t(`cohort.track.${track.value}Detail`, track.detail)}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                <Field label={t("cohort.messageOptional")} htmlFor="cohort-message">
+                  <Textarea id="cohort-message" rows={3} placeholder={t("cohort.messagePlaceholder")} value={message} onChange={(event) => setMessage(event.target.value)} />
+                </Field>
               </div>
             )}
-          </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
+              <Button type="submit" disabled={submitting || !selected}>{submitting ? t("common.sending") : t("cohort.sendRequest")}</Button>
+            </DialogFooter>
+          </form>
         )}
       </DialogContent>
     </Dialog>
   );
 }
+
+const paymentTracks = [
+  { value: "full", label: "Pay in full", detail: "You pay on the course page while your request is reviewed" },
+  { value: "instalment", label: "Instalments", detail: "A deposit first, then monthly payments" },
+  { value: "scholarship", label: "Scholarship", detail: "Apply separately on the course page" },
+] as const;

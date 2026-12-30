@@ -1,40 +1,23 @@
-export const PartnersSection = () => {
-    const partners = [
-        { name: "NISR Rwanda", logo: "/images/logos/logo-rwanda-nisr-transparent_0.png" },
-        { name: "Partner 1", logo: "/images/logos/partner1.jpg" },
-        { name: "Partner 2", logo: "/images/logos/partner2.jpg" },
-        { name: "Partner 3", logo: "/images/logos/partner3.png" },
-        // Add more if needed. Doubling for loop effect handled in map
-    ];
+const partners = [
+  { name: "National Institute of Statistics of Rwanda", logo: "/images/partners/nisr.webp", height: "h-11 sm:h-14" },
+  { name: "DAI", logo: "/images/partners/dai.webp", height: "h-10 sm:h-[3.25rem]" },
+  { name: "Mazima Research & Training", logo: "/images/partners/mazima.webp", height: "h-9 sm:h-12" },
+  { name: "High Lands Centre of Leadership for Development", logo: "/images/partners/l4d.webp", height: "h-7 sm:h-10" },
+];
 
-    return (
-        <section className="py-16 bg-white border-b border-gray-50">
-            <div className="container mx-auto px-6">
-                <p className="text-center text-sm font-semibold text-gray-400 uppercase tracking-widest mb-10">
-                    Trusted by leading institutions
-                </p>
-
-                <div className="relative overflow-hidden group">
-                    <div className="flex gap-12 animate-scroll-left hover:pause-animation items-center">
-                        {[...partners, ...partners, ...partners].map((partner, index) => (
-                            <div
-                                key={index}
-                                className="flex-shrink-0 grayscale hover:grayscale-0 transition-all duration-500 opacity-60 hover:opacity-100 hover:scale-110 cursor-pointer"
-                            >
-                                <img
-                                    src={partner.logo}
-                                    alt={partner.name}
-                                    className="h-12 w-auto object-contain max-w-[150px]"
-                                />
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Gradient masks for smooth fade */}
-                    <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-white to-transparent z-10" />
-                    <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-white to-transparent z-10" />
-                </div>
-            </div>
-        </section>
-    );
-};
+export const PartnersSection = () => (
+  <section aria-labelledby="partners-title" className="border-b bg-card">
+    <div className="page-x flex flex-col gap-8 py-10 lg:flex-row lg:items-center lg:gap-14 lg:py-12">
+      <h2 id="partners-title" className="shrink-0 text-[0.9375rem] font-medium leading-6 text-muted-foreground lg:max-w-[9rem]">
+        Trusted by leading institutions
+      </h2>
+      <ul className="grid flex-1 grid-cols-2 items-center gap-x-8 gap-y-8 lg:flex lg:justify-between">
+        {partners.map((partner) => (
+          <li key={partner.name}>
+            <img src={partner.logo} alt={partner.name} loading="lazy" className={`${partner.height} w-auto max-w-full object-contain`} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+);

@@ -40,25 +40,23 @@ function CourseCard({ course }: { course: EnrolledCourse }) {
         <h2 className="text-card-title leading-snug">
           <Link to={href} className="hover:text-primary">{course.title}</Link>
         </h2>
-        <dl className="mt-2 space-y-1 text-meta">
+        {(course.teacherName || course.startsAt || course.endsAt) && <dl className="mt-2 space-y-1 text-meta">
           {course.teacherName && (
             <div className="flex items-center gap-1.5">
-              <UserRound className="h-3.5 w-3.5 shrink-0" />
-              <dt className="sr-only">{t("myCourses.instructor", "Instructor")}</dt>
+              <dt><UserRound className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">{t("myCourses.instructor", "Instructor")}</span></dt>
               <dd className="truncate">{course.teacherName}</dd>
             </div>
           )}
           {(course.startsAt || course.endsAt) && (
             <div className="flex items-center gap-1.5">
-              <CalendarRange className="h-3.5 w-3.5 shrink-0" />
-              <dt className="sr-only">{t("myCourses.schedule", "Schedule")}</dt>
+              <dt><CalendarRange className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">{t("myCourses.schedule", "Schedule")}</span></dt>
               <dd>
                 {course.startsAt ? format(new Date(course.startsAt), "d MMM yyyy", { locale }) : ""}
                 {course.endsAt ? ` – ${format(new Date(course.endsAt), "d MMM yyyy", { locale })}` : ""}
               </dd>
             </div>
           )}
-        </dl>
+        </dl>}
 
         <div className="mt-auto pt-5">
           <div className="mb-1.5 flex items-baseline justify-between text-xs">
@@ -116,7 +114,7 @@ const MyCourses = () => {
         actions={<Button asChild variant="outline"><Link to="/courses">{t("home.explore", "Explore courses")}</Link></Button>}
       />
 
-      <StudentInstalments />
+      <StudentInstalments className="mb-7" />
 
       <div role="tablist" aria-label={t("myCourses.title", "My courses")} className="mb-6 flex gap-1 overflow-x-auto border-b scrollbar-hide">
         {tabs.map((tab) => (
@@ -128,11 +126,11 @@ const MyCourses = () => {
             onClick={() => setFilter(tab.id)}
             className={cn(
               "-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
-              filter === tab.id ? "border-primary text-forest" : "border-transparent text-muted-foreground hover:text-forest",
+              filter === tab.id ? "border-forest font-semibold text-forest" : "border-transparent text-muted-foreground hover:text-forest",
             )}
           >
             {tab.label}
-            <span className={cn("tabular rounded-full px-1.5 text-xs", filter === tab.id ? "bg-leaf text-leaf-foreground" : "bg-muted")}>
+            <span className={cn("tabular rounded-[5px] px-1.5 text-xs font-semibold leading-5", filter === tab.id ? "bg-forest text-white" : "bg-mist text-slate-green")}>
               {buckets[tab.id].length}
             </span>
           </button>

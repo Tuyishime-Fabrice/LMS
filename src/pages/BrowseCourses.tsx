@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { beginPaymentSignUp } from "@/lib/coursePaymentReturn";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Users, BookOpen, ArrowLeft } from "lucide-react";
+import { BookOpen, SearchX } from "lucide-react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CourseCard } from "@/components/CourseCard";
+import { CourseCard, CourseCardSkeleton, isPaidCourse } from "@/components/CourseCard";
+import { CatalogueLayout } from "@/components/site/CatalogueLayout";
+import { FilterChips } from "@/components/site/FilterChips";
+import { EmptyState, SearchField } from "@/components/shell/page";
 import { PurchaseDialog } from "@/components/PurchaseDialog";
 import { useTranslation } from "react-i18next";
 
@@ -15,6 +16,11 @@ type Course = {
   id: string;
   title: string;
   description: string | null;
+  summary?: string | null;
+  category?: string | null;
+  level?: string | null;
+  duration?: string | null;
+  mode?: string | null;
   thumbnail_url: string | null;
   teacher_id: string;
   price: number | null;
@@ -24,23 +30,37 @@ type Course = {
   created_at: string;
 };
 
-type EnrollmentCount = {
-  course_id: string;
-  count: number;
-};
-
 const BrowseCourses = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
-  const [enrollmentCounts, setEnrollmentCounts] = useState<Map<string, number>>(new Map());
   const [userId, setUserId] = useState<string | null>(null);
   const [enrolledCourseIds, setEnrolledCourseIds] = useState<Set<string>>(new Set());
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [enrollingCourseId, setEnrollingCourseId] = useState<string | null>(null);
   const [showPurchaseDialog, setShowPurchaseDialog] = useState(false);
   const [purchaseCourse, setPurchaseCourse] = useState<Course | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.get("q") || "";
+  const allTracks = t('browseCourses.allTracks', "All");
+  const [category, setCategory] = useState(allTracks);
+
+  const setQuery = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set("q", value); else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+
+  const categories = useMemo(
+    () => [allTracks, ...Array.from(new Set(courses.map((course) => course.category).filter((name): name is string => !!name))).sort()],
+    [courses, allTracks],
+  );
+  const visible = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return courses.filter((course) =>
+      (category === allTracks || course.category === category)
+      && (!term || [course.title, course.summary, course.description, course.category].some((text) => text?.toLowerCase().includes(term))));
+  }, [courses, category, allTracks, query]);
 
   useEffect(() => {
     fetchCourses();
@@ -74,20 +94,6 @@ const BrowseCourses = () => {
         .order("created_at", { ascending: false });
 
       if (coursesError) throw coursesError;
-
-      // Fetch enrollment counts for each course
-      const { data: enrollmentsData, error: enrollmentsError } = await supabase
-        .from("course_enrollments")
-        .select("course_id");
-
-      if (!enrollmentsError && enrollmentsData) {
-        const counts = new Map<string, number>();
-        enrollmentsData.forEach((enrollment) => {
-          const currentCount = counts.get(enrollment.course_id) || 0;
-          counts.set(enrollment.course_id, currentCount + 1);
-        });
-        setEnrollmentCounts(counts);
-      }
 
       setCourses(coursesData || []);
     } catch (error: any) {
@@ -124,165 +130,62 @@ const BrowseCourses = () => {
     }
   };
 
-  const gradients = [
-    "from-blue-500 to-purple-600",
-    "from-green-500 to-teal-600",
-    "from-orange-500 to-red-600",
-    "from-pink-500 to-rose-600",
-    "from-indigo-500 to-blue-600",
-    "from-yellow-500 to-orange-600",
-  ];
-
-  // Skeleton loader component for courses - compact cards for 4 per row
-  const CourseSkeletonLoader = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-      {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-        <div key={i} className="rounded-xl border overflow-hidden animate-pulse bg-white">
-          <div className="h-32 bg-gradient-to-br from-gray-200 to-gray-300" />
-          <div className="p-3 space-y-2">
-            <div className="h-4 bg-gray-200 rounded w-3/4" />
-            <div className="h-3 bg-gray-200 rounded w-full" />
-            <div className="h-8 bg-gray-200 rounded-lg w-full mt-2" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        {/* Header */}
-        <header className="bg-white border-b sticky top-0 z-10">
-          <div className="container mx-auto px-4 sm:px-6 py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => navigate(-1)}
-                  className="hover:bg-gray-100"
-                >
-                  <ArrowLeft className="h-5 w-5" />
-                </Button>
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{t('browseCourses.title')}</h1>
-                  <p className="text-sm text-gray-600">{t('browseCourses.subtitle')}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-[#006D2C]" />
-                <div className="h-4 w-20 bg-gray-200 rounded animate-pulse" />
-              </div>
-            </div>
-          </div>
-        </header>
-        <main className="container mx-auto px-4 sm:px-6 py-8">
-          <CourseSkeletonLoader />
-        </main>
-      </div>
-    );
-  }
+  const openPurchase = (course: Course) => {
+    if (!userId) {
+      navigate(beginPaymentSignUp(`/course/${course.id}`));
+      return;
+    }
+    setPurchaseCourse(course);
+    setShowPurchaseDialog(true);
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b sticky top-0 z-10">
-        <div className="container mx-auto px-4 sm:px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => navigate(-1)}
-                className="hover:bg-gray-100"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">{t('browseCourses.title')}</h1>
-                <p className="text-sm text-gray-600">{t('browseCourses.subtitle')}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-[#006D2C]" />
-              <span className="text-sm font-medium text-gray-700">{courses.length} {t('browseCourses.coursesCount')}</span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* Courses Grid */}
-      <main className="container mx-auto px-4 sm:px-6 py-8">
-        {courses.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {courses.map((course, index) => {
-              const gradient = gradients[index % gradients.length];
-              const rawLevel = (course as { level?: string | null }).level;
-              const level = rawLevel ? rawLevel.charAt(0).toUpperCase() + rawLevel.slice(1) : "";
-              const columnIndex = index % 4; // Calculate which column (0-3) for 4-column grid
-              const isEnrolled = enrolledCourseIds.has(course.id);
-
-              return (
-                <CourseCard
-                  key={course.id}
-                  course={{
-                    ...course,
-                    level: level.toLowerCase()
-                  }}
-                  onClick={() => {
-                    if (userId && isEnrolled) {
-                      navigate(`/course/${course.id}`);
-                    } else if (!userId) {
-                      navigate(`/course/${course.id}`);
-                    } else {
-                      // Just view the course details, don't auto-enroll
-                      navigate(`/course/${course.id}`);
-                    }
-                  }}
-                  gradient={gradient}
-                  showTeacher={false}
-                  columnIndex={columnIndex}
-                  isEnrolled={isEnrolled}
-                  showEnrollButton={!!(userId && !isEnrolled && (course.is_free !== false))}
-                  onEnroll={() => handleEnroll(course.id)}
-                  onBuy={() => {
-                    if (!userId) {
-                      navigate(beginPaymentSignUp(`/course/${course.id}`));
-                      return;
-                    }
-                    setPurchaseCourse(course);
-                    setShowPurchaseDialog(true);
-                  }}
-                />
-              );
-            })}
-          </div>
-        ) : (
-          <div className="text-center py-16">
-            <BookOpen className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">{t('browseCourses.noCoursesAvailable')}</h3>
-            <p className="text-gray-600">{t('browseCourses.checkBackLater')}</p>
-          </div>
+    <CatalogueLayout title={t('browseCourses.title')} description={t('browseCourses.subtitle')}>
+      <div className="flex flex-col gap-4">
+        <SearchField
+          className="w-full flex-none sm:max-w-md"
+          placeholder={t('browseCourses.search', "Search by title or topic")}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {categories.length > 2 && (
+          <FilterChips label={t('browseCourses.track', "Course track")} options={categories} value={category} onChange={setCategory} />
         )}
-      </main>
-      {/* Already Enrolled Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('browseCourses.alreadyEnrolled')}</DialogTitle>
-            <DialogDescription>
-              {t('browseCourses.alreadyEnrolledDesc')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>{t('common.close')}</Button>
-            <Button onClick={() => navigate("/student/my-courses")}>{t('browseCourses.goToMyCourses')}</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      </div>
 
-      {/* Purchase Dialog for Paid Courses */}
+      <p className="mb-4 mt-7 text-sm text-muted-foreground" aria-live="polite">
+        {loading ? t('browseCourses.loadingCourses') : `${visible.length} ${t('browseCourses.coursesCount').toLowerCase()}`}
+      </p>
+
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
+        {loading ? (
+          [1, 2, 3, 4, 5, 6].map((item) => <CourseCardSkeleton key={item} />)
+        ) : courses.length === 0 ? (
+          <EmptyState className="col-span-full" icon={BookOpen} title={t('browseCourses.noCoursesAvailable')} description={t('browseCourses.checkBackLater')} />
+        ) : visible.length === 0 ? (
+          <EmptyState
+            className="col-span-full"
+            icon={SearchX}
+            title={t('browseCourses.noMatch', "No courses match")}
+            description={t('browseCourses.noMatchBody', "Try a different word, or look at every track.")}
+            action={<Button variant="outline" onClick={() => { setQuery(""); setCategory(allTracks); }}>{t('browseCourses.clear', "Clear search and filters")}</Button>}
+          />
+        ) : (
+          visible.map((course) => (
+            <CourseCard
+              key={course.id}
+              headingLevel="h2"
+              course={course}
+              isEnrolled={enrolledCourseIds.has(course.id)}
+              enrolling={enrollingCourseId === course.id}
+              // Visitors open the course first; signed-in learners can enrol from here.
+              onEnroll={userId && !isPaidCourse(course) ? () => handleEnroll(course.id) : undefined}
+              onBuy={() => openPurchase(course)}
+            />
+          ))
+        )}
+      </div>
+
       {purchaseCourse && (
         <PurchaseDialog
           open={showPurchaseDialog}
@@ -296,7 +199,7 @@ const BrowseCourses = () => {
           }}
         />
       )}
-    </div>
+    </CatalogueLayout>
   );
 };
 

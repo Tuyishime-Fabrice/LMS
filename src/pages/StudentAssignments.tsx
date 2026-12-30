@@ -2,27 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { StudentSidebar } from "@/components/StudentSidebar";
-import { 
-  FileText, 
-  CheckCircle2, 
-  Clock, 
-  AlertCircle,
-  Upload,
-  Calendar,
-  Award,
-  TrendingUp,
-  Filter,
-  Search,
-  MessageSquare
-} from "lucide-react";
+import { FileText, Upload, Calendar } from "lucide-react";
 import { toast } from "sonner";
-import LoadingSpinner from "@/components/LoadingSpinner";
 import { useTranslation } from 'react-i18next';
-import { LanguageSelector } from "@/components/LanguageSelector";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +23,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sanitizeFileName, validateSubmissionFile } from "@/lib/submissionFiles";
+import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import {
+  EmptyState, PageHeader, PageSkeleton, SearchField, StatStrip, StatusPill, Toolbar, type PillTone, type Stat,
+} from "@/components/shell/page";
+import { useDateLocale } from "@/features/learning/hooks";
 
 interface Assignment {
   id: string;
@@ -61,6 +49,7 @@ interface Assignment {
 const StudentAssignments = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const locale = useDateLocale();
   const [loading, setLoading] = useState(true);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [studentId, setStudentId] = useState<string | null>(null);
@@ -328,51 +317,20 @@ const StudentAssignments = () => {
     }
   };
 
-  const getStatusInfo = (assignment: Assignment) => {
-    if (!assignment.submission) {
-      if (assignment.due_date && new Date(assignment.due_date) < new Date()) {
-        return { 
-          label: t('assignments.overdue'), 
-          color: 'bg-red-500', 
-          icon: AlertCircle,
-          textColor: 'text-red-600',
-          bgColor: 'bg-red-50',
-          borderColor: 'border-red-200'
-        };
-      }
-      return { 
-        label: t('assignments.pending'), 
-        color: 'bg-orange-500', 
-        icon: Clock,
-        textColor: 'text-orange-600',
-        bgColor: 'bg-orange-50',
-        borderColor: 'border-orange-200'
-      };
+  const getStatus = (assignment: Assignment): { label: string; tone: PillTone } => {
+    if (assignment.submission) {
+      return assignment.submission.grade !== null
+        ? { label: t('assignments.graded'), tone: "green" }
+        : { label: t('assignments.submitted'), tone: "blue" };
     }
-
-    if (assignment.submission.grade !== null) {
-      return { 
-        label: t('assignments.graded'), 
-        color: 'bg-green-500', 
-        icon: CheckCircle2,
-        textColor: 'text-green-600',
-        bgColor: 'bg-green-50',
-        borderColor: 'border-green-200'
-      };
+    if (assignment.due_date && new Date(assignment.due_date) < new Date()) {
+      return { label: t('assignments.overdue'), tone: "red" };
     }
-
-    return { 
-      label: t('assignments.submitted'), 
-      color: 'bg-blue-500', 
-      icon: CheckCircle2,
-      textColor: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-      borderColor: 'border-blue-200'
-    };
+    return { label: t('assignments.pending'), tone: "amber" };
   };
 
   if (loading) {
-    return <LoadingSpinner />;
+    return <AppShell role="student"><PageSkeleton /></AppShell>;
   }
 
   const courseAssignments = selectedCourse 
@@ -389,237 +347,126 @@ const StudentAssignments = () => {
     return matchesSearch;
   });
 
-  const stats = {
-    total: assignments.length,
-    pending: assignments.filter(a => !a.submission).length,
-    submitted: assignments.filter(a => a.submission && a.submission.grade === null).length,
-    graded: assignments.filter(a => a.submission && a.submission.grade !== null).length,
-    avgGrade: assignments.filter(a => a.submission?.grade !== null)
-      .reduce((acc, a) => acc + (a.submission?.grade || 0), 0) / 
-      (assignments.filter(a => a.submission?.grade !== null).length || 1)
-  };
+  const graded = assignments.filter((a) => a.submission && a.submission.grade !== null);
+  const pendingCount = assignments.filter((a) => !a.submission).length;
+  const stats: Stat[] = [
+    { label: t('studentAssignments.pending'), value: pendingCount, tone: pendingCount > 0 ? "attention" : "default" },
+    { label: t('studentAssignments.submitted'), value: assignments.filter((a) => a.submission && a.submission.grade === null).length },
+    { label: t('studentAssignments.graded'), value: graded.length },
+    {
+      label: t('studentAssignments.avgGrade'),
+      value: graded.length ? `${Math.round(graded.reduce((sum, a) => sum + (a.submission?.grade || 0), 0) / graded.length)}%` : "–",
+    },
+  ];
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-        <StudentSidebar />
+    <AppShell role="student">
+      <PageHeader
+        title={t('assignments.myAssignments')}
+        description={t('assignments.viewSubmitAssignments')}
+        actions={
+          <Button onClick={() => setShowUploadDialog(true)}>
+            <Upload />
+            {t('studentAssignments.uploadAssignment')}
+          </Button>
+        }
+      />
+      <StatStrip stats={stats} />
 
-        <div className="flex-1 flex flex-col overflow-hidden p-4">
-          {/* Header */}
-          <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6 overflow-hidden">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#00a844] p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <SidebarTrigger className="text-white" />
-                  <div className="text-white">
-                    <h1 className="text-3xl font-bold mb-1">{t('assignments.myAssignments')}</h1>
-                    <p className="text-white/90 text-sm">
-                      {t('assignments.viewSubmitAssignments')}
+      <Toolbar>
+        <SearchField
+          placeholder={t('studentAssignments.searchAssignments')}
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+        />
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="w-full sm:w-48" aria-label={t('grades.status')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('studentAssignments.allStatus')}</SelectItem>
+            <SelectItem value="pending">{t('studentAssignments.pending')}</SelectItem>
+            <SelectItem value="submitted">{t('studentAssignments.submitted')}</SelectItem>
+            <SelectItem value="graded">{t('studentAssignments.graded')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </Toolbar>
+
+      {filteredAssignments.length === 0 ? (
+        <EmptyState
+          icon={FileText}
+          title={t('studentAssignments.noAssignmentsFound')}
+          description={enrolledCourses.length === 0 ? t('studentAssignments.enrollInCourses') : t('studentAssignments.noAssignmentsMatch')}
+          action={enrolledCourses.length === 0 && (
+            <Button onClick={() => navigate("/courses")}>{t('slider.browseCourses')}</Button>
+          )}
+        />
+      ) : (
+        <ul className="surface divide-y overflow-hidden">
+          {filteredAssignments.map((assignment) => {
+            const status = getStatus(assignment);
+            const { submission } = assignment;
+            return (
+              <li key={assignment.id} className="px-5 py-5 sm:px-6">
+                <div className="grid gap-x-8 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-meta">
+                      <StatusPill tone={status.tone}>{status.label}</StatusPill>
+                      <span>
+                        {assignment.type === 'capstone' ? t('studentAssignments.capstone') : t('studentAssignments.assignment')}
+                        {" · "}{assignment.course_title}
+                      </span>
                     </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <LanguageSelector />
-                  <Button
-                    onClick={() => setShowUploadDialog(true)}
-                    className="bg-white text-[#006d2c] hover:bg-gray-100 font-semibold shadow-lg"
-                    size="lg"
-                  >
-                    <Upload className="h-5 w-5 mr-2" />
-                    {t('studentAssignments.uploadAssignment')}
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {/* Stats Bar */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 p-6 bg-white">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-gray-900">{stats.total}</div>
-                <div className="text-xs text-gray-600 mt-1">{t('studentAssignments.total')}</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">{stats.pending}</div>
-                <div className="text-xs text-gray-600 mt-1">{t('studentAssignments.pending')}</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">{stats.submitted}</div>
-                <div className="text-xs text-gray-600 mt-1">{t('studentAssignments.submitted')}</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">{stats.graded}</div>
-                <div className="text-xs text-gray-600 mt-1">{t('studentAssignments.graded')}</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">{stats.avgGrade.toFixed(0)}%</div>
-                <div className="text-xs text-gray-600 mt-1">{t('studentAssignments.avgGrade')}</div>
-              </div>
-            </div>
-          </header>
-
-          <main className="flex-1 overflow-y-auto px-2">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Filters */}
-              <div className="flex flex-col sm:flex-row gap-4">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input
-                    placeholder={t('studentAssignments.searchAssignments')}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 bg-white border-gray-200 rounded-xl"
-                  />
-                </div>
-                <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="w-full sm:w-48 bg-white border-gray-200 rounded-xl">
-                    <Filter className="h-4 w-4 mr-2" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t('studentAssignments.allStatus')}</SelectItem>
-                    <SelectItem value="pending">{t('studentAssignments.pending')}</SelectItem>
-                    <SelectItem value="submitted">{t('studentAssignments.submitted')}</SelectItem>
-                    <SelectItem value="graded">{t('studentAssignments.graded')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Assignments Grid */}
-              {filteredAssignments.length === 0 ? (
-                <Card className="border-2 border-dashed border-gray-300 rounded-2xl">
-                  <CardContent className="py-16 text-center">
-                    <FileText className="h-20 w-20 text-gray-300 mx-auto mb-4" />
-                    <h3 className="text-xl font-semibold mb-2">{t('studentAssignments.noAssignmentsFound')}</h3>
-                    <p className="text-gray-600 mb-6">
-                      {enrolledCourses.length === 0 
-                        ? t('studentAssignments.enrollInCourses')
-                        : t('studentAssignments.noAssignmentsMatch')}
-                    </p>
-                    {enrolledCourses.length === 0 && (
-                      <Button
-                        onClick={() => navigate("/courses")}
-                        className="bg-[#006d2c] hover:bg-[#005523]"
-                      >
-                        {t('slider.browseCourses')}
-                      </Button>
+                    <h2 className="mt-2 text-card-title">{assignment.title}</h2>
+                    {assignment.description && (
+                      <p className="mt-1 line-clamp-2 max-w-3xl text-sm leading-6 text-muted-foreground">{assignment.description}</p>
                     )}
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {filteredAssignments.map((assignment) => {
-                    const status = getStatusInfo(assignment);
-                    const StatusIcon = status.icon;
-                    
-                    return (
-                      <Card 
-                        key={assignment.id} 
-                        className={`group hover:shadow-2xl transition-all duration-300 border-2 ${status.borderColor} rounded-2xl overflow-hidden`}
-                      >
-                        <div className={`h-2 ${status.color}`} />
-                        <CardContent className="p-6">
-                          <div className="flex items-start justify-between mb-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-2">
-                                <Badge variant="outline" className="text-xs">
-                                  {assignment.type === 'capstone' ? t('studentAssignments.capstone') : t('studentAssignments.assignment')}
-                                </Badge>
-                                <Badge className={`${status.color} text-white`}>
-                                  <StatusIcon className="h-3 w-3 mr-1" />
-                                  {status.label}
-                                </Badge>
-                              </div>
-                              <h3 className="text-lg font-bold text-gray-900 mb-1 group-hover:text-[#006d2c] transition-colors">
-                                {assignment.title}
-                              </h3>
-                              <p className="text-sm text-gray-600 mb-3">{assignment.course_title}</p>
-                            </div>
-                          </div>
-
-                          <p className="text-sm text-gray-700 mb-4 line-clamp-2">
-                            {assignment.description}
-                          </p>
-
-                          {assignment.due_date && (
-                            <div className="flex items-center gap-2 text-sm text-gray-600 mb-4">
-                              <Calendar className="h-4 w-4" />
-                              <span>{t('studentAssignments.due')}: {new Date(assignment.due_date).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric'
-                              })}</span>
-                            </div>
-                          )}
-
-                          {assignment.submission ? (
-                            <div className={`${status.bgColor} rounded-xl p-4 space-y-3`}>
-                              <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium text-gray-700">{t('studentAssignments.submitted')}</span>
-                                <span className="text-xs text-gray-600">
-                                  {new Date(assignment.submission.submitted_at).toLocaleDateString()}
-                                </span>
-                              </div>
-                              
-                              {assignment.submission.grade !== null && (
-                                <div className="flex items-center justify-between pt-3 border-t border-gray-200">
-                                  <div className="flex items-center gap-2">
-                                    <Award className="h-5 w-5 text-green-600" />
-                                    <span className="font-semibold text-gray-900">{t('studentAssignments.grade')}</span>
-                                  </div>
-                                  <span className="text-3xl font-bold text-green-600">
-                                    {assignment.submission.grade}
-                                    <span className="text-lg text-gray-600">/100</span>
-                                  </span>
-                                </div>
-                              )}
-                              
-                              {assignment.submission.feedback && (
-                                <div className="pt-3 border-t border-gray-200">
-                                  <div className="flex items-start gap-2.5">
-                                    <div className="p-1.5 rounded-full bg-green-100 flex-shrink-0 mt-0.5">
-                                      <MessageSquare className="h-3.5 w-3.5 text-green-700" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="text-xs font-bold text-green-800 mb-1">Teacher's Feedback</p>
-                                      <div className="p-2.5 bg-white/80 rounded-lg border border-green-100">
-                                        <p className="text-sm text-gray-700 whitespace-pre-wrap">{assignment.submission.feedback}</p>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <Button
-                              onClick={() => navigate(`/course/${assignment.course_id}`)}
-                              variant="outline"
-                              className="w-full border-2 hover:border-[#006d2c] hover:text-[#006d2c]"
-                            >
-                              {t('studentAssignments.viewDetails')}
-                            </Button>
-                          )}
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
+                    {(assignment.due_date || submission) && (
+                      <p className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] leading-5 text-slate-green">
+                        {assignment.due_date && (
+                          <span className="flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-eucalyptus" aria-hidden />
+                            {t('studentAssignments.due')}: {format(new Date(assignment.due_date), "d MMM yyyy", { locale })}
+                          </span>
+                        )}
+                        {submission && (
+                          <span>{t('studentAssignments.submitted')}: {format(new Date(submission.submitted_at), "d MMM yyyy", { locale })}</span>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                  {submission && submission.grade !== null ? (
+                    <p className="tabular font-display text-[1.75rem] font-semibold leading-none tracking-[-0.025em] text-forest sm:text-right">
+                      {submission.grade}<span className="text-base font-medium text-muted-foreground">/100</span>
+                    </p>
+                  ) : !submission && (
+                    <Button variant="outline" size="sm" onClick={() => navigate(`/course/${assignment.course_id}`)}>
+                      {t('studentAssignments.viewDetails')}
+                    </Button>
+                  )}
                 </div>
-              )}
-            </div>
-          </main>
-        </div>
-      </div>
+                {submission?.feedback && (
+                  <div className="mt-4 rounded-lg bg-leaf/70 px-4 py-3.5">
+                    <p className="text-[0.8125rem] font-semibold text-forest">{t('studentScores.teacherFeedback')}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-green">{submission.feedback}</p>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-      {/* Upload Dialog */}
       <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl">{t('studentAssignments.uploadAssignment')}</DialogTitle>
+            <DialogTitle>{t('studentAssignments.uploadAssignment')}</DialogTitle>
             <DialogDescription>
               {t('studentAssignments.selectCourseAssignment')}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6 py-4">
+          <div className="space-y-5">
             <div className="space-y-2">
               <Label>{t('studentAssignments.course')}</Label>
               <Select value={selectedCourse} onValueChange={setSelectedCourse}>
@@ -658,19 +505,22 @@ const StudentAssignments = () => {
               <>
                 <div className="space-y-2">
                   <Label>{t('studentAssignments.uploadFile')}</Label>
-                  <div className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center hover:border-[#006d2c] transition-colors">
+                  <div>
                     <Input
                       type="file"
                       onChange={handleFileSelection}
-                      className="hidden"
+                      className="peer sr-only"
                       id="file-upload"
                     />
-                    <label htmlFor="file-upload" className="cursor-pointer">
-                      <Upload className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                      <p className="text-sm font-medium text-gray-700">
+                    <label
+                      htmlFor="file-upload"
+                      className="flex cursor-pointer flex-col items-center rounded-lg border border-dashed border-eucalyptus bg-ivory/60 px-6 py-8 text-center transition-colors hover:border-forest hover:bg-leaf/60 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2"
+                    >
+                      <Upload className="mb-3 h-5 w-5 text-forest" aria-hidden />
+                      <p className="text-sm font-semibold text-forest">
                         {uploadFile ? uploadFile.name : t('studentAssignments.clickToUpload')}
                       </p>
-                      <p className="text-xs text-gray-500 mt-1">{t('studentAssignments.fileTypes')}</p>
+                      <p className="mt-1 text-meta">{t('studentAssignments.fileTypes')}</p>
                     </label>
                   </div>
                 </div>
@@ -688,7 +538,8 @@ const StudentAssignments = () => {
                 <Button
                   onClick={handleUpload}
                   disabled={uploading || !uploadFile}
-                  className="w-full bg-[#006d2c] hover:bg-[#005523] h-12 text-lg"
+                  size="lg"
+                  className="w-full"
                 >
                   {uploading ? t('studentAssignments.uploading') : t('studentAssignments.submitAssignment')}
                 </Button>
@@ -697,7 +548,7 @@ const StudentAssignments = () => {
           </div>
         </DialogContent>
       </Dialog>
-    </SidebarProvider>
+    </AppShell>
   );
 };
 

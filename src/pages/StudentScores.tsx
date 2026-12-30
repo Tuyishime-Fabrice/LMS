@@ -2,18 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { StudentSidebar } from "@/components/StudentSidebar";
-import { 
-  TrendingUp, 
-  Award,
-  BookOpen,
-  Target,
-  CheckCircle2,
-  XCircle
-} from "lucide-react";
+import { Award, BookOpen, Target } from "lucide-react";
 import { toast } from "sonner";
 import {
   Table,
@@ -30,10 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Progress } from "@/components/ui/progress";
-import LoadingSpinner from "@/components/LoadingSpinner";
 import { useTranslation } from 'react-i18next';
-import { LanguageSelector } from "@/components/LanguageSelector";
+import { Check, X } from "lucide-react";
+import { format } from "date-fns";
+import { AppShell } from "@/components/shell/AppShell";
+import { EmptyState, PageHeader, PageSkeleton, Panel, ProgressBar, StatStrip, StatusPill } from "@/components/shell/page";
+import { useDateLocale } from "@/features/learning/hooks";
 
 interface Course {
   id: string;
@@ -61,6 +52,7 @@ interface AssignmentScore {
 const StudentScores = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const locale = useDateLocale();
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
@@ -235,15 +227,6 @@ const StudentScores = () => {
     }
   };
 
-  const getGradeColor = (grade: number | null) => {
-    if (grade === null) return "text-gray-400";
-    if (grade >= 90) return "text-green-600";
-    if (grade >= 80) return "text-blue-600";
-    if (grade >= 70) return "text-yellow-600";
-    if (grade >= 60) return "text-orange-600";
-    return "text-red-600";
-  };
-
   const getGradeLetter = (grade: number | null) => {
     if (grade === null) return "N/A";
     if (grade >= 90) return "A";
@@ -253,17 +236,8 @@ const StudentScores = () => {
     return "F";
   };
 
-  const getProgressColor = (grade: number | null) => {
-    if (grade === null) return "bg-gray-400";
-    if (grade >= 90) return "bg-green-500";
-    if (grade >= 80) return "bg-blue-500";
-    if (grade >= 70) return "bg-yellow-500";
-    if (grade >= 60) return "bg-orange-500";
-    return "bg-red-500";
-  };
-
   if (loading) {
-    return <LoadingSpinner />;
+    return <AppShell role="student"><PageSkeleton /></AppShell>;
   }
 
   // Calculate averages for selected course
@@ -277,260 +251,127 @@ const StudentScores = () => {
     ? quizAverage
     : (assignmentScore?.grade !== null && assignmentScore?.grade !== undefined) ? assignmentScore.grade : null;
 
+  const percent = (value: number | null | undefined, digits = 1) => (value === null || value === undefined ? "–" : `${value.toFixed(digits)}%`);
+
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
-        <StudentSidebar />
+    <AppShell role="student">
+      <PageHeader
+        title={t('grades.myScores')}
+        description={t('grades.trackPerformance')}
+        actions={courses.length > 0 && (
+          <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+            <SelectTrigger className="w-full sm:w-80" aria-label={t('grades.selectCourse')}>
+              <SelectValue placeholder={t('grades.selectCourse')} />
+            </SelectTrigger>
+            <SelectContent>
+              {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
+      />
 
-        <div className="flex-1 flex flex-col overflow-hidden p-4">
-          {/* Header */}
-          <header className="bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200 mb-4">
-            <div className="flex items-center justify-between px-6 py-4">
-              <div className="flex items-center gap-4">
-                <SidebarTrigger />
-                <div>
-                  <h1 className="text-2xl font-bold">{t('grades.myScores')}</h1>
-                  <p className="text-sm text-muted-foreground">
-                    {t('grades.trackPerformance')}
-                  </p>
-                </div>
-              </div>
-              <LanguageSelector />
-            </div>
-          </header>
+      {courses.length === 0 ? (
+        <EmptyState
+          icon={BookOpen}
+          title={t('courses.noCoursesEnrolled')}
+          description={t('courses.notEnrolledYet')}
+          action={<Button onClick={() => navigate("/courses")}>{t('dashboard.browseCourses')}</Button>}
+        />
+      ) : (
+        <>
+          <StatStrip stats={[
+            { label: t('grades.overallPerformance'), value: percent(overallGrade), hint: `${t('assignments.grade')}: ${getGradeLetter(overallGrade)}` },
+            { label: t('grades.quizAverage'), value: percent(quizAverage), hint: `${quizScores.length} ${t('grades.totalQuizzes').toLowerCase()}` },
+            {
+              label: t('grades.assignmentAverage'),
+              value: percent(assignmentScore?.grade, 0),
+              hint: assignmentScore?.grade != null ? t('assignments.graded') : t('studentScores.notGradedYet'),
+            },
+          ]} />
 
-          <main className="flex-1 overflow-y-auto px-2">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* Course Filter */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('grades.selectCourse')}</CardTitle>
-                  <CardDescription>
-                    {t('grades.trackPerformance')}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {courses.length === 0 ? (
-                    <div className="text-center py-8">
-                      <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                      <p className="text-gray-600">{t('courses.noCourses')}</p>
-                      <Button
-                        onClick={() => navigate("/courses")}
-                        className="mt-4 bg-[#006d2c] hover:bg-[#005523]"
-                      >
-                        {t('dashboard.browseCourses')}
-                      </Button>
-                    </div>
-                  ) : (
-                    <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder={t('grades.selectCourse')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {courses.map((course) => (
-                          <SelectItem key={course.id} value={course.id}>
-                            {course.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </CardContent>
-              </Card>
-
-              {selectedCourseId && (
-                <>
-                  {/* Stats Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <Card className="bg-gradient-to-br from-purple-500/10 to-purple-500/5 border-purple-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('grades.overallPerformance')}</CardTitle>
-                        <TrendingUp className="h-4 w-4 text-purple-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className={`text-2xl font-bold ${getGradeColor(overallGrade)}`}>
-                          {overallGrade !== null ? `${overallGrade.toFixed(1)}%` : "N/A"}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {t('assignments.grade')}: {getGradeLetter(overallGrade)}
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-green-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('grades.quizAverage')}</CardTitle>
-                        <Target className="h-4 w-4 text-green-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className={`text-2xl font-bold ${getGradeColor(quizAverage)}`}>
-                          {quizAverage !== null ? `${quizAverage.toFixed(1)}%` : "N/A"}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {quizScores.length} {t('grades.totalQuizzes')}
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    <Card className="bg-gradient-to-br from-orange-500/10 to-orange-500/5 border-orange-500/20">
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t('grades.assignmentAverage')}</CardTitle>
-                        <Award className="h-4 w-4 text-orange-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className={`text-2xl font-bold ${getGradeColor(assignmentScore?.grade ?? null)}`}>
-                          {assignmentScore && assignmentScore.grade !== null && assignmentScore.grade !== undefined ? `${assignmentScore.grade}%` : "N/A"}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {assignmentScore && assignmentScore.grade !== null && assignmentScore.grade !== undefined ? "Graded" : "Not graded"}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </div>
-
-                  {/* Quiz Scores Table */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>{t('studentScores.quizScores')}</CardTitle>
-                      <CardDescription>
-                        {t('studentScores.quizScoresDesc')}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      {quizScores.length === 0 ? (
-                        <div className="text-center py-8">
-                          <Target className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                          <p className="text-gray-600">{t('grades.noScoresYet')}</p>
-                        </div>
-                      ) : (
-                        <div className="overflow-x-auto">
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>{t('grades.lesson')}</TableHead>
-                                <TableHead className="text-center">{t('grades.score')}</TableHead>
-                                <TableHead className="text-center">{t('grades.percentage')}</TableHead>
-                                <TableHead className="text-center">{t('grades.status')}</TableHead>
-                                <TableHead>{t('grades.date')}</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {quizScores.map((quiz) => (
-                                <TableRow key={quiz.id}>
-                                  <TableCell className="font-medium">{quiz.lesson_title}</TableCell>
-                                  <TableCell className="text-center">
-                                    <span className="font-semibold">
-                                      {quiz.score}/{quiz.total_points}
-                                    </span>
-                                  </TableCell>
-                                  <TableCell className="text-center">
-                                    <span className={`text-lg font-bold ${getGradeColor(quiz.percentage)}`}>
-                                      {quiz.percentage.toFixed(1)}
-                                    </span>
-                                  </TableCell>
-                                  <TableCell className="text-center">
-                                    {quiz.passed ? (
-                                      <Badge className="bg-green-500 flex items-center gap-1 w-fit mx-auto">
-                                        <CheckCircle2 className="h-3 w-3" />
-                                        {t('grades.passed')}
-                                      </Badge>
-                                    ) : (
-                                      <Badge variant="destructive" className="flex items-center gap-1 w-fit mx-auto">
-                                        <XCircle className="h-3 w-3" />
-                                        {t('grades.failed')}
-                                      </Badge>
-                                    )}
-                                  </TableCell>
-                                  <TableCell className="text-sm text-muted-foreground">
-                                    {new Date(quiz.submitted_at).toLocaleDateString('en-US', {
-                                      year: 'numeric',
-                                      month: 'short',
-                                      day: 'numeric'
-                                    })}
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* Assignment Score */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>{t('grades.assignmentScores')}</CardTitle>
-                      <CardDescription>
-                        {assignmentScore?.count && assignmentScore.count > 1 
-                          ? `${t('grades.average')} ${assignmentScore.count} ${t('assignments.assignments')}` 
-                          : t('grades.assignmentScores')}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      {assignmentScore ? (
-                        <div className="space-y-4">
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <h3 className="text-lg font-semibold mb-1">{assignmentScore.title}</h3>
-                              <p className="text-sm text-muted-foreground">
-                                {t('assignments.submitted')}: {new Date(assignmentScore.submitted_at).toLocaleDateString('en-US', {
-                                  year: 'numeric',
-                                  month: 'long',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                })}
-                              </p>
-                            </div>
-                            {assignmentScore.grade !== null ? (
-                              <div className="text-right">
-                                <div className={`text-4xl font-bold ${getGradeColor(assignmentScore.grade)}`}>
-                                  {assignmentScore.grade}/100
-                                </div>
-                                <Badge variant="outline" className={`mt-2 ${getGradeColor(assignmentScore.grade)}`}>
-                                  {getGradeLetter(assignmentScore.grade)}
-                                </Badge>
-                              </div>
-                            ) : (
-                              <Badge variant="outline" className="text-orange-500 border-orange-500">
-                                {t('studentScores.notGradedYet')}
-                              </Badge>
-                            )}
+          <div className="space-y-6">
+            <Panel flush title={t('studentScores.quizScores')} description={t('studentScores.quizScoresDesc')}>
+              {quizScores.length === 0 ? (
+                <EmptyState bare icon={Target} title={t('grades.noScoresYet')} />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('grades.lesson')}</TableHead>
+                      <TableHead className="w-56">{t('grades.score')}</TableHead>
+                      <TableHead>{t('grades.status')}</TableHead>
+                      <TableHead className="text-right">{t('grades.date')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {quizScores.map((quiz) => (
+                      <TableRow key={quiz.id}>
+                        <TableCell className="min-w-44 font-medium text-forest">{quiz.lesson_title}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <ProgressBar value={quiz.percentage} size="sm" label={quiz.lesson_title} className="w-20 max-sm:hidden" />
+                            <span className="tabular whitespace-nowrap font-semibold text-forest">
+                              {quiz.percentage.toFixed(0)}%
+                              <span className="ml-2 font-normal text-muted-foreground">{quiz.score}/{quiz.total_points}</span>
+                            </span>
                           </div>
-
-                          {assignmentScore.grade !== null && (
-                            <div className="space-y-2">
-                              <div className="flex justify-between text-xs text-muted-foreground">
-                                <span>{t('studentScores.score')}</span>
-                                <span>{assignmentScore.grade}%</span>
-                              </div>
-                              <Progress value={assignmentScore.grade} className="h-3" />
-                            </div>
-                          )}
-
-                          {assignmentScore.feedback && (
-                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
-                              <h4 className="font-semibold text-blue-900 mb-2">{t('studentScores.teacherFeedback')}</h4>
-                              <p className="text-sm text-blue-800">{assignmentScore.feedback}</p>
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="text-center py-8">
-                          <Award className="h-12 w-12 text-gray-400 mx-auto mb-3" />
-                          <p className="text-gray-600">{t('studentScores.noAssignmentSubmitted')}</p>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                </>
+                        </TableCell>
+                        <TableCell>
+                          <StatusPill tone={quiz.passed ? "green" : "red"} icon={quiz.passed ? Check : X}>
+                            {quiz.passed ? t('grades.passed') : t('grades.failed')}
+                          </StatusPill>
+                        </TableCell>
+                        <TableCell className="tabular whitespace-nowrap text-right text-muted-foreground">
+                          {format(new Date(quiz.submitted_at), "d MMM yyyy", { locale })}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               )}
-            </div>
-          </main>
-        </div>
-      </div>
-    </SidebarProvider>
+            </Panel>
+
+            <Panel
+              title={t('grades.assignmentScores')}
+              description={assignmentScore?.count && assignmentScore.count > 1
+                ? `${t('grades.average')} ${assignmentScore.count} ${t('assignments.assignments')}`
+                : undefined}
+            >
+              {assignmentScore ? (
+                <>
+                  <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div className="min-w-0">
+                      <h3 className="text-card-title">{assignmentScore.title}</h3>
+                      <p className="mt-0.5 text-meta">
+                        {t('assignments.submitted')}: {format(new Date(assignmentScore.submitted_at), "d MMMM yyyy, HH:mm", { locale })}
+                      </p>
+                    </div>
+                    {assignmentScore.grade !== null ? (
+                      <p className="tabular font-display text-[1.875rem] font-semibold leading-none tracking-[-0.025em] text-forest">
+                        {assignmentScore.grade}<span className="text-base font-medium text-muted-foreground">/100</span>
+                      </p>
+                    ) : (
+                      <StatusPill tone="amber">{t('studentScores.notGradedYet')}</StatusPill>
+                    )}
+                  </div>
+                  {assignmentScore.grade !== null && (
+                    <ProgressBar value={assignmentScore.grade} label={t('studentScores.score')} className="mt-4" />
+                  )}
+                  {assignmentScore.feedback && (
+                    <div className="mt-5 rounded-lg bg-leaf/70 px-4 py-3.5">
+                      <h4 className="text-[0.8125rem] font-semibold text-forest">{t('studentScores.teacherFeedback')}</h4>
+                      <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-green">{assignmentScore.feedback}</p>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <EmptyState bare icon={Award} title={t('studentScores.noAssignmentSubmitted')} className="py-8" />
+              )}
+            </Panel>
+          </div>
+        </>
+      )}
+    </AppShell>
   );
 };
 

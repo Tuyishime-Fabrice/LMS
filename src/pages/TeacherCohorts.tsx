@@ -3,30 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { TeacherSidebar } from "@/components/TeacherSidebar";
-import { TeacherHeader } from "@/components/TeacherHeader";
 import { toast } from "sonner";
-import LoadingSpinner from "@/components/LoadingSpinner";
-import {
-  Users,
-  Plus,
-  Trash2,
-  Eye,
-  Bell,
-  Check,
-  X,
-  BookOpen,
-  Calendar,
-  Send,
-  UserPlus,
-} from "lucide-react";
+import { Users, Plus, Trash2, Check } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -43,19 +23,21 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { format } from "date-fns";
+import { Megaphone } from "lucide-react";
+import { JoinRequestList } from "@/components/JoinRequestList";
+import { AppShell } from "@/components/shell/AppShell";
+import { ConfirmDialog } from "@/components/shell/ConfirmDialog";
+import {
+  EmptyState, Field, PageHeader, PageSkeleton, Person, ProgressBar, StatStrip, StatusPill, TabCount,
+} from "@/components/shell/page";
+import { Switch } from "@/components/ui/switch";
+import { useDateLocale } from "@/features/learning/hooks";
 
 interface Course {
   id: string;
@@ -109,6 +91,7 @@ interface JoinRequest {
 const TeacherCohorts = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const locale = useDateLocale();
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<Course[]>([]);
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
@@ -261,8 +244,6 @@ const TeacherCohorts = () => {
   };
 
   const handleDeleteCohort = async (cohortId: string) => {
-    if (!confirm(t("teacher.cohorts.deleteConfirm"))) return;
-
     try {
       const { error } = await supabase
         .from("cohorts")
@@ -499,458 +480,215 @@ const TeacherCohorts = () => {
     }
   };
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  if (loading) return <AppShell role="teacher"><PageSkeleton /></AppShell>;
+
+  const updateCohort = (values: Partial<typeof newCohort>) => setNewCohort({ ...newCohort, ...values });
+  const createCohort = (
+    <Button onClick={() => setShowCreateDialog(true)}>
+      <Plus />
+      {t("teacher.cohorts.createCohort")}
+    </Button>
+  );
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gray-50">
-        <TeacherSidebar />
+    <AppShell role="teacher">
+      <PageHeader title={t("teacher.cohorts.cohorts", "Cohorts")} description={t("teacher.cohorts.subtitle")} actions={createCohort} />
 
-        <div className="flex-1 flex flex-col">
-          <TeacherHeader
-            title={t("teacher.cohorts.title")}
-            subtitle={t("teacher.cohorts.subtitle")}
-          >
-            <Button
-              onClick={() => setShowCreateDialog(true)}
-              className="bg-[#006d2c] hover:bg-[#005523]"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              {t("teacher.cohorts.createCohort")}
-            </Button>
-          </TeacherHeader>
+      <StatStrip stats={[
+        { label: t("teacher.cohorts.totalCohorts"), value: cohorts.length },
+        { label: t("teacher.cohorts.totalStudents"), value: cohorts.reduce((sum, cohort) => sum + (cohort.student_count || 0), 0) },
+        { label: t("teacher.cohorts.pendingRequests"), value: joinRequests.length, tone: joinRequests.length > 0 ? "attention" : "default" },
+      ]} />
 
-          <main className="flex-1 overflow-auto p-4">
-            <div className="container mx-auto space-y-6">
-              <Tabs defaultValue="cohorts" className="space-y-6">
-                <TabsList className="grid w-full max-w-md grid-cols-2">
-                  <TabsTrigger value="cohorts">
-                    {t("teacher.cohorts.myCohorts")} ({cohorts.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="requests">
-                    {t("teacher.cohorts.joinRequests")} ({joinRequests.length})
-                  </TabsTrigger>
-                </TabsList>
+      <Tabs defaultValue="cohorts">
+        <TabsList variant="line">
+          <TabsTrigger value="cohorts">{t("teacher.cohorts.myCohorts")} <TabCount>{cohorts.length}</TabCount></TabsTrigger>
+          <TabsTrigger value="requests">{t("teacher.cohorts.joinRequests")} <TabCount>{joinRequests.length}</TabCount></TabsTrigger>
+        </TabsList>
 
-                {/* Cohorts Tab */}
-                <TabsContent value="cohorts" className="space-y-6">
-                  {/* Stats */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t("teacher.cohorts.totalCohorts")}</CardTitle>
-                        <Users className="h-4 w-4 text-[#006d2c]" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{cohorts.length}</div>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t("teacher.cohorts.totalStudents")}</CardTitle>
-                        <UserPlus className="h-4 w-4 text-[#006d2c]" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">
-                          {cohorts.reduce((sum, c) => sum + (c.student_count || 0), 0)}
-                        </div>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader className="flex flex-row items-center justify-between pb-2">
-                        <CardTitle className="text-sm font-medium">{t("teacher.cohorts.pendingRequests")}</CardTitle>
-                        <Bell className="h-4 w-4 text-orange-500" />
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold">{joinRequests.length}</div>
-                      </CardContent>
-                    </Card>
-                  </div>
-
-                  {/* Cohorts List */}
-                  {cohorts.length === 0 ? (
-                    <Card>
-                      <CardContent className="py-12 text-center">
-                        <Users className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold mb-2">{t("teacher.cohorts.noCohorts")}</h3>
-                        <p className="text-gray-600 mb-4">{t("teacher.cohorts.createFirst")}</p>
-                        <Button onClick={() => setShowCreateDialog(true)} className="bg-[#006d2c] hover:bg-[#005523]">
-                          <Plus className="h-4 w-4 mr-2" />
-                          {t("teacher.cohorts.createCohort")}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {cohorts.map((cohort) => (
-                        <Card key={cohort.id} className="hover:shadow-lg transition-shadow">
-                          <CardHeader>
-                            <div className="flex items-start justify-between">
-                              <div>
-                                <CardTitle className="text-lg">{cohort.name}</CardTitle>
-                                {cohort.courses && (
-                                  <CardDescription className="flex items-center gap-1 mt-1">
-                                    <BookOpen className="h-3 w-3" />
-                                    {cohort.courses.title}
-                                  </CardDescription>
-                                )}
-                              </div>
-                              <Badge variant={cohort.is_active ? "default" : "secondary"}>
-                                {cohort.is_active ? t("teacher.cohorts.active") : t("teacher.cohorts.inactive")}
-                              </Badge>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            {cohort.description && (
-                              <p className="text-sm text-gray-600 mb-4 line-clamp-2">{cohort.description}</p>
-                            )}
-                            <div className="flex items-center gap-4 text-sm text-gray-600 mb-4">
-                              <div className="flex items-center gap-1">
-                                <Users className="h-4 w-4" />
-                                <span>{cohort.student_count || 0} / {cohort.max_students}</span>
-                              </div>
-                              <div className="flex items-center gap-1">
-                                <Calendar className="h-4 w-4" />
-                                <span>{new Date(cohort.created_at).toLocaleDateString()}</span>
-                              </div>
-                              {cohort.requires_payment && cohort.price != null && (
-                                <Badge variant="outline">
-                                  {Number(cohort.price).toLocaleString()} {cohort.currency || "RWF"}
-                                </Badge>
-                              )}
-                            </div>
-                            <div className="flex gap-2">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleViewStudents(cohort)}
-                                className="flex-1"
-                              >
-                                <Eye className="h-4 w-4 mr-1" />
-                                {t("teacher.cohorts.viewStudents")}
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setSelectedCohort(cohort);
-                                  setShowAnnouncementDialog(true);
-                                }}
-                              >
-                                <Bell className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => handleDeleteCohort(cohort.id)}
-                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
+        <TabsContent value="cohorts" className="mt-6">
+          {cohorts.length === 0 ? (
+            <EmptyState icon={Users} title={t("teacher.cohorts.noCohorts")} description={t("teacher.cohorts.createFirst")} action={createCohort} />
+          ) : (
+            <ul className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+              {cohorts.map((cohort) => {
+                const count = cohort.student_count || 0;
+                return (
+                  <li key={cohort.id} className="surface flex flex-col p-5 sm:p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="text-card-title">{cohort.name}</h2>
+                        <p className="mt-0.5 truncate text-meta">{cohort.courses?.title || t("teacher.cohorts.noCourse")}</p>
+                      </div>
+                      <StatusPill tone={cohort.is_active ? "green" : "neutral"}>
+                        {cohort.is_active ? t("teacher.cohorts.active") : t("teacher.cohorts.inactive")}
+                      </StatusPill>
                     </div>
-                  )}
-                </TabsContent>
+                    {cohort.description && <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-green">{cohort.description}</p>}
+                    <div className="mt-auto pt-5">
+                      <div className="mb-2 flex items-baseline justify-between text-sm">
+                        <span className="text-muted-foreground">{t("teacher.cohorts.students")}</span>
+                        <span className="tabular font-semibold text-forest">{count} / {cohort.max_students}</span>
+                      </div>
+                      <ProgressBar size="sm" value={cohort.max_students ? Math.min(100, (count / cohort.max_students) * 100) : 0} label={t("teacher.cohorts.students")} />
+                      <p className="mt-3 text-meta">
+                        {format(new Date(cohort.created_at), "d MMM yyyy", { locale })}
+                        {cohort.requires_payment && cohort.price != null && ` · ${cohort.currency || "RWF"} ${Number(cohort.price).toLocaleString()}`}
+                      </p>
+                    </div>
+                    <div className="mt-4 flex items-center gap-1 border-t pt-4">
+                      <Button size="sm" variant="outline" onClick={() => handleViewStudents(cohort)}>{t("teacher.cohorts.viewStudents")}</Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="ml-auto h-9 w-9"
+                        aria-label={t("teacher.cohorts.sendAnnouncement")}
+                        title={t("teacher.cohorts.sendAnnouncement")}
+                        onClick={() => { setSelectedCohort(cohort); setShowAnnouncementDialog(true); }}
+                      >
+                        <Megaphone />
+                      </Button>
+                      <ConfirmDialog
+                        title={t("teacher.cohorts.deleteConfirm")}
+                        description={cohort.name}
+                        confirmLabel={t("common.delete")}
+                        onConfirm={() => handleDeleteCohort(cohort.id)}
+                      >
+                        <Button size="icon" variant="ghost" className="h-9 w-9 text-muted-foreground hover:text-destructive" aria-label={`${t("common.delete")}: ${cohort.name}`}>
+                          <Trash2 />
+                        </Button>
+                      </ConfirmDialog>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </TabsContent>
 
-                {/* Join Requests Tab */}
-                <TabsContent value="requests" className="space-y-4">
-                  {joinRequests.length === 0 ? (
-                    <Card>
-                      <CardContent className="py-12 text-center">
-                        <Check className="h-16 w-16 text-green-500 mx-auto mb-4" />
-                        <h3 className="text-lg font-semibold mb-2">{t("teacher.cohorts.noRequests")}</h3>
-                        <p className="text-gray-600">{t("teacher.cohorts.allCaughtUp")}</p>
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    joinRequests.map((request) => {
-                      const cohort = cohorts.find(c => c.id === request.cohort_id);
-                      return (
-                        <Card key={request.id}>
-                          <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                <Avatar className="h-12 w-12">
-                                  {request.profiles.avatar_url ? (
-                                    <img src={request.profiles.avatar_url} alt={request.profiles.full_name} />
-                                  ) : (
-                                    <AvatarFallback className="bg-[#006d2c] text-white">
-                                      {request.profiles.full_name.substring(0, 2).toUpperCase()}
-                                    </AvatarFallback>
-                                  )}
-                                </Avatar>
-                                <div>
-                                  <p className="font-semibold">{request.profiles.full_name}</p>
-                                  <p className="text-sm text-gray-600">{request.profiles.email}</p>
-                                  <div className="flex items-center gap-2 mt-1">
-                                    <Badge variant="outline">{cohort?.name}</Badge>
-                                    {request.payment_track && (
-                                      <Badge variant="secondary" className="capitalize">
-                                        {request.payment_track}
-                                      </Badge>
-                                    )}
-                                    <span className="text-xs text-gray-500">
-                                      {new Date(request.created_at).toLocaleDateString()}
-                                    </span>
-                                  </div>
-                                  {request.message && (
-                                    <p className="text-sm text-gray-600 mt-2 italic">"{request.message}"</p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="flex gap-2">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleRejectRequest(request.id)}
-                                  disabled={processing}
-                                  className="text-red-600 hover:bg-red-50"
-                                >
-                                  <X className="h-4 w-4 mr-1" />
-                                  {t("teacher.cohorts.reject")}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  onClick={() => handleApproveRequest(request)}
-                                  disabled={processing}
-                                  className="bg-[#006d2c] hover:bg-[#005523]"
-                                >
-                                  <Check className="h-4 w-4 mr-1" />
-                                  {t("teacher.cohorts.approve")}
-                                </Button>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })
-                  )}
-                </TabsContent>
-              </Tabs>
-            </div>
-          </main>
-        </div>
+        <TabsContent value="requests" className="mt-6">
+          {joinRequests.length === 0 ? (
+            <EmptyState icon={Check} title={t("teacher.cohorts.noRequests")} description={t("teacher.cohorts.allCaughtUp")} />
+          ) : (
+            <JoinRequestList
+              busy={processing}
+              requests={joinRequests.map((request) => ({
+                id: request.id,
+                name: request.profiles.full_name,
+                email: request.profiles.email,
+                avatar: request.profiles.avatar_url,
+                cohort: cohorts.find((cohort) => cohort.id === request.cohort_id)?.name,
+                note: [request.payment_track, format(new Date(request.created_at), "d MMM yyyy", { locale })].filter(Boolean).join(" · "),
+                message: request.message,
+                onApprove: () => handleApproveRequest(request),
+                onReject: () => handleRejectRequest(request.id),
+              }))}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
 
-        {/* Create Cohort Dialog */}
-        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("teacher.cohorts.createCohort")}</DialogTitle>
-              <DialogDescription>{t("teacher.cohorts.createDescription")}</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>{t("teacher.cohorts.cohortName")} *</Label>
-                <Input
-                  placeholder={t("teacher.cohorts.namePlaceholder")}
-                  value={newCohort.name}
-                  onChange={(e) => setNewCohort({ ...newCohort, name: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>{t("teacher.cohorts.description")}</Label>
-                <Textarea
-                  placeholder={t("teacher.cohorts.descriptionPlaceholder")}
-                  value={newCohort.description}
-                  onChange={(e) => setNewCohort({ ...newCohort, description: e.target.value })}
-                  rows={3}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>{t("teacher.cohorts.linkedCourse")}</Label>
-                <Select
-                  value={newCohort.course_id || "none"}
-                  onValueChange={(value) => setNewCohort({ ...newCohort, course_id: value === "none" ? "" : value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("teacher.cohorts.selectCourse")} />
-                  </SelectTrigger>
+      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("teacher.cohorts.createCohort")}</DialogTitle>
+            <DialogDescription>{t("teacher.cohorts.createDescription")}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-5">
+            <Field label={t("teacher.cohorts.cohortName")} htmlFor="cohort-name" required>
+              <Input id="cohort-name" placeholder={t("teacher.cohorts.namePlaceholder")} value={newCohort.name} onChange={(event) => updateCohort({ name: event.target.value })} />
+            </Field>
+            <Field label={t("teacher.cohorts.description")} htmlFor="cohort-description">
+              <Textarea id="cohort-description" rows={3} placeholder={t("teacher.cohorts.descriptionPlaceholder")} value={newCohort.description} onChange={(event) => updateCohort({ description: event.target.value })} />
+            </Field>
+            <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_9rem]">
+              <Field label={t("teacher.cohorts.linkedCourse")} htmlFor="cohort-course">
+                <Select value={newCohort.course_id || "none"} onValueChange={(value) => updateCohort({ course_id: value === "none" ? "" : value })}>
+                  <SelectTrigger id="cohort-course"><SelectValue placeholder={t("teacher.cohorts.selectCourse")} /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">{t("teacher.cohorts.noCourse")}</SelectItem>
-                    {courses.map((course) => (
-                      <SelectItem key={course.id} value={course.id}>
-                        {course.title}
-                      </SelectItem>
-                    ))}
+                    {courses.map((course) => <SelectItem key={course.id} value={course.id}>{course.title}</SelectItem>)}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>{t("teacher.cohorts.maxStudents")}</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={newCohort.max_students}
-                  onChange={(e) => setNewCohort({ ...newCohort, max_students: parseInt(e.target.value) || 30 })}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="requires_payment"
-                  checked={newCohort.requires_payment}
-                  onChange={(e) =>
-                    setNewCohort({ ...newCohort, requires_payment: e.target.checked })
-                  }
-                />
-                <Label htmlFor="requires_payment">Requires payment</Label>
-              </div>
+              </Field>
+              <Field label={t("teacher.cohorts.maxStudents")} htmlFor="cohort-max">
+                <Input id="cohort-max" type="number" min={1} max={100} value={newCohort.max_students} onChange={(event) => updateCohort({ max_students: parseInt(event.target.value) || 30 })} />
+              </Field>
+            </div>
+            <div className="rounded-lg border">
+              <label className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 text-sm font-medium text-forest">
+                Requires payment
+                <Switch checked={newCohort.requires_payment} onCheckedChange={(checked) => updateCohort({ requires_payment: checked })} />
+              </label>
               {newCohort.requires_payment && (
                 <>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      type="number"
-                      placeholder="Price"
-                      value={newCohort.price}
-                      onChange={(e) => setNewCohort({ ...newCohort, price: e.target.value })}
-                    />
-                    <Select
-                      value={newCohort.currency}
-                      onValueChange={(val) => setNewCohort({ ...newCohort, currency: val })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
+                  <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3 border-t px-4 py-3">
+                    <Input type="number" placeholder="Price" aria-label="Price" value={newCohort.price} onChange={(event) => updateCohort({ price: event.target.value })} />
+                    <Select value={newCohort.currency} onValueChange={(value) => updateCohort({ currency: value })}>
+                      <SelectTrigger aria-label="Currency"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="RWF">RWF</SelectItem>
                         <SelectItem value="USD">USD</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id="instalment_enabled"
-                      checked={newCohort.instalment_enabled}
-                      onChange={(e) =>
-                        setNewCohort({ ...newCohort, instalment_enabled: e.target.checked })
-                      }
-                    />
-                    <Label htmlFor="instalment_enabled">Allow instalment track</Label>
-                  </div>
+                  <label className="flex cursor-pointer items-center justify-between gap-4 border-t px-4 py-3 text-sm font-medium text-forest">
+                    Allow payment in instalments
+                    <Switch checked={newCohort.instalment_enabled} onCheckedChange={(checked) => updateCohort({ instalment_enabled: checked })} />
+                  </label>
                 </>
               )}
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-                {t("common.cancel")}
-              </Button>
-              <Button
-                onClick={handleCreateCohort}
-                disabled={processing}
-                className="bg-[#006d2c] hover:bg-[#005523]"
-              >
-                {processing ? t("common.loading") : t("common.create")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>{t("common.cancel")}</Button>
+            <Button onClick={handleCreateCohort} disabled={processing}>{processing ? t("common.loading") : t("teacher.cohorts.createCohort")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-        {/* View Students Dialog */}
-        <Dialog open={showStudentsDialog} onOpenChange={setShowStudentsDialog}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>{selectedCohort?.name} - {t("teacher.cohorts.students")}</DialogTitle>
-              <DialogDescription>
-                {cohortStudents.length} {t("teacher.cohorts.studentsEnrolled")}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="max-h-96 overflow-y-auto">
-              {cohortStudents.length === 0 ? (
-                <div className="text-center py-8">
-                  <Users className="h-12 w-12 text-gray-300 mx-auto mb-2" />
-                  <p className="text-gray-600">{t("teacher.cohorts.noStudentsYet")}</p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("teacher.cohorts.student")}</TableHead>
-                      <TableHead>{t("teacher.cohorts.email")}</TableHead>
-                      <TableHead>{t("teacher.cohorts.enrolledDate")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {cohortStudents.map((student) => (
-                      <TableRow key={student.student_id}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar className="h-8 w-8">
-                              {student.profiles.avatar_url ? (
-                                <img src={student.profiles.avatar_url} alt={student.profiles.full_name} />
-                              ) : (
-                                <AvatarFallback className="bg-[#006d2c] text-white text-xs">
-                                  {student.profiles.full_name.substring(0, 2).toUpperCase()}
-                                </AvatarFallback>
-                              )}
-                            </Avatar>
-                            <span className="font-medium">{student.profiles.full_name}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-gray-600">{student.profiles.email}</TableCell>
-                        <TableCell className="text-gray-600">
-                          {new Date(student.enrolled_at).toLocaleDateString()}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
+      <Dialog open={showStudentsDialog} onOpenChange={setShowStudentsDialog}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{selectedCohort?.name}</DialogTitle>
+            <DialogDescription>{cohortStudents.length} {t("teacher.cohorts.studentsEnrolled")}</DialogDescription>
+          </DialogHeader>
+          {cohortStudents.length === 0 ? (
+            <EmptyState bare icon={Users} title={t("teacher.cohorts.noStudentsYet")} className="py-8" />
+          ) : (
+            <ul className="divide-y rounded-lg border">
+              {cohortStudents.map((student) => (
+                <li key={student.student_id} className="flex items-center justify-between gap-4 px-4 py-3">
+                  <Person name={student.profiles.full_name} detail={student.profiles.email} src={student.profiles.avatar_url} />
+                  <span className="tabular shrink-0 text-meta">{format(new Date(student.enrolled_at), "d MMM yyyy", { locale })}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
 
-        {/* Send Announcement Dialog */}
-        <Dialog open={showAnnouncementDialog} onOpenChange={setShowAnnouncementDialog}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("teacher.cohorts.sendAnnouncement")}</DialogTitle>
-              <DialogDescription>
-                {t("teacher.cohorts.announcementTo")} {selectedCohort?.name}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>{t("teacher.announcements.announcementTitle")} *</Label>
-                <Input
-                  placeholder={t("teacher.announcements.titlePlaceholder")}
-                  value={announcement.title}
-                  onChange={(e) => setAnnouncement({ ...announcement, title: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>{t("teacher.announcements.message")} *</Label>
-                <Textarea
-                  placeholder={t("teacher.announcements.messagePlaceholder")}
-                  value={announcement.message}
-                  onChange={(e) => setAnnouncement({ ...announcement, message: e.target.value })}
-                  rows={4}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setShowAnnouncementDialog(false)}>
-                {t("common.cancel")}
-              </Button>
-              <Button
-                onClick={handleSendAnnouncement}
-                disabled={processing}
-                className="bg-[#006d2c] hover:bg-[#005523]"
-              >
-                <Send className="h-4 w-4 mr-2" />
-                {processing ? t("common.sending") : t("teacher.cohorts.send")}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
-    </SidebarProvider>
+      <Dialog open={showAnnouncementDialog} onOpenChange={setShowAnnouncementDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("teacher.cohorts.sendAnnouncement")}</DialogTitle>
+            <DialogDescription>{t("teacher.cohorts.announcementTo")} {selectedCohort?.name}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-5">
+            <Field label={t("teacher.announcements.announcementTitle")} htmlFor="cohort-announcement-title" required>
+              <Input id="cohort-announcement-title" placeholder={t("teacher.announcements.titlePlaceholder")} value={announcement.title} onChange={(event) => setAnnouncement({ ...announcement, title: event.target.value })} />
+            </Field>
+            <Field label={t("teacher.announcements.message")} htmlFor="cohort-announcement-message" required>
+              <Textarea id="cohort-announcement-message" rows={4} placeholder={t("teacher.announcements.messagePlaceholder")} value={announcement.message} onChange={(event) => setAnnouncement({ ...announcement, message: event.target.value })} />
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAnnouncementDialog(false)}>{t("common.cancel")}</Button>
+            <Button onClick={handleSendAnnouncement} disabled={processing}>{processing ? t("common.sending") : t("teacher.cohorts.sendAnnouncement")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AppShell>
   );
 };
 

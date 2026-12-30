@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ChevronDown, ChevronUp, Play, FileText, Link, ClipboardList, CheckCircle2, Circle, Clock, BookOpen, Sparkles, Lock, Eye } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Check, ChevronDown, Lock, PlayCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ProgressBar, StatusPill } from "@/components/shell/page";
+import { lessonTypes } from "@/features/learning/lessonTypes";
+import type { LessonType } from "@/features/learning/api";
 import { cn } from "@/lib/utils";
 
 interface Lesson {
@@ -12,7 +15,6 @@ interface Lesson {
   order_index: number;
   is_completed?: boolean;
   is_preview?: boolean;
-  is_locked?: boolean;
 }
 
 interface Chapter {
@@ -22,7 +24,6 @@ interface Chapter {
   lessons: Lesson[];
   total_duration?: number;
   is_preview?: boolean;
-  is_locked?: boolean;
 }
 
 interface CourseCurriculumProps {
@@ -34,336 +35,151 @@ interface CourseCurriculumProps {
   isWelcomeSelected?: boolean;
   isPaidCourse?: boolean;
   hasAccess?: boolean;
+  /** Learners see how far they are; everyone else sees only what is inside. */
+  showProgress?: boolean;
 }
 
-export function CourseCurriculum({ chapters, currentLessonId, onLessonClick, welcomeVideoUrl, onSelectWelcome, isWelcomeSelected, isPaidCourse = false, hasAccess = true }: CourseCurriculumProps) {
-  const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
-    new Set(chapters.map((c) => c.id))
+export function formatDuration(minutes?: number) {
+  if (!minutes) return "";
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(" ");
+}
+
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** The full outline of a course. Chapters open in place; locked lessons stay listed. */
+export function CourseCurriculum({
+  chapters, currentLessonId, onLessonClick, welcomeVideoUrl, onSelectWelcome, isWelcomeSelected,
+  isPaidCourse = false, hasAccess = true, showProgress = false,
+}: CourseCurriculumProps) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState<Set<string>>(
+    () => new Set(chapters.filter((chapter, index) => index === 0 || chapter.is_preview).map((chapter) => chapter.id)),
   );
+  const allOpen = chapters.every((chapter) => expanded.has(chapter.id));
 
   const toggleChapter = (chapterId: string) => {
-    const newExpanded = new Set(expandedChapters);
-    if (newExpanded.has(chapterId)) {
-      newExpanded.delete(chapterId);
-    } else {
-      newExpanded.add(chapterId);
-    }
-    setExpandedChapters(newExpanded);
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (!next.delete(chapterId)) next.add(chapterId);
+      return next;
+    });
   };
 
-  const getLessonIcon = (contentType: string, isCompleted?: boolean) => {
-    const iconClass = isCompleted ? "text-[#0A400C]" : "text-gray-400";
-    switch (contentType) {
-      case "video":
-        return <Play className={cn("h-4 w-4", iconClass)} />;
-      case "pdf":
-      case "document":
-        return <FileText className={cn("h-4 w-4", iconClass)} />;
-      case "url":
-        return <Link className={cn("h-4 w-4", iconClass)} />;
-      case "quiz":
-      case "assignment":
-        return <ClipboardList className={cn("h-4 w-4", iconClass)} />;
-      default:
-        return <Play className={cn("h-4 w-4", iconClass)} />;
-    }
-  };
+  const isLessonLocked = (chapter: Chapter, lesson: Lesson) =>
+    isPaidCourse && !hasAccess && !chapter.is_preview && !lesson.is_preview;
 
-  const getContentTypeLabel = (contentType: string) => {
-    switch (contentType) {
-      case "video": return "Video";
-      case "pdf": return "PDF";
-      case "document": return "Document";
-      case "url": return "Link";
-      case "quiz": return "Quiz";
-      case "assignment": return "Assignment";
-      default: return "Lesson";
-    }
-  };
-
-  const formatDuration = (minutes?: number) => {
-    if (!minutes) return "";
-    if (minutes < 60) return `${minutes} min`;
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
-  };
-
-  const isLessonLocked = (chapter: Chapter, lesson: Lesson) => {
-    if (!isPaidCourse || hasAccess) return false;
-    // If the chapter is marked as preview, all its lessons are accessible
-    if (chapter.is_preview) return false;
-    // If the lesson itself is marked as preview, it's accessible
-    if (lesson.is_preview) return false;
-    return true;
-  };
-
-  // Calculate total progress
-  const totalLessons = chapters.reduce((sum, ch) => sum + ch.lessons.length, 0);
-  const completedLessons = chapters.reduce((sum, ch) => sum + ch.lessons.filter(l => l.is_completed).length, 0);
+  const total = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
+  const completed = chapters.reduce((sum, chapter) => sum + chapter.lessons.filter((lesson) => lesson.is_completed).length, 0);
+  const minutes = chapters.reduce((sum, chapter) => sum + (chapter.total_duration || 0), 0);
 
   return (
-    <Card className="h-fit sticky top-6 border-0 shadow-xl rounded-2xl overflow-hidden">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-[#0A400C] to-[#116315] p-5">
-        <div className="flex items-center gap-3 mb-3">
-          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-            <BookOpen className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <h3 className="font-bold text-white text-lg">Course Content</h3>
-            <p className="text-white/70 text-sm">{chapters.length} chapters • {totalLessons} lessons</p>
-          </div>
+    <section aria-labelledby="course-curriculum">
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div>
+          <h2 id="course-curriculum" className="text-section-title">Course content</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {[plural(chapters.length, "chapter"), plural(total, "lesson"), formatDuration(minutes)].filter(Boolean).join(", ")}
+          </p>
         </div>
-        {/* Mini Progress */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-white/80">Your Progress</span>
-            <span className="text-white font-semibold">{completedLessons}/{totalLessons}</span>
-          </div>
-          <div className="h-2 bg-white/20 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-white rounded-full transition-all duration-500"
-              style={{ width: `${totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0}%` }}
-            />
-          </div>
-        </div>
+        {chapters.length > 1 && (
+          <Button variant="ghost" size="sm" onClick={() => setExpanded(allOpen ? new Set() : new Set(chapters.map((chapter) => chapter.id)))}>
+            {allOpen ? "Close all" : "Open all"}
+          </Button>
+        )}
       </div>
 
-      <CardContent className="p-0 max-h-[600px] overflow-y-auto">
-        <div className="divide-y divide-gray-100">
-          {/* Welcome Video */}
-          {welcomeVideoUrl && (
-            <button
-              onClick={onSelectWelcome}
-              className={cn(
-                "w-full p-4 flex items-center gap-4 transition-all text-left group",
-                isWelcomeSelected
-                  ? "bg-gradient-to-r from-[#0A400C]/10 to-[#0A400C]/5 border-l-4 border-[#0A400C]"
-                  : "hover:bg-gray-50"
-              )}
-            >
-              <div className={cn(
-                "w-12 h-12 rounded-xl flex items-center justify-center transition-all",
-                isWelcomeSelected
-                  ? "bg-[#0A400C] shadow-lg shadow-[#0A400C]/30"
-                  : "bg-gradient-to-br from-purple-500 to-pink-500"
-              )}>
-                <Sparkles className="h-5 w-5 text-white" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-gray-900">Welcome Video</span>
-                  <Badge className="bg-purple-100 text-purple-700 text-xs">Start Here</Badge>
-                </div>
-                <p className="text-sm text-gray-500 mt-0.5">Introduction to the course</p>
-              </div>
-            </button>
-          )}
+      {showProgress && total > 0 && (
+        <div className="mb-4 flex items-center gap-4">
+          <ProgressBar value={(completed / total) * 100} label="Course progress" />
+          <span className="tabular shrink-0 text-sm font-medium text-slate-green">{completed} of {total} done</span>
+        </div>
+      )}
 
-          {/* Chapters */}
-          {chapters.map((chapter, chapterIndex) => {
-            const isExpanded = expandedChapters.has(chapter.id);
-            const completedCount = chapter.lessons.filter((l) => l.is_completed).length;
-            const totalChapterLessons = chapter.lessons.length;
-            const chapterProgress = totalChapterLessons > 0 ? (completedCount / totalChapterLessons) * 100 : 0;
-            const isChapterComplete = completedCount === totalChapterLessons && totalChapterLessons > 0;
-            const chapterLocked = isPaidCourse && !hasAccess && !chapter.is_preview;
+      <div className="surface divide-y overflow-hidden">
+        {welcomeVideoUrl && (
+          <button
+            type="button"
+            onClick={onSelectWelcome}
+            aria-current={isWelcomeSelected || undefined}
+            className={cn("flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-leaf/50", isWelcomeSelected && "bg-leaf/70 hover:bg-leaf/70")}
+          >
+            <PlayCircle className="h-5 w-5 shrink-0 text-eucalyptus" aria-hidden />
+            <span className="min-w-0 flex-1 text-sm font-semibold text-forest">Welcome video</span>
+            <StatusPill tone="lime">Start here</StatusPill>
+          </button>
+        )}
 
-            return (
-              <div key={chapter.id}>
-                {/* Chapter Header */}
+        {chapters.map((chapter, index) => {
+          const isOpen = expanded.has(chapter.id);
+          const done = chapter.lessons.filter((lesson) => lesson.is_completed).length;
+          const locked = isPaidCourse && !hasAccess && !chapter.is_preview;
+          const meta = [
+            plural(chapter.lessons.length, "lesson"),
+            formatDuration(chapter.total_duration),
+            showProgress && !locked && chapter.lessons.length > 0 && `${done} done`,
+          ].filter(Boolean).join(", ");
+
+          return (
+            <div key={chapter.id}>
+              <h3>
                 <button
+                  type="button"
                   onClick={() => toggleChapter(chapter.id)}
-                  className={cn(
-                    "w-full p-4 flex items-center gap-4 transition-all text-left group",
-                    isExpanded ? "bg-gray-50" : "hover:bg-gray-50"
-                  )}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-leaf/50"
                 >
-                  {/* Chapter Number Circle */}
-                  <div className={cn(
-                    "w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg transition-all",
-                    chapterLocked
-                      ? "bg-gray-200 text-gray-400"
-                      : isChapterComplete
-                        ? "bg-[#0A400C] text-white shadow-lg shadow-[#0A400C]/20"
-                        : "bg-gray-100 text-gray-600 group-hover:bg-gray-200"
-                  )}>
-                    {chapterLocked ? (
-                      <Lock className="h-5 w-5" />
-                    ) : isChapterComplete ? (
-                      <CheckCircle2 className="h-6 w-6" />
-                    ) : (
-                      String(chapterIndex + 1).padStart(2, "0")
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={cn(
-                        "font-semibold",
-                        chapterLocked ? "text-gray-400" : "text-gray-900"
-                      )}>
-                        {chapter.title}
-                      </span>
-                      {isPaidCourse && !hasAccess && chapter.is_preview && (
-                        <Badge className="bg-blue-100 text-blue-700 text-[10px] px-1.5 py-0">
-                          <Eye className="h-3 w-3 mr-0.5" />
-                          Free Preview
-                        </Badge>
-                      )}
-                      {chapterLocked && (
-                        <Badge className="bg-gray-100 text-gray-500 text-[10px] px-1.5 py-0">
-                          <Lock className="h-3 w-3 mr-0.5" />
-                          Locked
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 text-xs text-gray-500">
-                      <span className="flex items-center gap-1">
-                        <BookOpen className="h-3 w-3" />
-                        {totalChapterLessons} lessons
-                      </span>
-                      {chapter.total_duration && chapter.total_duration > 0 && (
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {formatDuration(chapter.total_duration)}
-                        </span>
-                      )}
-                      {!chapterLocked && (
-                        <span className={cn(
-                          "font-medium",
-                          isChapterComplete ? "text-[#0A400C]" : "text-gray-500"
-                        )}>
-                          {completedCount}/{totalChapterLessons}
-                        </span>
-                      )}
-                    </div>
-                    {/* Chapter Progress Bar */}
-                    {!chapterLocked && (
-                      <div className="mt-2 h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full rounded-full transition-all duration-500",
-                            isChapterComplete
-                              ? "bg-[#0A400C]"
-                              : "bg-gradient-to-r from-[#0A400C] to-emerald-500"
-                          )}
-                          style={{ width: `${chapterProgress}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
-                    isExpanded ? "bg-[#0A400C] text-white" : "bg-gray-100 text-gray-500"
-                  )}>
-                    {isExpanded ? (
-                      <ChevronUp className="h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" />
-                    )}
-                  </div>
+                  <span aria-hidden className="tabular w-5 shrink-0 font-display text-lg font-semibold text-eucalyptus">{index + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[0.9375rem] font-semibold leading-6 text-forest">{chapter.title}</span>
+                    <span className="tabular block text-meta">{meta}</span>
+                  </span>
+                  {isPaidCourse && !hasAccess && chapter.is_preview && <StatusPill tone="green" className="max-sm:hidden">Free preview</StatusPill>}
+                  {locked && <Lock className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="Locked" />}
+                  <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200", isOpen && "rotate-180")} aria-hidden />
                 </button>
+              </h3>
 
-                {/* Lessons */}
-                {isExpanded && (
-                  <div className="bg-gray-50/50 border-t border-gray-100">
-                    {chapter.lessons.map((lesson, lessonIndex) => {
-                      const isActive = currentLessonId === lesson.id;
-                      const locked = isLessonLocked(chapter, lesson);
-
-                      return (
+              {isOpen && chapter.lessons.length > 0 && (
+                <ul className="border-t bg-background/50 py-1.5">
+                  {chapter.lessons.map((lesson) => {
+                    const lessonLocked = isLessonLocked(chapter, lesson);
+                    const active = currentLessonId === lesson.id;
+                    const type = lessonTypes[lesson.content_type as LessonType] || lessonTypes.document;
+                    return (
+                      <li key={lesson.id}>
                         <button
-                          key={lesson.id}
-                          onClick={() => {
-                            if (!locked) {
-                              onLessonClick(lesson.id);
-                            }
-                          }}
-                          disabled={locked}
+                          type="button"
+                          onClick={() => onLessonClick(lesson.id)}
+                          disabled={lessonLocked}
+                          aria-current={active || undefined}
                           className={cn(
-                            "w-full pl-8 pr-4 py-3 flex items-center gap-3 transition-all text-left group",
-                            locked
-                              ? "opacity-50 cursor-not-allowed bg-gray-50"
-                              : isActive
-                                ? "bg-[#0A400C]/10 border-l-4 border-[#0A400C]"
-                                : "hover:bg-white border-l-4 border-transparent"
+                            "relative flex w-full items-center gap-4 px-5 py-2.5 text-left text-sm transition-colors enabled:hover:bg-leaf/70",
+                            active && "bg-leaf",
                           )}
                         >
-                          {/* Completion Status / Lock */}
-                          <div className={cn(
-                            "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all",
-                            locked
-                              ? "bg-gray-200"
-                              : lesson.is_completed
-                                ? "bg-[#0A400C] shadow-sm"
-                                : isActive
-                                  ? "bg-[#0A400C]/20 ring-2 ring-[#0A400C]"
-                                  : "bg-white border border-gray-200 group-hover:border-gray-300"
-                          )}>
-                            {locked ? (
-                              <Lock className="h-4 w-4 text-gray-400" />
-                            ) : lesson.is_completed ? (
-                              <CheckCircle2 className="h-4 w-4 text-white" />
-                            ) : (
-                              <span className="text-xs font-medium text-gray-500">
-                                {lessonIndex + 1}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Content Type Icon */}
-                          <div className={cn(
-                            "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
-                            locked ? "bg-gray-100" : lesson.is_completed ? "bg-[#0A400C]/10" : "bg-gray-100"
-                          )}>
-                            {getLessonIcon(lesson.content_type, lesson.is_completed)}
-                          </div>
-
-                          {/* Lesson Info */}
-                          <div className="flex-1 min-w-0">
-                            <div className={cn(
-                              "text-sm font-medium transition-colors",
-                              locked ? "text-gray-400" : isActive ? "text-[#0A400C]" : lesson.is_completed ? "text-gray-700" : "text-gray-600"
-                            )}>
-                              {lesson.title}
-                            </div>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-normal">
-                                {getContentTypeLabel(lesson.content_type)}
-                              </Badge>
-                              {lesson.duration && (
-                                <span className="text-xs text-gray-400 flex items-center gap-1">
-                                  <Clock className="h-3 w-3" />
-                                  {lesson.duration}m
-                                </span>
-                              )}
-                              {!locked && isPaidCourse && !hasAccess && lesson.is_preview && (
-                                <Badge className="bg-blue-50 text-blue-600 text-[10px] px-1 py-0 h-4">
-                                  Free
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Active Indicator or Lock Icon */}
-                          {locked ? (
-                            <Lock className="h-4 w-4 text-gray-300" />
-                          ) : isActive ? (
-                            <div className="w-2 h-2 rounded-full bg-[#0A400C] animate-pulse" />
-                          ) : null}
+                          {active && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-forest" />}
+                          <type.icon className={cn("h-[1.125rem] w-[1.125rem] shrink-0", active ? "text-forest" : "text-eucalyptus")} aria-hidden />
+                          <span className={cn("min-w-0 flex-1 leading-6", lessonLocked ? "text-muted-foreground" : active ? "font-semibold text-forest" : "text-foreground/90")}>
+                            {lesson.title}
+                            <span className="sr-only">, {t(type.key, type.label)}{lessonLocked ? ", locked" : lesson.is_completed ? ", completed" : ""}</span>
+                          </span>
+                          {!chapter.is_preview && lesson.is_preview && isPaidCourse && !hasAccess && <StatusPill tone="green">Free</StatusPill>}
+                          {lesson.duration ? <span className="tabular shrink-0 text-meta">{lesson.duration} min</span> : null}
+                          {lessonLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" aria-hidden />}
+                          {lesson.is_completed && <Check className="h-4 w-4 shrink-0 text-success" strokeWidth={2.5} aria-hidden />}
                         </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+        {chapters.length === 0 && <p className="px-5 py-8 text-center text-sm text-muted-foreground">The lessons for this course are being prepared.</p>}
+      </div>
+    </section>
   );
 }

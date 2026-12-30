@@ -1,15 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AdminSidebar } from "@/components/AdminSidebar";
 import { Textarea } from "@/components/ui/textarea";
-import { Check, X, Mail, Calendar, User } from "lucide-react";
-import LoadingSpinner from "@/components/LoadingSpinner";
+import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -19,7 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { AppShell } from "@/components/shell/AppShell";
+import { format } from "date-fns";
+import { EmptyState, Field, InitialsAvatar, PageHeader, PageSkeleton } from "@/components/shell/page";
 
 interface PendingTeacher {
   id: string;
@@ -138,141 +134,54 @@ const AdminTeacherApprovals = () => {
     }
   };
 
-  if (loading) {
-    return <LoadingSpinner />;
-  }
+  if (loading) return <AppShell role="admin"><PageSkeleton stats={false} /></AppShell>;
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-50 via-white to-gray-50">
-        <AdminSidebar pendingTeachers={teachers.length} />
+    <AppShell role="admin">
+      <PageHeader
+        title="Teacher approvals"
+        description={teachers.length ? `${teachers.length} ${teachers.length === 1 ? "application" : "applications"} to review.` : "Review and approve teacher applications."}
+      />
 
-        <div className="flex-1 flex flex-col overflow-hidden p-4">
-          <header className="bg-white/90 backdrop-blur-xl rounded-3xl shadow-xl border border-gray-100 mb-6">
-            <div className="bg-gradient-to-r from-[#006d2c] to-[#008000] p-6 rounded-t-3xl">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <SidebarTrigger className="text-white" />
-                  <div className="text-white">
-                    <h1 className="text-3xl font-bold mb-1">Teacher Approvals</h1>
-                    <p className="text-white/90 text-sm">Review and approve teacher applications</p>
-                  </div>
+      {teachers.length === 0 ? (
+        <EmptyState icon={Check} title="All caught up" description="New teacher applications appear here for review." />
+      ) : (
+        <ul className="surface divide-y">
+          {teachers.map((teacher) => (
+            <li key={teacher.id} className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="flex min-w-0 items-center gap-4">
+                <InitialsAvatar name={teacher.full_name} src={teacher.avatar_url} className="h-12 w-12 text-sm" />
+                <div className="min-w-0">
+                  <h2 className="truncate text-card-title">{teacher.full_name}</h2>
+                  <p className="truncate text-sm leading-6 text-slate-green">{teacher.email}</p>
+                  <p className="text-meta">Applied {format(new Date(teacher.created_at), "d MMMM yyyy")}</p>
                 </div>
-                <Badge variant="secondary" className="text-lg px-4 py-2">
-                  {teachers.length} Pending
-                </Badge>
               </div>
-            </div>
-          </header>
+              <div className="flex shrink-0 gap-2">
+                <Button onClick={() => handleApprove(teacher)} disabled={processing}><Check />Approve</Button>
+                <Button variant="outline" onClick={() => { setSelectedTeacher(teacher); setShowRejectDialog(true); }} disabled={processing}><X />Reject</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
-          <main className="flex-1 overflow-y-auto px-2">
-            <div className="max-w-7xl mx-auto">
-              {teachers.length === 0 ? (
-                <Card>
-                  <CardContent className="py-16 text-center">
-                    <Check className="h-16 w-16 text-green-500 mx-auto mb-4" />
-                    <h3 className="text-xl font-semibold mb-2">All Caught Up!</h3>
-                    <p className="text-gray-600">No pending teacher approvals at the moment</p>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {teachers.map((teacher) => (
-                    <Card key={teacher.id} className="hover:shadow-xl transition-shadow">
-                      <CardHeader>
-                        <div className="flex items-start gap-4">
-                          <Avatar className="h-16 w-16">
-                            {teacher.avatar_url ? (
-                              <img src={teacher.avatar_url} alt={teacher.full_name} />
-                            ) : (
-                              <AvatarFallback className="bg-purple-600 text-white text-xl">
-                                {teacher.full_name.substring(0, 2).toUpperCase()}
-                              </AvatarFallback>
-                            )}
-                          </Avatar>
-                          <div className="flex-1">
-                            <CardTitle className="text-xl mb-1">{teacher.full_name}</CardTitle>
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <Mail className="h-4 w-4" />
-                                {teacher.email}
-                              </div>
-                              <div className="flex items-center gap-2 text-sm text-gray-600">
-                                <Calendar className="h-4 w-4" />
-                                Applied {new Date(teacher.created_at).toLocaleDateString()}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="flex gap-3">
-                          <Button
-                            onClick={() => handleApprove(teacher)}
-                            disabled={processing}
-                            className="flex-1 bg-green-600 hover:bg-green-700"
-                          >
-                            <Check className="h-4 w-4 mr-2" />
-                            Approve
-                          </Button>
-                          <Button
-                            onClick={() => {
-                              setSelectedTeacher(teacher);
-                              setShowRejectDialog(true);
-                            }}
-                            disabled={processing}
-                            variant="destructive"
-                            className="flex-1"
-                          >
-                            <X className="h-4 w-4 mr-2" />
-                            Reject
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
-          </main>
-        </div>
-      </div>
-
-      {/* Reject Dialog */}
       <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reject Teacher Application</DialogTitle>
-            <DialogDescription>
-              Please provide a reason for rejecting {selectedTeacher?.full_name}'s application
-            </DialogDescription>
+            <DialogTitle>Reject this application?</DialogTitle>
+            <DialogDescription>Tell {selectedTeacher?.full_name} why, so they know what to change.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Rejection Reason</Label>
-              <Textarea
-                placeholder="Explain why this application is being rejected..."
-                value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
-                rows={4}
-              />
-            </div>
-          </div>
+          <Field label="Reason" htmlFor="rejection-reason" required>
+            <Textarea id="rejection-reason" rows={4} placeholder="Explain why this application is being rejected" value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} />
+          </Field>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowRejectDialog(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleReject}
-              disabled={processing || !rejectionReason.trim()}
-            >
-              Reject Application
-            </Button>
+            <Button variant="outline" onClick={() => setShowRejectDialog(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleReject} disabled={processing || !rejectionReason.trim()}>Reject application</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </SidebarProvider>
+    </AppShell>
   );
 };
 
