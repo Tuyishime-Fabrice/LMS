@@ -1039,44 +1039,53 @@ END;
 $$;
 
 CREATE FUNCTION public.get_all_student_progress() RETURNS TABLE(student_id uuid, student_name text, student_email text, student_phone text, course_id uuid, course_title text, teacher_name text, enrolled_at timestamp with time zone, total_lessons bigint, completed_lessons bigint, progress_percentage integer, last_activity timestamp with time zone)
-    LANGUAGE plpgsql SECURITY DEFINER
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
     AS $$
 BEGIN
   IF NOT public.is_admin(auth.uid()) THEN
-    RAISE EXCEPTION 'Access denied. Admin privileges required.';
+    RAISE EXCEPTION 'Access denied. Admin privileges required.' USING ERRCODE = '42501';
   END IF;
 
   RETURN QUERY
-  SELECT 
-    p.id AS student_id,
-    p.full_name AS student_name,
-    p.email AS student_email,
-    p.phone AS student_phone,
-    c.id AS course_id,
-    c.title AS course_title,
-    t.full_name AS teacher_name,
-    ce.created_at AS enrolled_at,
-    COALESCE((SELECT COUNT(*) FROM lessons l WHERE l.course_id = c.id), 0) AS total_lessons,
-    COALESCE((SELECT COUNT(*) FROM lesson_progress lp 
-              JOIN lessons l ON l.id = lp.lesson_id 
-              WHERE lp.user_id = p.id AND l.course_id = c.id AND lp.completed = true), 0) AS completed_lessons,
-    CASE 
-      WHEN (SELECT COUNT(*) FROM lessons l WHERE l.course_id = c.id) = 0 THEN 0
-      ELSE ROUND(
-        (COALESCE((SELECT COUNT(*) FROM lesson_progress lp 
-                   JOIN lessons l ON l.id = lp.lesson_id 
-                   WHERE lp.user_id = p.id AND l.course_id = c.id AND lp.completed = true), 0)::NUMERIC / 
-         (SELECT COUNT(*) FROM lessons l WHERE l.course_id = c.id)::NUMERIC) * 100
-      )::INT
-    END AS progress_percentage,
-    (SELECT MAX(lp.updated_at) FROM lesson_progress lp 
-     JOIN lessons l ON l.id = lp.lesson_id 
-     WHERE lp.user_id = p.id AND l.course_id = c.id) AS last_activity
-  FROM profiles p
-  JOIN course_enrollments ce ON ce.student_id = p.id
-  JOIN courses c ON c.id = ce.course_id
-  LEFT JOIN profiles t ON t.id = c.teacher_id
-  WHERE p.role = 'student';
+  WITH lesson_totals AS (
+    SELECT ch.course_id AS for_course, count(*) AS lessons
+    FROM public.course_chapters ch
+    JOIN public.course_lessons cl ON cl.chapter_id = ch.id
+    GROUP BY ch.course_id
+  ),
+  student_totals AS (
+    SELECT slp.student_id AS for_student,
+           ch.course_id AS for_course,
+           count(*) FILTER (WHERE slp.is_completed) AS completed,
+           max(greatest(slp.started_at, slp.completed_at)) AS last_seen
+    FROM public.student_lesson_progress slp
+    JOIN public.course_lessons cl ON cl.id = slp.lesson_id
+    JOIN public.course_chapters ch ON ch.id = cl.chapter_id
+    GROUP BY slp.student_id, ch.course_id
+  )
+  SELECT p.id,
+         p.full_name::text,
+         p.email::text,
+         p.phone::text,
+         c.id,
+         c.title::text,
+         t.full_name::text,
+         ce.enrolled_at,
+         coalesce(lt.lessons, 0),
+         coalesce(st.completed, 0),
+         CASE WHEN coalesce(lt.lessons, 0) = 0 THEN 0
+              ELSE round(coalesce(st.completed, 0) * 100.0 / lt.lessons)::integer
+         END,
+         st.last_seen
+  FROM public.course_enrollments ce
+  JOIN public.profiles p ON p.id = ce.student_id
+  JOIN public.courses c ON c.id = ce.course_id
+  LEFT JOIN public.profiles t ON t.id = c.teacher_id
+  LEFT JOIN lesson_totals lt ON lt.for_course = c.id
+  LEFT JOIN student_totals st ON st.for_course = c.id AND st.for_student = p.id
+  WHERE p.role = 'student'
+  ORDER BY p.full_name, c.title;
 END;
 $$;
 
@@ -4424,10 +4433,10 @@ CREATE TABLE public.tutor_messages (
 -- Data for Name: system_settings; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-INSERT INTO public.system_settings (id, key, value, description, updated_by, updated_at) VALUES ('b8ff1800-72cd-4c73-afe1-e5dde26f6ea8', 'site_name', '"DataPlus Learning"', 'Platform name', NULL, '2026-11-24 22:47:48.013136+00');
-INSERT INTO public.system_settings (id, key, value, description, updated_by, updated_at) VALUES ('67b68aa2-bd01-4253-86f6-6841c508d72f', 'require_teacher_approval', 'true', 'Require admin approval for new teachers', NULL, '2026-11-24 22:47:48.013136+00');
-INSERT INTO public.system_settings (id, key, value, description, updated_by, updated_at) VALUES ('a231abd2-f7d7-4f0c-b509-7ee556483299', 'require_course_approval', 'false', 'Require admin approval for new courses', NULL, '2026-11-24 22:47:48.013136+00');
-INSERT INTO public.system_settings (id, key, value, description, updated_by, updated_at) VALUES ('568a01cf-0235-4122-b9b3-4c17c9c86ea3', 'maintenance_mode', 'false', 'Enable maintenance mode', NULL, '2026-11-24 22:47:48.013136+00');
+INSERT INTO public.system_settings (id, key, value, description, updated_by, updated_at) VALUES ('df95ef0b-ed87-4447-884e-01875f9218ef', 'site_name', '"DataPlus Learning"', 'Platform name', NULL, '2026-12-30 01:32:04.064616+00');
+INSERT INTO public.system_settings (id, key, value, description, updated_by, updated_at) VALUES ('55d1825e-8609-4a9c-9ce0-dbc315db40dd', 'require_teacher_approval', 'true', 'Require admin approval for new teachers', NULL, '2026-12-30 01:32:04.064616+00');
+INSERT INTO public.system_settings (id, key, value, description, updated_by, updated_at) VALUES ('c65f55a7-fef5-45c7-96e3-835cff1ad212', 'require_course_approval', 'false', 'Require admin approval for new courses', NULL, '2026-12-30 01:32:04.064616+00');
+INSERT INTO public.system_settings (id, key, value, description, updated_by, updated_at) VALUES ('6af8820f-563c-48bc-bceb-d13b1ee63c51', 'maintenance_mode', 'false', 'Enable maintenance mode', NULL, '2026-12-30 01:32:04.064616+00');
 
 --
 -- Data for Name: teacher_announcements; Type: TABLE DATA; Schema: public; Owner: -
@@ -6095,7 +6104,7 @@ GRANT ALL ON FUNCTION public.get_all_profiles() TO anon;
 GRANT ALL ON FUNCTION public.get_all_profiles() TO authenticated;
 GRANT ALL ON FUNCTION public.get_all_profiles() TO service_role;
 
-GRANT ALL ON FUNCTION public.get_all_student_progress() TO anon;
+REVOKE ALL ON FUNCTION public.get_all_student_progress() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.get_all_student_progress() TO authenticated;
 GRANT ALL ON FUNCTION public.get_all_student_progress() TO service_role;
 
@@ -6833,7 +6842,7 @@ REVOKE ALL ON FUNCTION public.find_staffing_candidate(text) FROM PUBLIC, anon, a
 REVOKE ALL ON FUNCTION public.get_activity_logs(integer,integer) FROM PUBLIC, anon, authenticated, service_role; GRANT EXECUTE ON FUNCTION public.get_activity_logs(integer,integer) TO PUBLIC; GRANT EXECUTE ON FUNCTION public.get_activity_logs(integer,integer) TO anon; GRANT EXECUTE ON FUNCTION public.get_activity_logs(integer,integer) TO authenticated; GRANT EXECUTE ON FUNCTION public.get_activity_logs(integer,integer) TO service_role;
 REVOKE ALL ON FUNCTION public.get_admin_dashboard_stats() FROM PUBLIC, anon, authenticated, service_role; GRANT EXECUTE ON FUNCTION public.get_admin_dashboard_stats() TO PUBLIC; GRANT EXECUTE ON FUNCTION public.get_admin_dashboard_stats() TO anon; GRANT EXECUTE ON FUNCTION public.get_admin_dashboard_stats() TO authenticated; GRANT EXECUTE ON FUNCTION public.get_admin_dashboard_stats() TO service_role;
 REVOKE ALL ON FUNCTION public.get_all_profiles() FROM PUBLIC, anon, authenticated, service_role; GRANT EXECUTE ON FUNCTION public.get_all_profiles() TO PUBLIC; GRANT EXECUTE ON FUNCTION public.get_all_profiles() TO anon; GRANT EXECUTE ON FUNCTION public.get_all_profiles() TO authenticated; GRANT EXECUTE ON FUNCTION public.get_all_profiles() TO service_role;
-REVOKE ALL ON FUNCTION public.get_all_student_progress() FROM PUBLIC, anon, authenticated, service_role; GRANT EXECUTE ON FUNCTION public.get_all_student_progress() TO PUBLIC; GRANT EXECUTE ON FUNCTION public.get_all_student_progress() TO anon; GRANT EXECUTE ON FUNCTION public.get_all_student_progress() TO authenticated; GRANT EXECUTE ON FUNCTION public.get_all_student_progress() TO service_role;
+REVOKE ALL ON FUNCTION public.get_all_student_progress() FROM PUBLIC, anon, authenticated, service_role; GRANT EXECUTE ON FUNCTION public.get_all_student_progress() TO authenticated; GRANT EXECUTE ON FUNCTION public.get_all_student_progress() TO service_role;
 REVOKE ALL ON FUNCTION public.get_competition_leaderboard(uuid) FROM PUBLIC, anon, authenticated, service_role; GRANT EXECUTE ON FUNCTION public.get_competition_leaderboard(uuid) TO PUBLIC; GRANT EXECUTE ON FUNCTION public.get_competition_leaderboard(uuid) TO anon; GRANT EXECUTE ON FUNCTION public.get_competition_leaderboard(uuid) TO authenticated; GRANT EXECUTE ON FUNCTION public.get_competition_leaderboard(uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.get_coupon_redemption_stats() FROM PUBLIC, anon, authenticated, service_role; GRANT EXECUTE ON FUNCTION public.get_coupon_redemption_stats() TO PUBLIC; GRANT EXECUTE ON FUNCTION public.get_coupon_redemption_stats() TO anon; GRANT EXECUTE ON FUNCTION public.get_coupon_redemption_stats() TO authenticated; GRANT EXECUTE ON FUNCTION public.get_coupon_redemption_stats() TO service_role;
 REVOKE ALL ON FUNCTION public.get_course_approvals() FROM PUBLIC, anon, authenticated, service_role; GRANT EXECUTE ON FUNCTION public.get_course_approvals() TO PUBLIC; GRANT EXECUTE ON FUNCTION public.get_course_approvals() TO anon; GRANT EXECUTE ON FUNCTION public.get_course_approvals() TO authenticated; GRANT EXECUTE ON FUNCTION public.get_course_approvals() TO service_role;

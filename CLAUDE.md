@@ -41,4 +41,4 @@ Supabase (auth, Postgres + RLS, storage), i18next (en/fr), Vercel functions in `
 ## Where things are
 `src/features/*` domain modules (enrolment, tracks, competitions, community, rubrics,
 preferences, discovery, learning, facilitation) · `src/components/shell` app shell + navigation ·
-`src/pages` one file per route · `supabase/migrations` (latest: `20261127000000_listing_and_verification.sql`).
+`src/pages` one file per route · `supabase/migrations` (latest: `20261230000000_fix_student_progress.sql`).
