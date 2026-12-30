@@ -1,15 +1,16 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import {
-  Award, Plus, Trash2, CheckCircle, Clock, FileText, Download, Eye, ExternalLink, AlertTriangle, RotateCcw,
-} from "lucide-react";
-import PdfJsInlineViewer from "@/components/PdfJsInlineViewer";
+import { Check, FileText, Link2, Plus, Trash2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { ConfirmDialog } from "@/components/shell/ConfirmDialog";
+import { Field, Panel, SkeletonBlock, StatusPill } from "@/components/shell/page";
+import { resolveLessonFileUrl } from "@/features/learning/api";
+import { PdfReader } from "@/features/learning/PdfReader";
 import {
   NON_MEDIA_FILE_HELP_TEXT,
   isViewableSubmissionFile,
@@ -38,45 +39,19 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submission, setSubmission] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [pdfResolvedUrl, setPdfResolvedUrl] = useState<string | null>(null);
-  const [pdfError, setPdfError] = useState(false);
+  const brief = useQuery({
+    queryKey: ["capstone-brief", capstoneProject.id, capstoneProject.file_url],
+    enabled: Boolean(capstoneProject.file_url),
+    queryFn: () => resolveLessonFileUrl(capstoneProject.file_url),
+    staleTime: 50 * 60_000,
+  });
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [submissionFileUrl, setSubmissionFileUrl] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     fetchSubmission();
   }, [capstoneProject.id, studentId]);
-
-  // Resolve teacher PDF URL
-  useEffect(() => {
-    if (!capstoneProject.file_url) {
-      setPdfResolvedUrl(null);
-      return;
-    }
-    const resolve = async () => {
-      const url = capstoneProject.file_url!;
-      if (/^https?:\/\//i.test(url)) {
-        setPdfResolvedUrl(url);
-        return;
-      }
-      try {
-        const cleaned = url.replace(/^\/+/, "");
-        const path = cleaned.replace(/^lesson-files\//, "");
-        const { data: signed, error } = await supabase.storage.from("lesson-files").createSignedUrl(path, 3600);
-        if (!error && signed?.signedUrl) {
-          setPdfResolvedUrl(signed.signedUrl);
-        } else {
-          const { data: pub } = supabase.storage.from("lesson-files").getPublicUrl(path);
-          setPdfResolvedUrl(pub?.publicUrl || url);
-        }
-      } catch {
-        setPdfResolvedUrl(url);
-      }
-    };
-    resolve();
-  }, [capstoneProject.file_url]);
 
   const fetchSubmission = async () => {
     setLoading(true);
@@ -204,7 +179,6 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
       setProjectLinks([""]);
       setDescription("");
       setSubmissionFileUrl(null);
-      setConfirmDelete(false);
       toast.success('Submission deleted. You can now submit a new project.');
     } catch (error) {
       console.error('Error deleting submission:', error);
@@ -214,405 +188,172 @@ export function CapstoneSubmission({ capstoneProject, studentId }: CapstoneSubmi
     }
   };
 
-  const resolveFileUrl = async (fileUrl: string): Promise<string> => {
-    if (/^https?:\/\//i.test(fileUrl)) return fileUrl;
-    try {
-      const cleaned = fileUrl.replace(/^\/+/, '');
-      const path = cleaned.replace(/^lesson-files\//, '');
-      const { data: signed, error } = await supabase.storage.from('lesson-files').createSignedUrl(path, 3600);
-      if (!error && signed?.signedUrl) return signed.signedUrl;
-      const { data: pub } = supabase.storage.from('lesson-files').getPublicUrl(path);
-      return pub?.publicUrl || fileUrl;
-    } catch {
-      return fileUrl;
-    }
-  };
-
   const handleDownloadSubmittedFile = async () => {
-    if (!submission?.file_url) return;
-    const url = await resolveFileUrl(submission.file_url);
-    window.open(url, '_blank');
+    const url = await resolveLessonFileUrl(submission?.file_url);
+    if (url) window.open(url, "_blank");
   };
 
   const handlePreviewSubmittedFile = async () => {
-    if (!submission?.file_url) return;
-    const url = await resolveFileUrl(submission.file_url);
-    const googleViewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`;
-    window.open(googleViewerUrl, '_blank');
+    const url = await resolveLessonFileUrl(submission?.file_url);
+    if (url) window.open(`https://docs.google.com/gview?url=${encodeURIComponent(url)}&embedded=true`, "_blank");
   };
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-forest"></div>
+      <div className="space-y-6" aria-busy="true">
+        <SkeletonBlock className="h-64 rounded-xl" />
+        <SkeletonBlock className="h-80 rounded-xl" />
       </div>
     );
   }
 
+  const graded = submission && submission.grade !== null;
+
   return (
     <div className="space-y-6">
-      {/* Project Details */}
-      <Card className="border-border bg-muted/60">
-        <CardHeader>
-          <div className="flex items-center gap-3">
-            <Award className="h-8 w-8 text-slate-green" />
+      <Panel
+        title="Project brief"
+        description={capstoneProject.due_date ? `Due ${format(new Date(capstoneProject.due_date), "d MMMM yyyy")}` : undefined}
+        bodyClassName="space-y-6"
+      >
+        <div className="max-w-[68ch] space-y-6">
+          {capstoneProject.description && <p className="text-[0.9375rem] leading-7 text-foreground/90">{capstoneProject.description}</p>}
+          {capstoneProject.instructions && (
             <div>
-              <CardTitle className="text-2xl text-foreground">{capstoneProject.title}</CardTitle>
-              {capstoneProject.due_date && (
-                <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
-                  <Clock className="h-4 w-4" />
-                  Due: {new Date(capstoneProject.due_date).toLocaleDateString()}
-                </p>
-              )}
+              <h3 className="text-card-title">Instructions</h3>
+              <p className="mt-2 whitespace-pre-wrap text-[0.9375rem] leading-7 text-foreground/90">{capstoneProject.instructions}</p>
             </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <h3 className="font-semibold text-foreground mb-2">Description</h3>
-            <p className="text-slate-green">{capstoneProject.description}</p>
-          </div>
-
-          <div>
-            <h3 className="font-semibold text-foreground mb-2">Instructions</h3>
-            <p className="text-slate-green whitespace-pre-wrap">{capstoneProject.instructions}</p>
-          </div>
-
+          )}
           {capstoneProject.requirements.length > 0 && (
             <div>
-              <h3 className="font-semibold text-foreground mb-2">Requirements</h3>
-              <ul className="list-disc list-inside space-y-1">
-                {capstoneProject.requirements.map((req, i) => (
-                  <li key={i} className="text-slate-green">{req}</li>
+              <h3 className="text-card-title">What to hand in</h3>
+              <ul className="mt-3 space-y-2.5">
+                {capstoneProject.requirements.map((requirement, index) => (
+                  <li key={index} className="flex gap-3 text-[0.9375rem] leading-6 text-foreground/90">
+                    <Check className="mt-0.5 h-5 w-5 shrink-0 text-eucalyptus" aria-hidden />
+                    {requirement}
+                  </li>
                 ))}
               </ul>
             </div>
           )}
+        </div>
+        {brief.data && (
+          <div>
+            <h3 className="text-card-title mb-3">Attached document</h3>
+            <PdfReader src={brief.data} title={`${capstoneProject.title} brief`} />
+          </div>
+        )}
+      </Panel>
 
-          {/* Teacher's uploaded PDF - shown inline */}
-          {pdfResolvedUrl && (
-            <div className="pt-2">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-info" />
-                  <h3 className="font-semibold text-foreground">Capstone Brief (PDF)</h3>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-info border-info/30 hover:bg-info-surface"
-                  onClick={() => window.open(pdfResolvedUrl, "_blank")}
-                >
-                  <Download className="h-4 w-4 mr-1.5" />
-                  Download
-                </Button>
-              </div>
-              <div className="rounded-xl overflow-hidden border border-border" style={{ minHeight: "50vh" }}>
-                {!pdfError ? (
-                  <PdfJsInlineViewer src={pdfResolvedUrl} onError={() => setPdfError(true)} />
-                ) : (
-                  <iframe
-                    src={`${pdfResolvedUrl}#toolbar=1&navpanes=1&scrollbar=1`}
-                    title="Capstone Brief PDF"
-                    className="w-full h-[50vh]"
-                  />
-                )}
-              </div>
+      {submission && (
+        <Panel
+          title="Your submission"
+          description={`Sent ${format(new Date(submission.submitted_at), "d MMMM yyyy, HH:mm")}`}
+          action={graded
+            ? <StatusPill tone="green" icon={Check}>Grade {submission.grade}/100</StatusPill>
+            : <StatusPill tone="amber">Waiting for review</StatusPill>}
+          bodyClassName="space-y-6"
+        >
+          {submission.feedback && (
+            <div className="rounded-lg bg-leaf px-4 py-3.5">
+              <h3 className="text-sm font-semibold text-forest">Feedback from your teacher</h3>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-foreground/90">{submission.feedback}</p>
             </div>
           )}
-        </CardContent>
-      </Card>
 
-      {/* Submitted Project Details */}
-      {submission && (
-        <Card className="border-success/30 bg-gradient-to-br from-green-50/80 to-emerald-50/50">
-          <CardHeader className="pb-3">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-full bg-success-surface">
-                  <CheckCircle className="h-6 w-6 text-success" />
-                </div>
-                <div>
-                  <CardTitle className="text-lg text-success-ink">Project Submitted</CardTitle>
-                  <p className="text-sm text-success-ink">
-                    Submitted on {new Date(submission.submitted_at).toLocaleDateString()} at {new Date(submission.submitted_at).toLocaleTimeString()}
-                  </p>
-                </div>
-              </div>
-              {submission.grade !== null ? (
-                <div className="text-right">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success text-white text-sm font-semibold">
-                    Grade: {submission.grade}/100
-                  </span>
-                </div>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-surface text-warning-ink text-xs font-medium border border-warning/30">
-                  <Clock className="h-3 w-3" />
-                  Pending Review
-                </span>
+          {(submission.project_links?.length > 0 || submission.file_url) && (
+            <ul className="divide-y rounded-lg border">
+              {(submission.project_links || []).map((link: string, index: number) => (
+                <li key={index} className="flex items-center gap-3 px-4 py-3">
+                  <Link2 className="h-[1.125rem] w-[1.125rem] shrink-0 text-eucalyptus" aria-hidden />
+                  <a href={link.startsWith("http") ? link : `https://${link}`} target="_blank" rel="noopener noreferrer" className="link min-w-0 truncate text-sm">{link}</a>
+                </li>
+              ))}
+              {submission.file_url && (
+                <li className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <FileText className="h-[1.125rem] w-[1.125rem] shrink-0 text-eucalyptus" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-forest">{submission.file_url.split("/").pop()}</span>
+                  <Button size="sm" variant="ghost" onClick={handlePreviewSubmittedFile} disabled={!isViewableSubmissionFile(submission.file_url)}>Preview</Button>
+                  <Button size="sm" variant="ghost" onClick={handleDownloadSubmittedFile}>Download</Button>
+                </li>
               )}
+            </ul>
+          )}
+
+          {submission.description && (
+            <div>
+              <h3 className="text-card-title">Your notes</h3>
+              <p className="mt-1.5 max-w-[68ch] whitespace-pre-wrap text-sm leading-6 text-foreground/90">{submission.description}</p>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Teacher Feedback */}
-            {submission.feedback && (
-              <div className="p-4 bg-card rounded-xl border border-success/30 ">
-                <p className="text-sm font-semibold text-foreground mb-1 flex items-center gap-2">
-                  <Award className="h-4 w-4 text-success" />
-                  Teacher Feedback
-                </p>
-                <p className="text-sm text-slate-green whitespace-pre-wrap">{submission.feedback}</p>
-              </div>
-            )}
+          )}
 
-            {/* Submitted Links */}
-            {submission.project_links && submission.project_links.length > 0 && (
-              <div>
-                <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
-                  <ExternalLink className="h-4 w-4 text-info" />
-                  Your Submitted Links
-                </h4>
-                <div className="space-y-2">
-                  {submission.project_links.map((link: string, index: number) => (
-                    <div key={index} className="flex items-center gap-3 p-3 bg-card rounded-lg border border-border hover:border-info/30 transition-colors">
-                      <span className="flex items-center justify-center w-7 h-7 rounded-full bg-info-surface text-info text-xs font-semibold flex-shrink-0">
-                        {index + 1}
-                      </span>
-                      <a
-                        href={link.startsWith('http') ? link : `https://${link}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-info hover:text-info-ink hover:underline truncate flex-1"
-                      >
-                        {link}
-                      </a>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 px-2 text-info hover:bg-info-surface flex-shrink-0"
-                        onClick={() => window.open(link.startsWith('http') ? link : `https://${link}`, '_blank')}
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Submitted Document */}
-            {submission.file_url && (
-              <div>
-                <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-forest" />
-                  Your Uploaded Document
-                </h4>
-                <div className="flex items-center gap-3 p-3 bg-card rounded-lg border border-eucalyptus/60 ">
-                  <div className="p-2 rounded-lg bg-sage/50">
-                    <FileText className="h-6 w-6 text-forest" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {submission.file_url.split('/').pop() || 'Uploaded document'}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Attached to your submission</p>
-                  </div>
-                  <div className="flex gap-2 flex-shrink-0">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs hover:bg-sage/50 border-eucalyptus/60"
-                      onClick={handleDownloadSubmittedFile}
-                    >
-                      <Download className="h-3.5 w-3.5 mr-1" />
-                      Download
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs hover:bg-info-surface border-info/30"
-                      onClick={handlePreviewSubmittedFile}
-                      disabled={!isViewableSubmissionFile(submission.file_url)}
-                    >
-                      <Eye className="h-3.5 w-3.5 mr-1" />
-                      Preview
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Submitted Description */}
-            {submission.description && (
-              <div>
-                <h4 className="text-sm font-semibold text-foreground mb-2">Your Description</h4>
-                <div className="p-3 bg-card rounded-lg border border-border ">
-                  <p className="text-sm text-slate-green whitespace-pre-wrap">{submission.description}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Delete / Undo Submission */}
-            <div className="pt-2 border-t border-success/30">
-              {!confirmDelete ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-destructive border-destructive/30 hover:bg-destructive-surface hover:border-destructive/30"
-                  onClick={() => setConfirmDelete(true)}
-                >
-                  <RotateCcw className="h-4 w-4 mr-2" />
-                  Delete Submission & Start Over
-                </Button>
-              ) : (
-                <div className="flex items-center gap-3 p-3 bg-destructive-surface rounded-lg border border-destructive/30">
-                  <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0" />
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-destructive-ink">Are you sure?</p>
-                    <p className="text-xs text-destructive">This will permanently delete your submission, uploaded files, and any grades/feedback.</p>
-                  </div>
-                  <div className="flex gap-2 flex-shrink-0">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs"
-                      onClick={() => setConfirmDelete(false)}
-                      disabled={deleting}
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      className="h-8 text-xs"
-                      onClick={handleDeleteSubmission}
-                      disabled={deleting}
-                    >
-                      {deleting ? (
-                        <>
-                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent mr-1.5" />
-                          Deleting...
-                        </>
-                      ) : (
-                        <>
-                          <Trash2 className="h-3.5 w-3.5 mr-1" />
-                          Yes, Delete
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+          <ConfirmDialog
+            title="Delete your submission?"
+            description="Your links, uploaded file, grade and feedback are deleted. You can then submit again."
+            confirmLabel="Delete submission"
+            onConfirm={handleDeleteSubmission}
+          >
+            <Button variant="destructiveOutline" size="sm" disabled={deleting}><Trash2 />{deleting ? "Deleting..." : "Delete and start over"}</Button>
+          </ConfirmDialog>
+        </Panel>
       )}
 
-      {/* Submission Form */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{submission ? "Update Your Submission" : "Submit Your Project"}</CardTitle>
-          {submission && (
-            <p className="text-sm text-muted-foreground">You can update your links, document, or description below and resubmit.</p>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <Label>Project Links</Label>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={addLink}
-              >
-                <Plus className="h-3 w-3 mr-1" />
-                Add Link
-              </Button>
-            </div>
+      <Panel
+        title={submission ? "Update your submission" : "Submit your project"}
+        description="Check that each link opens for someone who is not signed in. You can update your work until it is reviewed."
+      >
+        <form onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }} className="space-y-6">
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold text-forest">Project links</legend>
             <div className="space-y-2">
               {projectLinks.map((link, index) => (
                 <div key={index} className="flex gap-2">
                   <Input
                     value={link}
-                    onChange={(e) => updateLink(index, e.target.value)}
-                    placeholder="https://github.com/username/project or https://demo-site.com"
+                    onChange={(event) => updateLink(index, event.target.value)}
+                    aria-label={`Project link ${index + 1}`}
+                    placeholder="https://github.com/username/project"
                   />
                   {projectLinks.length > 1 && (
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => removeLink(index)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <Button type="button" size="icon" variant="ghost" aria-label={`Remove link ${index + 1}`} onClick={() => removeLink(index)}><Trash2 /></Button>
                   )}
                 </div>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              Add links to your GitHub repository, live demo, documentation, etc.
-            </p>
-          </div>
+            <Button type="button" size="sm" variant="ghost" className="-ml-2 mt-2" onClick={addLink}><Plus />Add another link</Button>
+          </fieldset>
 
-          {/* Document Upload */}
-          <div>
-            <Label>Upload Document (Optional)</Label>
-            <p className="text-xs text-muted-foreground mb-2">
-              {NON_MEDIA_FILE_HELP_TEXT}
-            </p>
-            <div className="flex gap-2 items-center">
-              <Input
-                type="file"
-                onChange={handleFileUpload}
-                disabled={uploadingDoc}
-                className="flex-1"
-              />
-              {uploadingDoc && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-border border-t-forest" />
-                  Uploading...
-                </div>
+          <Field label="Document (optional)" htmlFor={`capstone-file-${capstoneProject.id}`} hint={NON_MEDIA_FILE_HELP_TEXT}>
+            <Input id={`capstone-file-${capstoneProject.id}`} type="file" onChange={handleFileUpload} disabled={uploadingDoc} />
+          </Field>
+          {(uploadingDoc || submissionFileUrl) && (
+            <p className="!mt-3 flex items-center gap-2 text-sm text-slate-green" role="status">
+              {uploadingDoc ? "Uploading..." : (
+                <>
+                  <Check className="h-4 w-4 text-success" aria-hidden />
+                  <span className="min-w-0 truncate">{submissionFileUrl?.split("/").pop()}</span>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setSubmissionFileUrl(null)}>Remove</Button>
+                </>
               )}
-            </div>
-            {submissionFileUrl && !uploadingDoc && (
-              <div className="flex items-center gap-2 text-sm text-success mt-1">
-                <CheckCircle className="h-4 w-4" />
-                <span>Document attached</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-2 text-xs text-destructive hover:text-destructive-ink"
-                  onClick={() => setSubmissionFileUrl(null)}
-                >
-                  Remove
-                </Button>
-              </div>
-            )}
-          </div>
+            </p>
+          )}
 
-          <div>
-            <Label htmlFor="description">Project Description</Label>
+          <Field label="Notes" htmlFor={`capstone-notes-${capstoneProject.id}`}>
             <Textarea
-              id="description"
+              id={`capstone-notes-${capstoneProject.id}`}
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe your project, what you built, challenges faced, and what you learned..."
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="What did you build, what was difficult and what did you learn?"
               rows={6}
             />
-          </div>
+          </Field>
 
-          <Button
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="w-full bg-forest hover:bg-primary-hover"
-          >
-            {isSubmitting ? "Submitting..." : submission ? "Update Submission" : "Submit Project"}
+          <Button type="submit" size="lg" disabled={isSubmitting || uploadingDoc}>
+            {isSubmitting ? "Sending..." : submission ? "Update submission" : "Submit project"}
           </Button>
-        </CardContent>
-      </Card>
+        </form>
+      </Panel>
     </div>
   );
 }

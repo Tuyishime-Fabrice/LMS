@@ -25,3 +25,15 @@ export function CatalogueLayout({ title, description, children }: { title: strin
     </SiteLayout>
   );
 }
+
+/** Frame of a single course: inside the workspace when signed in, on the public site otherwise. */
+export function CourseFrame({ children }: { children: ReactNode }) {
+  const { user, profile } = useAppAuth();
+  const role = user && profile?.role;
+  if (role === "student" || role === "teacher" || role === "admin") return <AppShell role={role}>{children}</AppShell>;
+  return (
+    <SiteLayout>
+      <div className="page-x pb-24 pt-8 lg:pt-10">{children}</div>
+    </SiteLayout>
+  );
+}

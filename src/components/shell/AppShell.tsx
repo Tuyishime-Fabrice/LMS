@@ -48,7 +48,7 @@ export function AppTopBar({ role, children, className }: { role?: AppRole; child
       <div className="min-w-0 flex-1">
         {children || (role && (
           <>
-            <Link to={homePath[role]} className="inline-flex rounded-md md:hidden" aria-label="DATA+ Academy">
+            <Link to={homePath[role]} className="flex w-fit items-center rounded-md md:hidden" aria-label="DATA+ Academy">
               <Brand descriptor={false} className="[&_svg]:h-6" />
             </Link>
             <Whereabouts role={role} />

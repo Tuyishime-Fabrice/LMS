@@ -9,7 +9,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle } from "lucide-react";
 import { fetchSuspensionStatus } from "@/lib/fetchProfile";
 
 export const SuspensionDialog = () => {
@@ -74,31 +73,19 @@ export const SuspensionDialog = () => {
 
   return (
     <AlertDialog open={open}>
-      <AlertDialogContent className="max-w-md" onEscapeKeyDown={(e) => e.preventDefault()}>
+      <AlertDialogContent onEscapeKeyDown={(event) => event.preventDefault()}>
         <AlertDialogHeader>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-12 w-12 rounded-full bg-destructive-surface flex items-center justify-center">
-              <AlertTriangle className="h-6 w-6 text-destructive" />
-            </div>
-            <AlertDialogTitle className="text-xl">Account Suspended</AlertDialogTitle>
-          </div>
-          <AlertDialogDescription className="text-base space-y-3">
-            <p className="text-slate-green">
-              Your account has been suspended by an administrator.
-            </p>
-            <div className="bg-destructive-surface border border-destructive/30 rounded-lg p-4">
-              <p className="font-semibold text-destructive-ink mb-1">Reason:</p>
-              <p className="text-destructive-ink">{suspensionReason}</p>
-            </div>
-            <p className="text-muted-foreground text-sm">
-              If you believe this is a mistake, please contact support.
-            </p>
+          <AlertDialogTitle>Your account is suspended</AlertDialogTitle>
+          <AlertDialogDescription>
+            An administrator suspended this account. If you think this is a mistake, contact support.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        <div className="rounded-lg bg-destructive-surface px-4 py-3 text-sm leading-6">
+          <p className="font-semibold text-destructive-ink">Reason</p>
+          <p className="text-foreground/90">{suspensionReason}</p>
+        </div>
         <AlertDialogFooter>
-          <Button onClick={handleSignOut} className="w-full">
-            Sign Out
-          </Button>
+          <Button onClick={handleSignOut}>Sign out</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

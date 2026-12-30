@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Link as LinkIcon, Loader2, FileCheck, X } from "lucide-react";
+import { FileText } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 
 interface FileUploadFieldProps {
@@ -28,9 +28,9 @@ export function FileUploadField({
 }: FileUploadFieldProps) {
   const [uploadMethod, setUploadMethod] = useState<"upload" | "url">("upload");
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const [fileName, setFileName] = useState("");
   const { toast } = useToast();
+  const fieldId = useId();
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -51,7 +51,6 @@ export function FileUploadField({
 
     try {
       setUploading(true);
-      setUploadProgress(0);
       setFileName(file.name);
 
       // Generate unique file path
@@ -71,7 +70,6 @@ export function FileUploadField({
 
       if (error) throw error;
 
-      setUploadProgress(100);
       // Store the storage path; viewer will resolve to signed/public URL
       onChange(data.path, true);
 
@@ -88,7 +86,6 @@ export function FileUploadField({
       });
     } finally {
       setUploading(false);
-      setUploadProgress(0);
     }
   };
 
@@ -101,98 +98,34 @@ export function FileUploadField({
     setFileName("");
   };
 
+  const storedName = fileName || (value && !/^https?:/i.test(value) ? value.split("/").pop() : "");
+
   return (
-    <div className="space-y-3">
-      <Label>{label}</Label>
-      
-      <RadioGroup
-        value={uploadMethod}
-        onValueChange={(value) => setUploadMethod(value as "upload" | "url")}
-        className="flex gap-4"
-      >
-        <div className="flex items-center space-x-2">
-          <RadioGroupItem value="upload" id="upload-option" />
-          <Label htmlFor="upload-option" className="font-normal cursor-pointer">
-            Upload File
-          </Label>
-        </div>
-        <div className="flex items-center space-x-2">
-          <RadioGroupItem value="url" id="url-option" />
-          <Label htmlFor="url-option" className="font-normal cursor-pointer">
-            Provide URL
-          </Label>
-        </div>
-      </RadioGroup>
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Label htmlFor={fieldId}>{label}</Label>
+        <Tabs value={uploadMethod} onValueChange={(method) => setUploadMethod(method as "upload" | "url")}>
+          <TabsList variant="segment" className="h-8 p-0.5">
+            <TabsTrigger value="upload" className="h-7 px-2.5 text-xs">Upload</TabsTrigger>
+            <TabsTrigger value="url" className="h-7 px-2.5 text-xs">Link</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
 
       {uploadMethod === "upload" ? (
-        <div className="space-y-2">
-          <div className="flex gap-2">
-            <Input
-              type="file"
-              accept={accept}
-              onChange={handleFileUpload}
-              disabled={uploading}
-              className="flex-1"
-            />
-            {value && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={clearFile}
-                disabled={uploading}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-
-          {uploading && (
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Uploading {fileName}...</span>
-              </div>
-              <div className="w-full bg-secondary rounded-full h-2">
-                <div
-                  className="bg-primary h-2 rounded-full transition-all duration-300"
-                  style={{ width: `${uploadProgress}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {value && !uploading && (
-            <div className="flex items-center gap-2 text-sm text-success">
-              <FileCheck className="h-4 w-4" />
-              <span>File uploaded successfully</span>
-            </div>
-          )}
-        </div>
+        value && !uploading ? (
+          <p className="flex items-center gap-2.5 rounded-lg border bg-card px-3 py-1.5 text-sm">
+            <FileText className="h-4 w-4 shrink-0 text-eucalyptus" aria-hidden />
+            <span className="min-w-0 flex-1 truncate font-medium text-forest">{storedName || value}</span>
+            <Button type="button" variant="ghost" size="sm" onClick={clearFile}>Remove</Button>
+          </p>
+        ) : (
+          <Input id={fieldId} type="file" accept={accept} onChange={handleFileUpload} disabled={uploading} />
+        )
       ) : (
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <LinkIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="url"
-              value={value}
-              onChange={(e) => handleUrlChange(e.target.value)}
-              placeholder={placeholder}
-              className="pl-9"
-            />
-          </div>
-          {value && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={clearFile}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
+        <Input id={fieldId} type="url" value={value} onChange={(event) => handleUrlChange(event.target.value)} placeholder={placeholder} />
       )}
+      {uploading && <p className="text-meta" role="status">Uploading {fileName}...</p>}
     </div>
   );
 }

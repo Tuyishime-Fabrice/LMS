@@ -196,6 +196,17 @@
      the left, the full curve of the D on the right. */
   .d-frame { @apply overflow-hidden; border-radius: 7% 48% 48% 7% / 6.5% 50% 50% 6.5%; }
 
+  /* A selectable card around a radio button or checkbox. */
+  .choice {
+    @apply flex cursor-pointer gap-3 rounded-lg border border-input bg-card px-4 py-3.5 text-left transition-colors hover:border-eucalyptus;
+  }
+  .choice:has(:checked, [data-state="checked"]) {
+    @apply border-forest bg-leaf/60;
+    box-shadow: inset 0 0 0 1px hsl(var(--forest));
+  }
+  .choice:has(:focus-visible) { @apply ring-[3px] ring-forest/15; }
+  .choice:has(:disabled) { @apply cursor-not-allowed bg-muted/50 hover:border-input; }
+
   /* Long-form text: policies, course descriptions, announcements. */
   .prose-brand { @apply text-base leading-7 text-foreground/90; }
   .prose-brand section + section { @apply mt-10; }

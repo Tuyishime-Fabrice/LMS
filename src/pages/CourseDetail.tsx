@@ -1,16 +1,17 @@
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  ArrowLeft, Clock, BookOpen, Globe, Award, FileText, ClipboardList, Play, Users, CheckCircle2, GraduationCap, Target, Zap, Lock, ShoppingCart,
+  ArrowLeft, Award, BookOpen, ChartNoAxesColumnIncreasing, Check, ClipboardList, Clock, FileText, Globe, GraduationCap, ListChecks, Lock, PlayCircle, type LucideIcon,
 } from "lucide-react";
-import { CourseCurriculum } from "@/components/CourseCurriculum";
+import { CourseCurriculum, formatDuration, plural } from "@/components/CourseCurriculum";
 import { CourseContentPlayer } from "@/components/CourseContentPlayer";
-import { QuizPanel } from "@/features/learning/QuizPanel";
+import { VideoLesson } from "@/features/learning/VideoLesson";
+import { CourseThumb } from "@/features/learning/CourseThumb";
+import { CourseFrame } from "@/components/site/CatalogueLayout";
+import { EmptyState, Panel, Person, SectionHeader, SkeletonBlock } from "@/components/shell/page";
+import { formatPrice } from "@/services/paymentService";
 import { CapstoneSubmission } from "@/components/CapstoneSubmission";
 import { useToast } from "@/hooks/use-toast";
 import { PurchaseDialog } from "@/components/PurchaseDialog";
@@ -33,6 +34,7 @@ interface Course {
   thumbnail_url?: string;
   teacher_id: string;
   welcome_video_url?: string;
+  category?: string | null;
   level?: string;
   language?: string;
   requirements?: string;
@@ -96,7 +98,6 @@ export default function CourseDetail() {
   const [userId, setUserId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const { user: authUser, profile: authProfile } = useAppAuth();
-  const [showQuiz, setShowQuiz] = useState(false);
   const [capstoneProjects, setCapstoneProjects] = useState<CapstoneProject[]>([]);
   const [isWelcomeSelected, setIsWelcomeSelected] = useState(false);
   const [accessResult, setAccessResult] = useState<{ courseId: string; userId: string | null; allowed: boolean } | null>(null);
@@ -392,11 +393,12 @@ export default function CourseDetail() {
 
     setChapters(chaptersWithLessons);
 
-    // Auto-select first lesson
-    if (chaptersWithLessons.length > 0 && chaptersWithLessons[0].lessons.length > 0) {
-      const firstLesson = chaptersWithLessons[0].lessons[0];
-      setCurrentLessonId(firstLesson.id);
-      setCurrentLesson(firstLesson);
+    // Open the first lesson, or keep the open one when progress is refreshed.
+    const allLessons: Lesson[] = chaptersWithLessons.flatMap((chapter) => chapter.lessons);
+    if (allLessons.length > 0) {
+      const openLesson = (id?: string | null) => allLessons.find((lesson) => lesson.id === id) || allLessons[0];
+      setCurrentLessonId((current) => openLesson(current).id);
+      setCurrentLesson((current) => openLesson(current?.id));
     }
   };
 
@@ -425,13 +427,6 @@ export default function CourseDetail() {
     return { videos, reading, quizzes, assignments };
   };
 
-  const getProgressPercent = () => {
-    const totalLessons = getTotalLessons();
-    if (totalLessons === 0) return 0;
-    const completed = chapters.reduce((sum, ch) => sum + ch.lessons.filter((l) => l.is_completed).length, 0);
-    return (completed / totalLessons) * 100;
-  };
-
   const fetchCapstone = async () => {
     if (!id) return;
 
@@ -449,54 +444,19 @@ export default function CourseDetail() {
     (course.scholarship_slots_max == null ||
       (course.scholarship_slots_used ?? 0) < course.scholarship_slots_max);
 
-  const formattedPrice = () => {
-    const amount = displayPrice ?? course?.price;
-    const currency = displayCurrency || course?.currency || "RWF";
-    if (amount == null) return "";
-    return formattedPriceForAmount(amount, currency);
-  };
+  const currency = displayCurrency || course?.currency || "RWF";
+  const amountDue = displayPrice ?? course?.price;
 
-  const formattedPriceForAmount = (amount: number, currency = displayCurrency || course?.currency || "RWF") => {
-    return currency === "USD"
-      ? `$${amount.toLocaleString()}`
-      : `${amount.toLocaleString()} ${currency}`;
-  };
+  const purchaseActions = (
+    <div className="space-y-2.5">
+      <Button size="lg" className="w-full" onClick={() => void handlePurchaseClick()}>Buy this course</Button>
+      {scholarshipAvailable && (
+        <Button size="lg" variant="outline" className="w-full" onClick={() => setShowScholarshipDialog(true)}>Apply for a scholarship</Button>
+      )}
+    </div>
+  );
 
-  const renderPaidCourseActions = (options?: {
-    buyClassName?: string;
-    iconClassName?: string;
-    stacked?: boolean;
-  }) => {
-    const buyClass =
-      options?.buyClassName ||
-      "w-full h-11 bg-warning hover:bg-warning-ink text-white font-semibold text-sm rounded-xl";
-    const iconClass = options?.iconClassName || "h-4 w-4";
-    const wrapperClass = options?.stacked === false ? "flex flex-wrap gap-2" : "space-y-2";
-
-    return (
-      <div className={wrapperClass}>
-        <Button className={buyClass} onClick={handlePurchaseClick}>
-          <ShoppingCart className={`${iconClass} mr-2`} />
-          Buy This Course
-        </Button>
-        {scholarshipAvailable && (
-          <Button
-            variant="outline"
-            className={
-              options?.stacked === false
-                ? "border-forest text-forest"
-                : "w-full h-11 border-forest text-forest font-semibold text-sm rounded-xl"
-            }
-            onClick={() => setShowScholarshipDialog(true)}
-          >
-            Apply for Scholarship
-          </Button>
-        )}
-      </div>
-    );
-  };
-
-  const handlePurchaseClick = async () => {
+  async function handlePurchaseClick() {
     const { data: { user } } = await supabase.auth.getUser();
 
     if (user) {
@@ -506,7 +466,7 @@ export default function CourseDetail() {
 
     toast({ title: "Please create an account or sign in to continue" });
     navigate(beginPaymentSignUp(window.location.pathname + window.location.search + window.location.hash));
-  };
+  }
 
   useEffect(() => {
     if (!userId || !course || course.id !== id || hasAccess === null || hasAutoOpenedPaymentStep) return;
@@ -591,11 +551,12 @@ export default function CourseDetail() {
 
     if (lesson.content_type === "quiz") {
       // Teachers can view quiz but not take it
-      if (!isStudent) {
+      if (userId && !isStudent) {
         toast({ title: "Preview Mode", description: "Teachers can view quiz questions but cannot submit answers" });
       }
+      setCurrentLessonId(lessonId);
       setCurrentLesson(lesson);
-      setShowQuiz(true);
+      scrollToLearningContent();
     } else {
       const isUrlDoc =
         (lesson.content_type === "pdf" || lesson.content_type === "document" || lesson.content_type === "assignment") &&
@@ -628,7 +589,7 @@ export default function CourseDetail() {
       }
       setCurrentLessonId(lessonId);
       setCurrentLesson(lesson);
-      setShowQuiz(false);
+      scrollToLearningContent();
     }
   };
 
@@ -654,595 +615,251 @@ export default function CourseDetail() {
   };
 
   const handleQuizComplete = async () => {
-    setShowQuiz(false);
     await fetchChapters(); // Refresh to update progress
-    toast({ title: "Quiz completed!", description: "Great job! Moving to next lesson..." });
+    toast({ title: "Quiz passed", description: "Your score has been saved." });
   };
 
   const handleLessonComplete = async () => {
     await fetchChapters(); // Refresh progress
   };
 
-  const getTotalLessons = () => {
-    return chapters.reduce((total, ch) => total + ch.lessons.length, 0);
+  const selectWelcome = () => {
+    setCurrentLesson(null);
+    setCurrentLessonId(null);
+    setIsWelcomeSelected(true);
+    scrollToLearningContent();
   };
 
-  const getTotalDuration = () => {
-    return chapters.reduce((total, ch) => total + (ch.total_duration || 0), 0);
-  };
-
-  const getLevelBadgeColor = (level?: string) => {
-    switch (level) {
-      case "beginner":
-        return "bg-success-surface text-success-ink";
-      case "intermediate":
-        return "bg-warning-surface text-warning-ink";
-      case "advanced":
-        return "bg-destructive-surface text-destructive-ink";
-      default:
-        return "bg-muted text-foreground";
-    }
-  };
-
-  if (loading || !course) {
+  if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
-      </div>
+      <CourseFrame>
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]" aria-busy="true">
+          <div>
+            <SkeletonBlock className="mb-5 h-12 w-4/5" />
+            <SkeletonBlock className="mb-10 h-20" />
+            <SkeletonBlock className="h-80 rounded-xl" />
+          </div>
+          <SkeletonBlock className="h-96 rounded-xl" />
+        </div>
+      </CourseFrame>
+    );
+  }
+
+  if (!course) {
+    return (
+      <CourseFrame>
+        <EmptyState
+          icon={BookOpen}
+          title="This course is not available"
+          description="It may have been moved or unpublished."
+          action={<Button asChild><Link to="/courses">See all courses</Link></Button>}
+        />
+      </CourseFrame>
     );
   }
 
   const learningOutcomes: string[] = Array.isArray((course as { learning_outcomes?: unknown }).learning_outcomes)
     ? ((course as { learning_outcomes?: string[] }).learning_outcomes || []).filter(Boolean)
     : [];
+  const requirements = course.requirements?.split("\n").map((item) => item.trim()).filter(Boolean) || [];
+  const [lead, ...about] = (course.description || "").split(/\n+/).map((item) => item.trim()).filter(Boolean);
   const counts = getCounts();
-  const progressPercent = getProgressPercent();
-  const totalDuration = getTotalDuration();
-  const totalLessons = getTotalLessons();
+  const totalDuration = chapters.reduce((total, chapter) => total + (chapter.total_duration || 0), 0);
+  const hasProgress = chapters.some((chapter) => chapter.lessons.some((lesson) => lesson.is_completed));
+  const mustBuy = isPaidCourse && !hasAccess;
+
+  const includes = [
+    { icon: PlayCircle, count: counts.videos, label: plural(counts.videos, "video lesson") },
+    { icon: FileText, count: counts.reading, label: plural(counts.reading, "reading") },
+    { icon: ListChecks, count: counts.quizzes, label: counts.quizzes === 1 ? "1 quiz" : `${counts.quizzes} quizzes` },
+    { icon: ClipboardList, count: counts.assignments, label: plural(counts.assignments, "assignment") },
+    { icon: GraduationCap, count: capstoneProjects.length, label: "Capstone project" },
+    { icon: Award, count: 1, label: "Certificate of completion" },
+  ].filter((item) => item.count > 0);
 
   return (
-    <div className="min-h-screen bg-muted/60">
-      {/* Premium Hero Header */}
-      <div className="relative bg-gradient-to-br from-[#0A400C] via-[#0d5210] to-[#116315] overflow-hidden">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-0 w-96 h-96 bg-card rounded-full -translate-x-1/2 -translate-y-1/2" />
-          <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-card rounded-full translate-x-1/3 translate-y-1/3" />
-          <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-card rounded-full -translate-x-1/2 -translate-y-1/2 opacity-50" />
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-          {/* Back Button */}
-          <Button
-            variant="ghost"
-            onClick={() => navigate(-1)}
-            className="text-white/80 hover:text-white hover:bg-white/10 mb-4"
-            size="sm"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Courses
+    <CourseFrame>
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:grid-rows-[auto_1fr]">
+        <header>
+          <Button variant="ghost" size="sm" className="-ml-3 mb-5 text-slate-green" onClick={() => navigate(-1)}>
+            <ArrowLeft />
+            Back to courses
           </Button>
+          <h1 className="text-heading max-w-3xl text-balance">{course.title}</h1>
+          {lead && <p className="text-lead mt-5 max-w-2xl">{lead}</p>}
 
-          <div className="grid lg:grid-cols-5 gap-8 items-start">
-            {/* Left Content - 3 columns */}
-            <div className="lg:col-span-3 space-y-4">
-              {/* Badges */}
-              <div className="flex flex-wrap items-center gap-3">
-                {course.level && (
-                  <Badge className="bg-white/20 text-white border-white/30 px-3 py-1">
-                    <Target className="h-3 w-3 mr-1.5" />
-                    {course.level.charAt(0).toUpperCase() + course.level.slice(1)}
-                  </Badge>
-                )}
-                {course.language && (
-                  <Badge className="bg-white/20 text-white border-white/30 px-3 py-1">
-                    <Globe className="h-3 w-3 mr-1.5" />
-                    {course.language}
-                  </Badge>
-                )}
-                {capstoneProjects.length > 0 && (
-                  <Badge className="bg-success text-white border-0 px-3 py-1">
-                    <Award className="h-3 w-3 mr-1.5" />
-                    Capstone Included
-                  </Badge>
-                )}
-              </div>
-
-              {/* Title */}
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-white leading-tight tracking-tight">
-                {course.title}
-              </h1>
-
-              {/* Description */}
-              {course.description && (
-                <p className="text-lg text-white/80 leading-relaxed max-w-2xl line-clamp-3">
-                  {course.description}
-                </p>
-              )}
-
-              {/* Instructor */}
-              {teacher && (
-                <div className="flex items-center gap-4 pt-2">
-                  <Avatar className="h-12 w-12 border-2 border-white/30">
-                    {teacher.avatar_url ? (
-                      <AvatarImage src={teacher.avatar_url} alt={teacher.full_name} />
-                    ) : (
-                      <AvatarFallback className="bg-white/20 text-white">
-                        {teacher.full_name?.charAt(0) || 'T'}
-                      </AvatarFallback>
-                    )}
-                  </Avatar>
-                  <div>
-                    <p className="text-white/60 text-sm">Instructor</p>
-                    <p className="text-white font-semibold">{teacher.full_name}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Stats Row */}
-              <div className="flex flex-wrap items-center gap-6 pt-2 text-white/80">
-                <div className="flex items-center gap-2">
-                  <BookOpen className="h-5 w-5" />
-                  <span className="font-medium">{totalLessons} Lessons</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="h-5 w-5" />
-                  <span className="font-medium">{Math.round(totalDuration / 60)} Hours</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  <span className="font-medium">{chapters.length} Chapters</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <GraduationCap className="h-5 w-5" />
-                  <span className="font-medium">Certificate</span>
-                </div>
-              </div>
-
-              {/* Content Type Stats - Below Stats Row */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-white/10 border border-white/20">
-                  <div className="w-11 h-11 rounded-xl bg-info-surface flex items-center justify-center">
-                    <Play className="h-5 w-5 text-info" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-semibold text-white">{counts.videos}</p>
-                    <p className="text-xs text-white/60">Videos</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-white/10 border border-white/20">
-                  <div className="w-11 h-11 rounded-xl bg-forest flex items-center justify-center">
-                    <FileText className="h-5 w-5 text-forest" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-semibold text-white">{counts.reading}</p>
-                    <p className="text-xs text-white/60">Reading</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-white/10 border border-white/20">
-                  <div className="w-11 h-11 rounded-xl bg-warning-surface flex items-center justify-center">
-                    <ClipboardList className="h-5 w-5 text-warning" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-semibold text-white">{counts.quizzes}</p>
-                    <p className="text-xs text-white/60">Quizzes</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-white/10 border border-white/20">
-                  <div className="w-11 h-11 rounded-xl bg-success-surface flex items-center justify-center">
-                    <Award className="h-5 w-5 text-success" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-semibold text-white">{counts.assignments}</p>
-                    <p className="text-xs text-white/60">Assignments</p>
-                  </div>
-                </div>
-              </div>
+          <ul className="mt-7 flex flex-wrap gap-x-7 gap-y-3 text-sm font-medium text-slate-green">
+            {course.level && <Fact icon={ChartNoAxesColumnIncreasing}>{course.level.charAt(0).toUpperCase() + course.level.slice(1)}</Fact>}
+            {totalDuration > 0 && <Fact icon={Clock}>{formatDuration(totalDuration)}</Fact>}
+            {course.language && <Fact icon={Globe}>{course.language}</Fact>}
+          </ul>
+          {teacher && (
+            <div className="mt-8 border-t pt-6">
+              <Person name={teacher.full_name} src={teacher.avatar_url} detail="Your teacher" size="md" />
             </div>
+          )}
+        </header>
 
-            {/* Right - Course Card - 2 columns */}
-            <div className="lg:col-span-2">
-              <Card className="overflow-hidden border-0 bg-card">
-                {/* Thumbnail with Play Button */}
-                <div className="relative aspect-video bg-forest group cursor-pointer" onClick={() => {
-                  if (course.welcome_video_url) {
-                    setShowQuiz(false);
-                    setCurrentLesson(null);
-                    setCurrentLessonId(null);
-                    setIsWelcomeSelected(true);
-                  }
-                }}>
-                  {course.thumbnail_url ? (
-                    <img
-                      src={course.thumbnail_url}
-                      alt={course.title}
-                      className="w-full h-full object-cover transition-transform duration-500"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-[#0A400C] to-[#116315] flex items-center justify-center">
-                      <BookOpen className="h-16 w-16 text-white/30" />
-                    </div>
-                  )}
-                  {/* Play Button Overlay */}
-                  {course.welcome_video_url && (
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="w-16 h-16 rounded-full bg-card flex items-center justify-center transform transition-transform">
-                        <Play className="h-8 w-8 text-forest ml-1" fill="currentColor" />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <CardContent className="p-4 space-y-3">
-                  {/* Price Display */}
-                  {isPaidCourse && (
-                    <div className="text-center space-y-1">
+        <aside className="lg:row-span-2">
+          <div className="space-y-4 lg:sticky lg:top-24">
+            <div className="surface overflow-hidden">
+              <div className="relative">
+                <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} eager className="aspect-video rounded-none border-b" />
+                {course.welcome_video_url && (
+                  <button
+                    type="button"
+                    onClick={selectWelcome}
+                    className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-lg bg-lime px-3 py-2 text-sm font-semibold text-forest transition-colors hover:bg-lime-hover"
+                  >
+                    <PlayCircle className="h-4 w-4" aria-hidden />
+                    Watch the introduction
+                  </button>
+                )}
+              </div>
+              <div className="p-5">
+                {isPaidCourse ? (
+                  amountDue != null && (
+                    <p className="tabular flex flex-wrap items-baseline gap-x-3">
+                      <span className="font-display text-[1.75rem] font-semibold leading-9 tracking-[-0.025em] text-forest">{formatPrice(amountDue, currency)}</span>
                       {earlyBird?.active && (
-                        <>
-                          <EarlyBirdCountdown
-                            endsAt={earlyBird.endsAt}
-                            seatsLeft={earlyBird.seatsLeft}
-                            className="flex flex-col items-center"
-                          />
-                          <p className="text-sm text-muted-foreground line-through">
-                            {formattedPriceForAmount(earlyBird.regularPrice)}
-                          </p>
-                        </>
+                        <s className="text-sm text-muted-foreground"><span className="sr-only">Usual price </span>{formatPrice(earlyBird.regularPrice, currency)}</s>
                       )}
-                      <span className="text-3xl font-semibold text-foreground">{formattedPrice()}</span>
-                      {earlyBird?.active && earlyBird.savings > 0 && (
-                        <p className="text-xs text-warning font-medium">
-                          Save {formattedPriceForAmount(earlyBird.savings)}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* CTA Button */}
-                  {isPaidCourse && !hasAccess ? (
-                    renderPaidCourseActions()
-                  ) : (
-                    <Button
-                      className="w-full h-11 bg-forest hover:bg-primary-hover text-white font-semibold text-sm rounded-xl transition-all "
-                      onClick={handleStartLearning}
-                    >
-                      <Zap className="h-4 w-4 mr-2" />
-                      {progressPercent > 0
-                        ? "Continue Learning"
-                        : currentLesson
-                          ? "Go to Lesson"
-                          : "Start Learning"}
+                    </p>
+                  )
+                ) : (
+                  <p className="font-display text-[1.75rem] font-semibold leading-9 tracking-[-0.025em] text-forest">Free</p>
+                )}
+                {earlyBird?.active && mustBuy && (
+                  <EarlyBirdCountdown endsAt={earlyBird.endsAt} seatsLeft={earlyBird.seatsLeft} className="mt-4" />
+                )}
+                <div className="mt-5">
+                  {isPaidCourse && hasAccess === null ? (
+                    <SkeletonBlock className="h-12" />
+                  ) : mustBuy ? purchaseActions : (
+                    <Button size="lg" className="w-full" onClick={handleStartLearning}>
+                      {hasProgress ? "Continue learning" : isStudent ? "Start learning" : "Open the first lesson"}
                     </Button>
                   )}
-
-                  {/* Quick Info */}
-                  <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>{Math.round(totalDuration / 60)}h total</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <BookOpen className="h-3.5 w-3.5" />
-                      <span>{totalLessons} lessons</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Course Overview Section — Compact */}
-      <div className="bg-card border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="grid lg:grid-cols-3 gap-5">
-            {/* What you'll learn: shown only when the teacher has written outcomes */}
-            <div className="lg:col-span-2">
-              {learningOutcomes.length > 0 && (
-                <>
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-7 h-7 rounded-lg bg-leaf flex items-center justify-center">
-                      <CheckCircle2 className="h-4 w-4 text-forest" />
-                    </div>
-                    <h2 className="text-lg font-semibold text-foreground">What you'll learn</h2>
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-2">
-                    {learningOutcomes.map((item, index) => (
-                      <div key={index} className="flex items-center gap-2 p-2 rounded-lg bg-muted/60 border border-border">
-                        <CheckCircle2 className="h-4 w-4 text-forest flex-shrink-0" />
-                        <span className="text-slate-green text-sm">{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Requirements */}
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-7 h-7 rounded-lg bg-warning-surface flex items-center justify-center">
-                  <Target className="h-4 w-4 text-warning" />
                 </div>
-                <h2 className="text-lg font-semibold text-foreground">Requirements</h2>
+                <h2 className="mt-6 text-sm font-semibold text-forest">This course includes</h2>
+                <ul className="mt-3 space-y-2.5 text-sm text-slate-green">
+                  {includes.map(({ icon: Icon, label }) => (
+                    <li key={label} className="flex items-center gap-3"><Icon className="h-[1.125rem] w-[1.125rem] shrink-0 text-eucalyptus" aria-hidden />{label}</li>
+                  ))}
+                </ul>
               </div>
-              <div className="space-y-1.5">
-                {course.requirements ? (
-                  course.requirements.split('\n').filter(r => r.trim()).map((req, index) => (
-                    <div key={index} className="flex items-start gap-2 p-2 rounded-lg bg-warning-surface border border-warning/30">
-                      <div className="w-5 h-5 rounded-full bg-warning-surface flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <span className="text-[10px] font-semibold text-warning-ink">{index + 1}</span>
-                      </div>
-                      <span className="text-slate-green text-xs">{req}</span>
-                    </div>
-                  ))
-                ) : (
-                  <>
-                    <div className="flex items-start gap-2 p-2 rounded-lg bg-warning-surface border border-warning/30">
-                      <div className="w-5 h-5 rounded-full bg-warning-surface flex items-center justify-center flex-shrink-0">
-                        <span className="text-[10px] font-semibold text-warning-ink">1</span>
-                      </div>
-                      <span className="text-slate-green text-xs">Basic computer skills</span>
-                    </div>
-                    <div className="flex items-start gap-2 p-2 rounded-lg bg-warning-surface border border-warning/30">
-                      <div className="w-5 h-5 rounded-full bg-warning-surface flex items-center justify-center flex-shrink-0">
-                        <span className="text-[10px] font-semibold text-warning-ink">2</span>
-                      </div>
-                      <span className="text-slate-green text-xs">Willingness to learn</span>
-                    </div>
-                    <div className="flex items-start gap-2 p-2 rounded-lg bg-warning-surface border border-warning/30">
-                      <div className="w-5 h-5 rounded-full bg-warning-surface flex items-center justify-center flex-shrink-0">
-                        <span className="text-[10px] font-semibold text-warning-ink">3</span>
-                      </div>
-                      <span className="text-slate-green text-xs">Internet connection</span>
-                    </div>
-                  </>
+            </div>
+
+            {isStudent && (counts.assignments > 0 || canManageCapstone) && (
+              <Panel title="Your work" bodyClassName="space-y-2.5 pt-3">
+                {counts.assignments > 0 && (
+                  <Button variant="outline" className="w-full justify-start" onClick={() => navigate("/student/assignments")}><ClipboardList />Submit an assignment</Button>
+                )}
+                {canManageCapstone && (
+                  <Button variant="outline" className="w-full justify-start" onClick={() => (capstoneLocked ? setShowPurchaseDialog(true) : scrollToCapstone())}>
+                    {capstoneLocked ? <Lock /> : <GraduationCap />}
+                    {capstoneLocked ? "Unlock the capstone" : "Open the capstone"}
+                  </Button>
+                )}
+              </Panel>
+            )}
+          </div>
+        </aside>
+
+        <div className="min-w-0 space-y-12">
+          {learningOutcomes.length > 0 && (
+            <section aria-labelledby="course-outcomes">
+              <h2 id="course-outcomes" className="text-section-title mb-4">What you will learn</h2>
+              <ul className="surface grid gap-x-8 gap-y-3.5 p-5 sm:grid-cols-2 sm:p-6">
+                {learningOutcomes.map((item) => (
+                  <li key={item} className="flex gap-3 text-[0.9375rem] leading-6 text-foreground/90">
+                    <Check className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {(currentLesson || (isWelcomeSelected && course.welcome_video_url)) && (
+            <section id="course-learning-content" aria-labelledby="course-lesson" className="scroll-mt-24">
+              <SectionHeader
+                id="course-lesson"
+                title={isWelcomeSelected ? "Welcome" : mustBuy ? "Try a lesson" : "Lesson"}
+                description={mustBuy && !currentLessonLocked && !isWelcomeSelected ? "Open any lesson marked as a free preview below." : undefined}
+              />
+              <div className="surface p-5 sm:p-6">
+                {isWelcomeSelected && course.welcome_video_url ? (
+                  <VideoLesson url={course.welcome_video_url} title="Welcome video" />
+                ) : currentLessonLocked ? (
+                  <EmptyState
+                    bare
+                    icon={Lock}
+                    title="This lesson is part of the full course"
+                    description="Buy the course to open every chapter and lesson."
+                    action={<Button onClick={() => void handlePurchaseClick()}>Buy this course</Button>}
+                    className="py-8"
+                  />
+                ) : currentLesson && (
+                  <CourseContentPlayer
+                    lesson={currentLesson}
+                    studentId={userId || undefined}
+                    onComplete={handleLessonComplete}
+                    onQuizPassed={handleQuizComplete}
+                    isPreviewMode={!isStudent}
+                  />
                 )}
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
+            </section>
+          )}
 
-      {/* Main Content */}
-      <div id="course-learning-content" className="max-w-7xl mx-auto px-6 py-8 scroll-mt-6">
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Left Side - Content Player */}
-          <div className="lg:col-span-2">
-            {/* PAYWALL OVERLAY: shown when current lesson is locked */}
-            {currentLessonLocked ? (
-              <Card className="border-2 border-warning/30">
-                <CardContent className="p-8 text-center space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-warning-surface flex items-center justify-center mx-auto">
-                    <Lock className="h-8 w-8 text-warning" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-foreground">Content Locked</h3>
-                  <p className="text-muted-foreground max-w-md mx-auto">
-                    This lesson is part of the paid content. Purchase this course to unlock all chapters and lessons.
-                  </p>
-                  {course && (
-                    <div className="text-2xl font-semibold text-foreground">{formattedPrice()}</div>
-                  )}
-                  {renderPaidCourseActions({
-                    buyClassName: "bg-warning hover:bg-warning-ink text-white px-8 py-3 text-lg",
-                    iconClassName: "h-5 w-5",
-                    stacked: false,
-                  })}
-                </CardContent>
-              </Card>
-            ) : isWelcomeSelected && course.welcome_video_url ? (
-              <Card>
-                <CardContent className="p-4">
-                  <div className="relative w-full" style={{ paddingTop: "56.25%" }}>
-                    <iframe
-                      className="absolute top-0 left-0 w-full h-full rounded-lg"
-                      src={course.welcome_video_url.includes("youtube.com") || course.welcome_video_url.includes("youtu.be")
-                        ? course.welcome_video_url.replace("watch?v=", "embed/").split("&")[0]
-                        : course.welcome_video_url
-                      }
-                      title="Welcome Video"
-                      frameBorder="0"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-            ) : showQuiz && currentLesson && userId ? (
-              <Card>
-                <CardContent className="p-6">
-                  <QuizPanel
-                    lessonId={currentLesson.id}
-                    preview={!isStudent}
-                    onPassed={handleQuizComplete}
-                  />
-                </CardContent>
-              </Card>
-            ) : (
-              <CourseContentPlayer
-                lesson={currentLesson}
-                studentId={userId || undefined}
-                onComplete={handleLessonComplete}
-                progressPercent={getProgressPercent()}
-                isPreviewMode={!isStudent}
-              />
-            )}
-          </div>
+          <CourseCurriculum
+            chapters={chapters}
+            currentLessonId={currentLessonId || undefined}
+            onLessonClick={handleLessonClick}
+            welcomeVideoUrl={course.welcome_video_url}
+            onSelectWelcome={selectWelcome}
+            isWelcomeSelected={isWelcomeSelected}
+            isPaidCourse={isPaidCourse}
+            hasAccess={hasAccess ?? false}
+            showProgress={isStudent && !mustBuy}
+          />
 
-          {/* Right Side - Curriculum */}
-          <div className="space-y-6">
-            {/* Assignments Card - Only for students */}
-            {userId && isStudent && getCounts().assignments > 0 && (
-              <Card className="border-2 border-warning/30 bg-warning-surface">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="bg-warning-surface rounded-full p-3">
-                      <ClipboardList className="h-6 w-6 text-warning" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-warning-ink">Assignments</h3>
-                      <p className="text-xs text-warning-ink">
-                        {getCounts().assignments} assignment{getCounts().assignments !== 1 ? 's' : ''} available
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    onClick={() => navigate('/student/assignments')}
-                    className="w-full bg-warning hover:bg-warning-ink text-white"
-                  >
-                    Submit Your Assignment
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Course Curriculum */}
-            <CourseCurriculum
-              chapters={chapters}
-              currentLessonId={currentLessonId || undefined}
-              onLessonClick={handleLessonClick}
-              welcomeVideoUrl={course.welcome_video_url}
-              onSelectWelcome={() => {
-                setShowQuiz(false);
-                setCurrentLesson(null);
-                setCurrentLessonId(null);
-                setIsWelcomeSelected(true);
-              }}
-              isWelcomeSelected={isWelcomeSelected}
-              isPaidCourse={isPaidCourse}
-              hasAccess={hasAccess ?? false}
-            />
-
-            {/* Capstone Project Card - Only for students */}
-            {canManageCapstone && (
-              <Card className="border-2 border-success/30 bg-gradient-to-br from-white via-green-50/70 to-emerald-50/70">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="bg-success-surface rounded-full p-3">
-                      <Award className="h-6 w-6 text-success-ink" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-success-ink">Capstone Project</h3>
-                      <p className="text-xs text-success-ink">
-                        Final project with submission workspace
-                      </p>
-                    </div>
-                  </div>
-                  <div className="space-y-2 mb-4">
-                    <p className="text-sm font-medium text-success-ink">
-                      {capstoneProjects.length} Capstone Project{capstoneProjects.length !== 1 ? "s" : ""}
-                    </p>
-                    {capstoneProjects.map((cp, idx) => (
-                      <p key={idx} className="text-xs text-success-ink line-clamp-1">
-                        • {cp.title}
-                      </p>
-                    ))}
-                  </div>
-                  <Button
-                    onClick={() => {
-                      if (capstoneLocked) {
-                        setShowPurchaseDialog(true);
-                        return;
-                      }
-                      scrollToCapstone();
-                    }}
-                    className="w-full"
-                    variant={capstoneLocked ? "default" : "outline"}
-                  >
-                    {capstoneLocked ? "Unlock Capstone" : "Open Capstone Workspace"}
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </div>
-
-        {canManageCapstone && capstoneProjects.length > 0 && (
-          <section id={capstoneSectionId} className="mt-8 scroll-mt-24 space-y-8">
-            {capstoneProjects.map((cp, cpIdx) => (
-              <div key={cp.id || cpIdx}>
-                <div className="rounded-[2rem] bg-gradient-to-br from-[#0A400C] via-[#0d5210] to-[#116315] p-6 text-white sm:p-8">
-                  <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="max-w-3xl space-y-4">
-                      <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium ">
-                        <Award className="h-4 w-4" />
-                        {capstoneProjects.length > 1 ? `Capstone ${cpIdx + 1} of ${capstoneProjects.length}` : "Final Capstone"}
-                      </div>
-                      <div className="space-y-2">
-                        <h2 className="text-3xl font-semibold tracking-tight">{cp.title}</h2>
-                        <p className="max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
-                          Review the project brief, prepare everything your teacher requested, and submit your work directly from this page.
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-3 text-sm">
-                        <div className="rounded-full bg-white/10 px-4 py-2 text-white/90 ">
-                          {cp.requirements.length} requirement{cp.requirements.length !== 1 ? "s" : ""}
-                        </div>
-                        {cp.due_date && (
-                          <div className="rounded-full bg-white/10 px-4 py-2 text-white/90 ">
-                            Due {new Date(cp.due_date).toLocaleDateString()}
-                          </div>
-                        )}
-                        <div className="rounded-full bg-white/10 px-4 py-2 text-white/90 ">
-                          Submit links and project notes
-                        </div>
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-white/15 bg-white/10 p-5 lg:max-w-sm">
-                      <h3 className="font-semibold text-white">Before you submit</h3>
-                      <div className="mt-4 space-y-3 text-sm text-white/80">
-                        <div className="flex items-start gap-3">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
-                          <p>Double-check that each repository, demo, or document link opens publicly.</p>
-                        </div>
-                        <div className="flex items-start gap-3">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
-                          <p>Add a short summary describing what you built and the main outcomes.</p>
-                        </div>
-                        <div className="flex items-start gap-3">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" />
-                          <p>You can come back later and update your submission before final review.</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  {capstoneLocked ? (
-                    <Card className="border-2 border-success/30">
-                      <CardContent className="p-8 text-center space-y-4">
-                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-surface">
-                          <Lock className="h-8 w-8 text-success-ink" />
-                        </div>
-                        <div className="space-y-2">
-                          <h3 className="text-xl font-semibold text-foreground">Unlock the Capstone Workspace</h3>
-                          <p className="mx-auto max-w-2xl text-muted-foreground">
-                            Purchase this course to view the complete capstone instructions and submit the links and notes required by your teacher.
-                          </p>
-                        </div>
-                        {renderPaidCourseActions({
-                          buyClassName: "bg-forest hover:bg-primary-hover text-white px-8",
-                          stacked: false,
-                        })}
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <CapstoneSubmission
-                      capstoneProject={cp}
-                      studentId={userId}
-                    />
-                  )}
-                </div>
-              </div>
-            ))}
+          <section aria-labelledby="course-requirements">
+            <h2 id="course-requirements" className="text-section-title mb-3">What you need</h2>
+            <ul className="list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-7 text-foreground/90 marker:text-eucalyptus">
+              {(requirements.length > 0 ? requirements : defaultRequirements).map((item) => <li key={item}>{item}</li>)}
+            </ul>
           </section>
-        )}
+
+          {about.length > 0 && (
+            <section aria-labelledby="course-about">
+              <h2 id="course-about" className="text-section-title">About this course</h2>
+              <div className="prose-brand max-w-[68ch]">{about.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+            </section>
+          )}
+
+          {canManageCapstone && userId && (
+            <section id={capstoneSectionId} aria-label="Capstone project" className="scroll-mt-24 space-y-8">
+              {capstoneLocked ? (
+                <EmptyState
+                  icon={GraduationCap}
+                  title="The capstone opens with the full course"
+                  description="Buy the course to read the brief and submit your project."
+                  action={<Button onClick={() => void handlePurchaseClick()}>Buy this course</Button>}
+                />
+              ) : capstoneProjects.map((project) => (
+                <div key={project.id}>
+                  <SectionHeader title={project.title} />
+                  <CapstoneSubmission capstoneProject={project} studentId={userId} />
+                </div>
+              ))}
+            </section>
+          )}
+        </div>
       </div>
 
-      {/* Purchase Dialog */}
-      {course && showPurchaseDialog && (
+      {showPurchaseDialog && (
         <PurchaseDialog
           open={showPurchaseDialog}
           onOpenChange={(val) => { if (!val) setShowPurchaseDialog(false); }}
@@ -1251,12 +868,12 @@ export default function CourseDetail() {
             id: course.id,
             title: course.title,
             price: (displayPrice ?? course.price) || 0,
-            currency: displayCurrency || course.currency || 'RWF',
+            currency,
           }}
           onSuccess={() => {
-            if (course) setAccessResult({ courseId: course.id, userId: authUser?.id || null, allowed: true });
+            setAccessResult({ courseId: course.id, userId: authUser?.id || null, allowed: true });
             setShowPurchaseDialog(false);
-            toast({ title: "Purchase Successful!", description: "You now have full access to this course" });
+            toast({ title: "Payment received", description: "You now have full access to this course." });
           }}
           earlyBird={earlyBird}
           instalmentAvailable={instalmentAvailable}
@@ -1266,14 +883,18 @@ export default function CourseDetail() {
         />
       )}
 
-      {course && (
-        <ScholarshipApplyDialog
-          open={showScholarshipDialog}
-          onOpenChange={setShowScholarshipDialog}
-          courseId={course.id}
-          courseTitle={course.title}
-        />
-      )}
-    </div>
+      <ScholarshipApplyDialog
+        open={showScholarshipDialog}
+        onOpenChange={setShowScholarshipDialog}
+        courseId={course.id}
+        courseTitle={course.title}
+      />
+    </CourseFrame>
   );
+}
+
+const defaultRequirements = ["Basic computer skills", "Willingness to learn", "Internet connection"];
+
+function Fact({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return <li className="flex items-center gap-2"><Icon className="h-[1.125rem] w-[1.125rem] text-eucalyptus" aria-hidden />{children}</li>;
 }

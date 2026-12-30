@@ -3,70 +3,28 @@ import { parseQuizOptions, lessonContentTypeSchema } from "@/lib/quizData";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import {
-  Plus, Trash2, ChevronDown, ChevronRight, ArrowLeft, BookOpen, Layers, Award, Save, Video, FileText, Link2, HelpCircle, ClipboardList, GripVertical, Check, Eye, X, Play, Clock, Globe, Target, Upload, Loader2,
-} from "lucide-react";
+import { ArrowRight, ChevronDown, Eye, Layers, Plus, Trash2, Upload } from "lucide-react";
+import { AppShell } from "@/components/shell/AppShell";
+import { ConfirmDialog } from "@/components/shell/ConfirmDialog";
+import { EmptyState, Field, PageHeader, PageSkeleton, Panel, TabCount } from "@/components/shell/page";
+import { CapstoneEditor } from "@/components/course-editor/CapstoneEditor";
+import { CoursePreview } from "@/components/course-editor/CoursePreview";
+import { LessonEditor } from "@/components/course-editor/LessonEditor";
+import { QuizEditor } from "@/components/course-editor/QuizEditor";
+import type { CapstoneProjectForm, Chapter, CourseForm } from "@/components/course-editor/types";
+import { plural } from "@/components/CourseCurriculum";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useAppAuth } from "@/contexts/AuthContext";
+import { CourseThumb } from "@/features/learning/CourseThumb";
+import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { FileUploadField } from "@/components/FileUploadField";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 
-interface QuizQuestion {
-  id: string;
-  question_text: string;
-  options: { id: string; text: string }[];
-  correct_answer: string;
-  explanation: string;
-  points: number;
-}
-
-interface Lesson {
-  id?: string;
-  title: string;
-  description: string;
-  content_type: "video" | "pdf" | "document" | "url" | "quiz" | "assignment";
-  content_url: string;
-  file_url?: string;
-  duration?: number;
-  order_index: number;
-  is_mandatory?: boolean;
-  quiz_questions?: QuizQuestion[];
-}
-
-interface Chapter {
-  id?: string;
-  title: string;
-  order_index: number;
-  lessons: Lesson[];
-}
-
-interface CapstoneProjectForm {
-  id?: string;
-  title: string;
-  description: string;
-  instructions: string;
-  requirements: string[];
-  due_date: string;
-  file_url?: string;
-}
-
-const contentTypeIcons: Record<string, any> = {
-  video: Video,
-  pdf: FileText,
-  document: FileText,
-  url: Link2,
-  quiz: HelpCircle,
-  assignment: ClipboardList,
-};
-
+const steps = ["info", "content", "capstone"] as const;
 
 export default function CreateCourse() {
   const navigate = useNavigate();
@@ -79,7 +37,7 @@ export default function CreateCourse() {
   const [activeStep, setActiveStep] = useState(0);
   const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
 
-  const [courseData, setCourseData] = useState({
+  const [courseData, setCourseData] = useState<CourseForm>({
     title: "",
     description: "",
     requirements: "",
@@ -160,12 +118,9 @@ export default function CreateCourse() {
   };
   const [includeCapstone, setIncludeCapstone] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
-
-  const steps = [
-    { title: "Course Info", icon: BookOpen },
-    { title: "Content", icon: Layers },
-    { title: "Capstone", icon: Award },
-  ];
+  const [openLesson, setOpenLesson] = useState<string | null>(null);
+  const { profile } = useAppAuth();
+  const role = profile?.role === "admin" ? "admin" : "teacher";
 
   useEffect(() => {
     const editId = searchParams.get("edit");
@@ -286,7 +241,7 @@ export default function CreateCourse() {
       }
     } catch (error) {
       console.error("Error fetching course:", error);
-      toast({ title: "Error", description: "Failed to load course data", variant: "destructive" });
+      toast({ title: "The course could not be loaded", description: "Refresh the page to try again.", variant: "destructive" });
     } finally {
       setInitialLoading(false);
     }
@@ -311,6 +266,7 @@ export default function CreateCourse() {
 
   const removeChapter = (chapterIndex: number) => {
     setChapters(normalizeChapterOrder(chapters.filter((_, i) => i !== chapterIndex)));
+    setOpenLesson(null);
   };
 
   const addLesson = (chapterIndex: number) => {
@@ -326,12 +282,14 @@ export default function CreateCourse() {
       quiz_questions: [],
     });
     setChapters(normalizeChapterOrder(newChapters));
+    setOpenLesson(`${chapterIndex}-${newChapters[chapterIndex].lessons.length - 1}`);
   };
 
   const removeLesson = (chapterIndex: number, lessonIndex: number) => {
     const newChapters = [...chapters];
     newChapters[chapterIndex].lessons = newChapters[chapterIndex].lessons.filter((_, i) => i !== lessonIndex);
     setChapters(normalizeChapterOrder(newChapters));
+    setOpenLesson(null);
   };
 
   const updateChapter = (chapterIndex: number, field: string, value: string) => {
@@ -388,21 +346,6 @@ export default function CreateCourse() {
     const newChapters = [...chapters];
     newChapters[chapterIndex].lessons[lessonIndex].quiz_questions!.splice(questionIndex, 1);
     setChapters(newChapters);
-  };
-
-  // Capstone handlers
-  const addCapstoneRequirement = (cpIndex: number) => {
-    updateCapstoneProject(cpIndex, { requirements: [...capstoneProjects[cpIndex].requirements, ""] });
-  };
-
-  const updateCapstoneRequirement = (cpIndex: number, reqIndex: number, value: string) => {
-    const newReqs = [...capstoneProjects[cpIndex].requirements];
-    newReqs[reqIndex] = value;
-    updateCapstoneProject(cpIndex, { requirements: newReqs });
-  };
-
-  const removeCapstoneRequirement = (cpIndex: number, reqIndex: number) => {
-    updateCapstoneProject(cpIndex, { requirements: capstoneProjects[cpIndex].requirements.filter((_, i) => i !== reqIndex) });
   };
 
   const syncCourseStructure = async (targetCourseId: string) => {
@@ -619,8 +562,7 @@ export default function CreateCourse() {
   };
 
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setLoading(true);
 
     try {
@@ -670,7 +612,7 @@ export default function CreateCourse() {
       await syncCourseStructure(course.id);
       await syncCapstoneProject(course.id);
 
-      toast({ title: "Success!", description: isEditMode ? "Course updated" : "Course created" });
+      toast({ title: isEditMode ? "Course saved" : "Course created" });
 
       // Redirect admins back to admin courses, teachers to their dashboard
       const { data: profile } = await supabase
@@ -681,929 +623,232 @@ export default function CreateCourse() {
       navigate(profile?.role === "admin" ? "/admin/courses" : "/teacher/dashboard");
     } catch (error) {
       console.error("Error:", error);
-      toast({ title: "Error", description: "Failed to save course", variant: "destructive" });
+      toast({ title: "The course could not be saved", description: "Check your connection and try again.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
 
-  if (initialLoading) {
-    return (
-      <div className="min-h-screen bg-muted/60">
-        <div className="bg-card border-b px-6 py-4">
-          <div className="max-w-5xl mx-auto flex items-center gap-4">
-            <Skeleton className="h-9 w-9 rounded" />
-            <Skeleton className="h-6 w-48" />
-          </div>
-        </div>
-        <div className="max-w-5xl mx-auto p-6 space-y-6">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      </div>
-    );
-  }
+  if (initialLoading) return <AppShell role={role}><PageSkeleton stats={false} /></AppShell>;
 
-  const canProceed = () => {
-    if (activeStep === 0) return courseData.title && courseData.description && courseData.language;
-    if (activeStep === 1) return chapters.length > 0 && chapters.every(c => c.title && c.lessons.length > 0);
-    return true;
-  };
+  const infoComplete = Boolean(courseData.title && courseData.description && courseData.language);
+  const lessonCount = chapters.reduce((sum, chapter) => sum + chapter.lessons.length, 0);
+  const saveLabel = loading ? "Saving..." : isEditMode ? "Save changes" : "Create course";
+  const setCourse = (field: keyof CourseForm, value: string) => setCourseData({ ...courseData, [field]: value });
 
   return (
-    <div className="min-h-screen bg-muted/60">
-      {/* Header */}
-      <div className="bg-card border-b sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="icon" onClick={() => navigate("/teacher/dashboard")}>
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div>
-                <h1 className="text-lg font-semibold text-foreground">
-                  {isEditMode ? "Edit Course" : "Create Course"}
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  {courseData.title || "Untitled course"}
+    <AppShell role={role}>
+      <PageHeader
+        title={isEditMode ? "Edit course" : "New course"}
+        description={courseData.title || "Describe the course, build its chapters, then add a final project."}
+        className="mb-4"
+      />
+
+      <Tabs value={steps[activeStep]} onValueChange={(step) => setActiveStep(steps.indexOf(step as (typeof steps)[number]))}>
+        <div className="sticky top-16 z-10 -mx-4 mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b bg-background px-4 pt-2 sm:-mx-6 sm:px-6">
+          <TabsList variant="line" className="order-last w-auto flex-none border-b-0 max-sm:w-full sm:order-first">
+            <TabsTrigger value="info">Details</TabsTrigger>
+            <TabsTrigger value="content">Content{lessonCount > 0 && <TabCount>{lessonCount}</TabCount>}</TabsTrigger>
+            <TabsTrigger value="capstone">Capstone</TabsTrigger>
+          </TabsList>
+          <div className="flex gap-2 pb-2 max-sm:w-full">
+            <Button type="button" variant="outline" onClick={() => setShowPreview(true)} disabled={!courseData.title}><Eye />Preview</Button>
+            <Button type="button" onClick={handleSubmit} disabled={loading} className="max-sm:flex-1">{saveLabel}</Button>
+          </div>
+        </div>
+
+        <TabsContent value="info">
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <Panel bodyClassName="space-y-6 sm:p-6">
+              <Field label="Course title" htmlFor="course-title" required>
+                <Input id="course-title" value={courseData.title} onChange={(event) => setCourse("title", event.target.value)} placeholder="e.g. Data Analysis with Python" />
+              </Field>
+              <Field label="Description" htmlFor="course-description" hint="The first paragraph opens the course page." required>
+                <Textarea id="course-description" rows={7} value={courseData.description} onChange={(event) => setCourse("description", event.target.value)} placeholder="What will students be able to do at the end?" />
+              </Field>
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field label="Level" htmlFor="course-level">
+                  <Select value={courseData.level} onValueChange={(level) => setCourse("level", level)}>
+                    <SelectTrigger id="course-level"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="beginner">Beginner</SelectItem>
+                      <SelectItem value="intermediate">Intermediate</SelectItem>
+                      <SelectItem value="advanced">Advanced</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Language" htmlFor="course-language" required>
+                  <Input id="course-language" value={courseData.language} onChange={(event) => setCourse("language", event.target.value)} placeholder="e.g. English" />
+                </Field>
+              </div>
+              <Field label="What students need" htmlFor="course-requirements" hint="One item per line.">
+                <Textarea id="course-requirements" rows={4} value={courseData.requirements} onChange={(event) => setCourse("requirements", event.target.value)} placeholder="e.g. A laptop with 8 GB of memory" />
+              </Field>
+            </Panel>
+
+            <div className="space-y-6">
+              <Panel title="Cover image" bodyClassName="space-y-3">
+                <CourseThumb src={courseData.thumbnail_url} title={courseData.title} className="aspect-video border" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer focus-within:ring-2 focus-within:ring-ring", uploadingThumbnail && "pointer-events-none opacity-60")}>
+                    <Upload />
+                    {uploadingThumbnail ? "Uploading..." : courseData.thumbnail_url ? "Replace image" : "Upload image"}
+                    <input type="file" accept="image/*" className="sr-only" onChange={handleThumbnailUpload} disabled={uploadingThumbnail} />
+                  </label>
+                  {courseData.thumbnail_url && <Button type="button" size="sm" variant="ghost" onClick={() => setCourse("thumbnail_url", "")}>Remove</Button>}
+                </div>
+                <p className="text-meta">
+                  JPG, PNG or WebP up to 1 MB. To make a file smaller, use{" "}
+                  <a href="https://tinypng.com" target="_blank" rel="noopener noreferrer" className="link">TinyPNG</a> or{" "}
+                  <a href="https://squoosh.app" target="_blank" rel="noopener noreferrer" className="link">Squoosh</a>. Without an image, the course gets this DATA+ cover.
                 </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => setShowPreview(true)} disabled={!courseData.title}>
-                <Eye className="h-4 w-4 mr-2" />
-                Preview
-              </Button>
-              <Button onClick={handleSubmit} disabled={loading} className="bg-forest hover:bg-primary-hover">
-                <Save className="h-4 w-4 mr-2" />
-                {loading ? "Saving..." : "Save Course"}
-              </Button>
+              </Panel>
+              <Panel title="Welcome video">
+                <Field label="Video link (optional)" htmlFor="course-video">
+                  <Input id="course-video" type="url" value={courseData.welcome_video_url} onChange={(event) => setCourse("welcome_video_url", event.target.value)} placeholder="https://youtube.com/watch?v=..." />
+                </Field>
+              </Panel>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Steps */}
-      <div className="bg-card border-b">
-        <div className="max-w-5xl mx-auto px-6">
-          <div className="flex">
-            {steps.map((step, index) => {
-              const Icon = step.icon;
-              const isActive = activeStep === index;
-              const isCompleted = activeStep > index;
-              return (
-                <button
-                  key={step.title}
-                  onClick={() => setActiveStep(index)}
-                  className={`flex items-center gap-2 px-6 py-4 border-b-2 transition-colors ${isActive
-                    ? "border-forest text-forest"
-                    : isCompleted
-                      ? "border-transparent text-muted-foreground hover:text-foreground"
-                      : "border-transparent text-muted-foreground"
-                    }`}
-                >
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${isActive ? "bg-forest text-white" : isCompleted ? "bg-success-surface text-success" : "bg-muted text-muted-foreground"
-                    }`}>
-                    {isCompleted ? <Check className="h-3 w-3" /> : index + 1}
-                  </div>
-                  <Icon className="h-4 w-4" />
-                  <span className="text-sm font-medium">{step.title}</span>
-                </button>
-              );
-            })}
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <Button type="button" onClick={() => setActiveStep(1)} disabled={!infoComplete}>Continue to content<ArrowRight /></Button>
+            {!infoComplete && <p className="text-meta">Add a title, a description and a language first.</p>}
           </div>
-        </div>
-      </div>
+        </TabsContent>
 
-      {/* Content */}
-      <div className="max-w-5xl mx-auto p-6">
-        <form onSubmit={(e) => e.preventDefault()}>
-          {/* Step 1: Course Info */}
-          {activeStep === 0 && (
-            <div className="space-y-6">
-              <Card>
-                <CardContent className="p-6 space-y-5">
-                  <div>
-                    <Label className="text-sm font-medium text-slate-green">Course Title</Label>
-                    <Input
-                      value={courseData.title}
-                      onChange={(e) => setCourseData({ ...courseData, title: e.target.value })}
-                      placeholder="e.g., Complete Web Development Bootcamp"
-                      className="mt-1.5"
-                    />
-                  </div>
-
-                  <div>
-                    <Label className="text-sm font-medium text-slate-green">Description</Label>
-                    <Textarea
-                      value={courseData.description}
-                      onChange={(e) => setCourseData({ ...courseData, description: e.target.value })}
-                      placeholder="What will students learn?"
-                      rows={4}
-                      className="mt-1.5"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label className="text-sm font-medium text-slate-green">Level</Label>
-                      <Select value={courseData.level} onValueChange={(v) => setCourseData({ ...courseData, level: v })}>
-                        <SelectTrigger className="mt-1.5">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="beginner">Beginner</SelectItem>
-                          <SelectItem value="intermediate">Intermediate</SelectItem>
-                          <SelectItem value="advanced">Advanced</SelectItem>
-                        </SelectContent>
-                      </Select>
+        <TabsContent value="content">
+          {chapters.length === 0 ? (
+            <EmptyState
+              icon={Layers}
+              title="No chapters yet"
+              description="A chapter groups the lessons, quizzes and assignments on one subject."
+              action={<Button type="button" onClick={addChapter}><Plus />Add the first chapter</Button>}
+            />
+          ) : (
+            <div className="space-y-4">
+              {chapters.map((chapter, chapterIndex) => {
+                const isOpen = openChapters.has(chapterIndex);
+                const name = chapter.title || `Chapter ${chapterIndex + 1}`;
+                const removeButton = (onClick?: () => void) => (
+                  <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${name}`} onClick={onClick}><Trash2 /></Button>
+                );
+                return (
+                  <section key={chapterIndex} className="surface overflow-hidden" aria-label={name}>
+                    <div className="flex items-center gap-1 pr-2">
+                      <button type="button" onClick={() => toggleChapter(chapterIndex)} aria-expanded={isOpen} className="flex min-w-0 flex-1 items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-leaf/50">
+                        <span aria-hidden className="tabular w-5 shrink-0 font-display text-lg font-semibold text-eucalyptus">{chapterIndex + 1}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[0.9375rem] font-semibold leading-6 text-forest">{name}</span>
+                          <span className="tabular block text-meta">{plural(chapter.lessons.length, "lesson")}</span>
+                        </span>
+                        <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200", isOpen && "rotate-180")} aria-hidden />
+                      </button>
+                      {chapter.lessons.length > 0 ? (
+                        <ConfirmDialog
+                          title={`Remove ${name}?`}
+                          description={`Its ${plural(chapter.lessons.length, "lesson")} will be deleted when you save the course.`}
+                          confirmLabel="Remove chapter"
+                          onConfirm={() => removeChapter(chapterIndex)}
+                        >
+                          {removeButton()}
+                        </ConfirmDialog>
+                      ) : removeButton(() => removeChapter(chapterIndex))}
                     </div>
-                    <div>
-                      <Label className="text-sm font-medium text-slate-green">Language</Label>
-                      <Input
-                        value={courseData.language}
-                        onChange={(e) => setCourseData({ ...courseData, language: e.target.value })}
-                        placeholder="e.g., English"
-                        className="mt-1.5"
-                      />
-                    </div>
-                  </div>
 
-                  <div>
-                    <Label className="text-sm font-medium text-slate-green">Welcome Video URL</Label>
-                    <Input
-                      value={courseData.welcome_video_url}
-                      onChange={(e) => setCourseData({ ...courseData, welcome_video_url: e.target.value })}
-                      placeholder="https://youtube.com/watch?v=..."
-                      className="mt-1.5"
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">Optional intro video for your course</p>
-                  </div>
-
-                  <div>
-                    <Label className="text-sm font-medium text-slate-green">Course Thumbnail</Label>
-                    <div className="mt-1.5">
-                      {courseData.thumbnail_url ? (
-                        <div className="relative group">
-                          <img
-                            src={courseData.thumbnail_url}
-                            alt="Thumbnail preview"
-                            className="w-full aspect-video object-cover rounded-lg border border-border"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setCourseData({ ...courseData, thumbnail_url: "" })}
-                            className="absolute top-2 right-2 w-8 h-8 bg-destructive-ink hover:bg-destructive-ink text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ) : (
-                        <label className="flex flex-col items-center justify-center w-full aspect-video border-2 border-dashed border-border rounded-lg cursor-pointer bg-muted/60 hover:bg-muted transition-colors">
-                          <div className="flex flex-col items-center justify-center py-4">
-                            {uploadingThumbnail ? (
-                              <Loader2 className="w-8 h-8 text-muted-foreground animate-spin mb-2" />
-                            ) : (
-                              <Upload className="w-8 h-8 text-muted-foreground mb-2" />
-                            )}
-                            <p className="text-sm font-medium text-muted-foreground">
-                              {uploadingThumbnail ? "Uploading..." : "Click to upload thumbnail"}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-1">JPG, PNG or WebP — Max 1MB</p>
-                          </div>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleThumbnailUpload}
-                            disabled={uploadingThumbnail}
-                            className="hidden"
-                          />
-                        </label>
-                      )}
-                      <p className="text-xs text-warning mt-1.5">⚠️ Max file size: 1MB. Use <a href="https://tinypng.com" target="_blank" rel="noopener noreferrer" className="underline font-medium">TinyPNG</a> or <a href="https://squoosh.app" target="_blank" rel="noopener noreferrer" className="underline font-medium">Squoosh</a> to compress your image.</p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <Label className="text-sm font-medium text-slate-green">Requirements</Label>
-                    <Textarea
-                      value={courseData.requirements}
-                      onChange={(e) => setCourseData({ ...courseData, requirements: e.target.value })}
-                      placeholder="Prerequisites for this course (one per line)"
-                      rows={3}
-                      className="mt-1.5"
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <div className="flex justify-end">
-                <Button onClick={() => setActiveStep(1)} disabled={!canProceed()} className="bg-forest hover:bg-primary-hover">
-                  Continue to Content
-                  <ChevronRight className="h-4 w-4 ml-2" />
-                </Button>
-              </div>
-            </div>
-          )}
-
-
-          {/* Step 2: Course Content */}
-          {activeStep === 1 && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold text-foreground">Course Content</h2>
-                  <p className="text-sm text-muted-foreground">Organize your course into chapters and lessons</p>
-                </div>
-                <Button onClick={addChapter} variant="outline">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Chapter
-                </Button>
-              </div>
-
-              {chapters.length === 0 ? (
-                <Card>
-                  <CardContent className="p-12 text-center">
-                    <Layers className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
-                    <h3 className="font-medium text-foreground mb-1">No chapters yet</h3>
-                    <p className="text-sm text-muted-foreground mb-4">Start building your course structure</p>
-                    <Button onClick={addChapter} className="bg-forest hover:bg-primary-hover">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add First Chapter
-                    </Button>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="space-y-4">
-                  {chapters.map((chapter, chapterIndex) => (
-                    <Collapsible
-                      key={chapterIndex}
-                      open={openChapters.has(chapterIndex)}
-                      onOpenChange={() => toggleChapter(chapterIndex)}
-                    >
-                      <Card>
-                        <CollapsibleTrigger asChild>
-                          <div className="p-4 flex items-center gap-3 cursor-pointer hover:bg-muted/60 transition-colors">
-                            <GripVertical className="h-4 w-4 text-muted-foreground" />
-                            <div className="w-8 h-8 rounded-lg bg-leaf flex items-center justify-center">
-                              <span className="text-sm font-semibold text-forest">{chapterIndex + 1}</span>
-                            </div>
-                            <div className="flex-1">
-                              <p className="font-medium text-foreground">
-                                {chapter.title || `Chapter ${chapterIndex + 1}`}
-                              </p>
-                              <p className="text-xs text-muted-foreground">{chapter.lessons.length} lessons</p>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); removeChapter(chapterIndex); }}
-                              className="text-muted-foreground hover:text-destructive"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                            {openChapters.has(chapterIndex) ? (
-                              <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                            ) : (
-                              <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                            )}
-                          </div>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                          <div className="px-4 pb-4 space-y-4 border-t">
-                            <div className="pt-4">
-                              <Label className="text-sm text-muted-foreground">Chapter Title</Label>
-                              <Input
-                                value={chapter.title}
-                                onChange={(e) => updateChapter(chapterIndex, "title", e.target.value)}
-                                placeholder="e.g., Introduction to React"
-                                className="mt-1"
-                              />
-                            </div>
-
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between">
-                                <Label className="text-sm text-muted-foreground">Lessons</Label>
-                                <Button type="button" size="sm" variant="outline" onClick={() => addLesson(chapterIndex)}>
-                                  <Plus className="h-3 w-3 mr-1" />
-                                  Add Lesson
-                                </Button>
-                              </div>
-
-                              {chapter.lessons.length === 0 ? (
-                                <div className="text-center py-6 bg-muted/60 rounded-lg border border-dashed">
-                                  <p className="text-sm text-muted-foreground">No lessons yet</p>
-                                </div>
-                              ) : (
-                                chapter.lessons.map((lesson, lessonIndex) => {
-                                  const ContentIcon = contentTypeIcons[lesson.content_type] || FileText;
-                                  return (
-                                    <Card key={lessonIndex} className="bg-muted/60 border-border">
-                                      <CardContent className="p-4 space-y-3">
-                                        <div className="flex items-center justify-between">
-                                          <div className="flex items-center gap-2">
-                                            <ContentIcon className="h-4 w-4 text-muted-foreground" />
-                                            <span className="text-sm font-medium text-slate-green">
-                                              Lesson {lessonIndex + 1}
-                                            </span>
-                                          </div>
-                                          <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => removeLesson(chapterIndex, lessonIndex)}
-                                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                                          >
-                                            <Trash2 className="h-3 w-3" />
-                                          </Button>
-                                        </div>
-
-                                        <Input
-                                          value={lesson.title}
-                                          onChange={(e) => updateLesson(chapterIndex, lessonIndex, "title", e.target.value)}
-                                          placeholder="Lesson title"
-                                          className="bg-card"
-                                        />
-
-                                        <div className="grid grid-cols-2 gap-3">
-                                          <Select
-                                            value={lesson.content_type}
-                                            onValueChange={(v) => updateLesson(chapterIndex, lessonIndex, "content_type", v)}
-                                          >
-                                            <SelectTrigger className="bg-card">
-                                              <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                              <SelectItem value="video">Video</SelectItem>
-                                              <SelectItem value="pdf">PDF</SelectItem>
-                                              <SelectItem value="document">Document</SelectItem>
-                                              <SelectItem value="url">External URL</SelectItem>
-                                              <SelectItem value="quiz">Quiz</SelectItem>
-                                              <SelectItem value="assignment">Assignment</SelectItem>
-                                            </SelectContent>
-                                          </Select>
-
-                                          {lesson.content_type === "video" && (
-                                            <Input
-                                              type="number"
-                                              value={lesson.duration || ""}
-                                              onChange={(e) => updateLesson(chapterIndex, lessonIndex, "duration", parseInt(e.target.value) || 0)}
-                                              placeholder="Duration (min)"
-                                              className="bg-card"
-                                            />
-                                          )}
-                                        </div>
-
-                                        {lesson.content_type !== "quiz" && (
-                                          <>
-                                            {["pdf", "document", "assignment"].includes(lesson.content_type) ? (
-                                              <FileUploadField
-                                                label=""
-                                                value={lesson.file_url || lesson.content_url}
-                                                onChange={(url, isUpload) => {
-                                                  if (isUpload) {
-                                                    updateLesson(chapterIndex, lessonIndex, "file_url", url);
-                                                    updateLesson(chapterIndex, lessonIndex, "content_url", "");
-                                                  } else {
-                                                    updateLesson(chapterIndex, lessonIndex, "content_url", url);
-                                                    updateLesson(chapterIndex, lessonIndex, "file_url", "");
-                                                  }
-                                                }}
-                                                accept=".pdf"
-                                                placeholder="Upload or paste URL"
-                                                courseId={courseId || undefined}
-                                                lessonId={`temp-${chapterIndex}-${lessonIndex}`}
-                                              />
-                                            ) : (
-                                              <Input
-                                                value={lesson.content_url}
-                                                onChange={(e) => updateLesson(chapterIndex, lessonIndex, "content_url", e.target.value)}
-                                                placeholder={lesson.content_type === "video" ? "YouTube URL" : "URL"}
-                                                className="bg-card"
-                                              />
-                                            )}
-                                          </>
-                                        )}
-
-                                        {/* Optional PDF upload for video lessons */}
-                                        {lesson.content_type === "video" && (
-                                          <div className="space-y-1.5">
-                                            <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
-                                              <FileText className="h-3.5 w-3.5" />
-                                              Accompanying PDF (Optional)
-                                            </Label>
-                                            <FileUploadField
-                                              label=""
-                                              value={lesson.file_url || ""}
-                                              onChange={(url, isUpload) => {
-                                                updateLesson(chapterIndex, lessonIndex, "file_url", url);
-                                              }}
-                                              accept=".pdf"
-                                              placeholder="Upload or paste PDF URL"
-                                              courseId={courseId || undefined}
-                                              lessonId={`temp-${chapterIndex}-${lessonIndex}`}
-                                            />
-                                          </div>
-                                        )}
-
-                                        <Textarea
-                                          value={lesson.description}
-                                          onChange={(e) => updateLesson(chapterIndex, lessonIndex, "description", e.target.value)}
-                                          placeholder="Brief description (optional)"
-                                          rows={2}
-                                          className="bg-card"
-                                        />
-
-
-                                        {/* Quiz Section */}
-                                        {lesson.content_type === "quiz" && (
-                                          <div className="space-y-3 pt-2 border-t">
-                                            <div className="flex items-center gap-2">
-                                              <input
-                                                type="checkbox"
-                                                id={`mandatory-${chapterIndex}-${lessonIndex}`}
-                                                checked={lesson.is_mandatory || false}
-                                                onChange={(e) => updateLesson(chapterIndex, lessonIndex, "is_mandatory", e.target.checked)}
-                                                className="rounded"
-                                              />
-                                              <Label htmlFor={`mandatory-${chapterIndex}-${lessonIndex}`} className="text-xs text-muted-foreground">
-                                                Required to pass
-                                              </Label>
-                                            </div>
-
-                                            <div className="flex items-center justify-between">
-                                              <span className="text-sm font-medium text-slate-green">Questions</span>
-                                              <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() => addQuizQuestion(chapterIndex, lessonIndex)}
-                                                className="h-7 text-xs"
-                                              >
-                                                <Plus className="h-3 w-3 mr-1" />
-                                                Add Question
-                                              </Button>
-                                            </div>
-
-                                            {lesson.quiz_questions?.map((q, qIndex) => (
-                                              <Card key={q.id} className="bg-card p-3 space-y-2">
-                                                <div className="flex items-center justify-between">
-                                                  <span className="text-xs font-medium text-muted-foreground">Q{qIndex + 1}</span>
-                                                  <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    onClick={() => removeQuizQuestion(chapterIndex, lessonIndex, qIndex)}
-                                                    className="h-6 w-6"
-                                                  >
-                                                    <Trash2 className="h-3 w-3" />
-                                                  </Button>
-                                                </div>
-                                                <Input
-                                                  value={q.question_text}
-                                                  onChange={(e) => updateQuizQuestion(chapterIndex, lessonIndex, qIndex, "question_text", e.target.value)}
-                                                  placeholder="Question"
-                                                  className="text-sm"
-                                                />
-                                                <div className="grid grid-cols-2 gap-2">
-                                                  {q.options.map((opt) => (
-                                                    <div key={opt.id} className="flex items-center gap-1.5">
-                                                      <input
-                                                        type="radio"
-                                                        name={`correct-${chapterIndex}-${lessonIndex}-${qIndex}`}
-                                                        checked={q.correct_answer === opt.id}
-                                                        onChange={() => updateQuizQuestion(chapterIndex, lessonIndex, qIndex, "correct_answer", opt.id)}
-                                                        className="flex-shrink-0"
-                                                      />
-                                                      <Input
-                                                        value={opt.text}
-                                                        onChange={(e) => updateQuizQuestion(chapterIndex, lessonIndex, qIndex, "option", { id: opt.id, text: e.target.value })}
-                                                        placeholder={opt.id.toUpperCase()}
-                                                        className="text-xs h-8"
-                                                      />
-                                                    </div>
-                                                  ))}
-                                                </div>
-                                                <div className="flex gap-2">
-                                                  <Input
-                                                    type="number"
-                                                    value={q.points}
-                                                    onChange={(e) => updateQuizQuestion(chapterIndex, lessonIndex, qIndex, "points", parseInt(e.target.value) || 1)}
-                                                    className="w-20 text-xs h-8"
-                                                    min="1"
-                                                    placeholder="Points"
-                                                  />
-                                                  <Input
-                                                    value={q.explanation}
-                                                    onChange={(e) => updateQuizQuestion(chapterIndex, lessonIndex, qIndex, "explanation", e.target.value)}
-                                                    placeholder="Explanation (optional)"
-                                                    className="flex-1 text-xs h-8"
-                                                  />
-                                                </div>
-                                              </Card>
-                                            ))}
-
-                                            {(!lesson.quiz_questions || lesson.quiz_questions.length === 0) && (
-                                              <p className="text-xs text-muted-foreground text-center py-3">No questions added</p>
-                                            )}
-                                          </div>
-                                        )}
-                                      </CardContent>
-                                    </Card>
-                                  );
-                                })
-                              )}
-                            </div>
-                          </div>
-                        </CollapsibleContent>
-                      </Card>
-                    </Collapsible>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex justify-between">
-                <Button variant="outline" onClick={() => setActiveStep(0)}>
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back
-                </Button>
-                <Button onClick={() => setActiveStep(2)} className="bg-forest hover:bg-primary-hover">
-                  Continue to Capstone
-                  <ChevronRight className="h-4 w-4 ml-2" />
-                </Button>
-              </div>
-            </div>
-          )}
-
-
-          {/* Step 3: Capstone Project */}
-          {activeStep === 2 && (
-            <div className="space-y-6">
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-sage/50 flex items-center justify-center">
-                        <Award className="h-5 w-5 text-forest" />
-                      </div>
-                      <div>
-                        <h2 className="font-semibold text-foreground">Capstone Project</h2>
-                        <p className="text-sm text-muted-foreground">Final project for course completion</p>
-                      </div>
-                    </div>
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={includeCapstone}
-                        onChange={(e) => setIncludeCapstone(e.target.checked)}
-                        className="rounded"
-                      />
-                      <span className="text-sm text-muted-foreground">Include capstone</span>
-                    </label>
-                  </div>
-
-                  {includeCapstone ? (
-                    <div className="space-y-6">
-                      {capstoneProjects.map((cp, cpIndex) => (
-                        <Card key={cpIndex} className="border-eucalyptus/60 bg-sage/50">
-                          <CardContent className="p-5 space-y-4">
-                            <div className="flex items-center justify-between">
-                              <h3 className="font-semibold text-foreground">
-                                Capstone Project {capstoneProjects.length > 1 ? `#${cpIndex + 1}` : ""}
-                              </h3>
-                              {capstoneProjects.length > 1 && (
-                                <Button type="button" size="sm" variant="ghost" onClick={() => removeCapstoneProject(cpIndex)} className="text-destructive hover:text-destructive-ink hover:bg-destructive-surface h-8">
-                                  <Trash2 className="h-4 w-4 mr-1" /> Remove
-                                </Button>
-                              )}
-                            </div>
-
-                            <div>
-                              <Label className="text-sm text-muted-foreground">Project Title</Label>
-                              <Input
-                                value={cp.title}
-                                onChange={(e) => updateCapstoneProject(cpIndex, { title: e.target.value })}
-                                placeholder="e.g., Build a Full-Stack Application"
-                                className="mt-1"
-                              />
-                            </div>
-
-                            <div>
-                              <Label className="text-sm text-muted-foreground">Description</Label>
-                              <Textarea
-                                value={cp.description}
-                                onChange={(e) => updateCapstoneProject(cpIndex, { description: e.target.value })}
-                                placeholder="Overview of the project"
-                                rows={3}
-                                className="mt-1"
-                              />
-                            </div>
-
-                            <div>
-                              <Label className="text-sm text-muted-foreground">Instructions</Label>
-                              <Textarea
-                                value={cp.instructions}
-                                onChange={(e) => updateCapstoneProject(cpIndex, { instructions: e.target.value })}
-                                placeholder="Step-by-step instructions"
-                                rows={5}
-                                className="mt-1"
-                              />
-                            </div>
-
-                            <div>
-                              <div className="flex items-center justify-between mb-2">
-                                <Label className="text-sm text-muted-foreground">Requirements</Label>
-                                <Button type="button" size="sm" variant="outline" onClick={() => addCapstoneRequirement(cpIndex)} className="h-7 text-xs">
-                                  <Plus className="h-3 w-3 mr-1" /> Add
-                                </Button>
-                              </div>
-                              <div className="space-y-2">
-                                {cp.requirements.map((req, reqIndex) => (
-                                  <div key={reqIndex} className="flex gap-2">
-                                    <Input
-                                      value={req}
-                                      onChange={(e) => updateCapstoneRequirement(cpIndex, reqIndex, e.target.value)}
-                                      placeholder={`Requirement ${reqIndex + 1}`}
+                    {isOpen && (
+                      <div className="border-t">
+                        <Field label="Chapter title" htmlFor={`chapter-${chapterIndex}`} className="p-5" required>
+                          <Input id={`chapter-${chapterIndex}`} value={chapter.title} onChange={(event) => updateChapter(chapterIndex, "title", event.target.value)} placeholder="e.g. Cleaning real data" />
+                        </Field>
+                        {chapter.lessons.length > 0 && (
+                          <ul className="divide-y border-t">
+                            {chapter.lessons.map((lesson, lessonIndex) => {
+                              const key = `${chapterIndex}-${lessonIndex}`;
+                              return (
+                                <LessonEditor
+                                  key={lessonIndex}
+                                  id={`lesson-${key}`}
+                                  lesson={lesson}
+                                  number={lessonIndex + 1}
+                                  courseId={courseId || undefined}
+                                  uploadKey={`temp-${key}`}
+                                  open={openLesson === key}
+                                  onToggle={() => setOpenLesson(openLesson === key ? null : key)}
+                                  onChange={(field, value) => updateLesson(chapterIndex, lessonIndex, field, value)}
+                                  onRemove={() => removeLesson(chapterIndex, lessonIndex)}
+                                >
+                                  {lesson.content_type === "quiz" && (
+                                    <QuizEditor
+                                      id={`quiz-${key}`}
+                                      questions={lesson.quiz_questions || []}
+                                      mandatory={lesson.is_mandatory || false}
+                                      onMandatoryChange={(mandatory) => updateLesson(chapterIndex, lessonIndex, "is_mandatory", mandatory)}
+                                      onAdd={() => addQuizQuestion(chapterIndex, lessonIndex)}
+                                      onUpdate={(question, field, value) => updateQuizQuestion(chapterIndex, lessonIndex, question, field, value)}
+                                      onRemove={(question) => removeQuizQuestion(chapterIndex, lessonIndex, question)}
                                     />
-                                    {cp.requirements.length > 1 && (
-                                      <Button type="button" size="icon" variant="ghost" onClick={() => removeCapstoneRequirement(cpIndex, reqIndex)} className="text-muted-foreground hover:text-destructive">
-                                        <Trash2 className="h-4 w-4" />
-                                      </Button>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-
-                            <div>
-                              <Label className="text-sm text-muted-foreground">Due Date (Optional)</Label>
-                              <Input
-                                type="date"
-                                value={cp.due_date}
-                                onChange={(e) => updateCapstoneProject(cpIndex, { due_date: e.target.value })}
-                                className="mt-1 w-48"
-                              />
-                            </div>
-
-                            <div>
-                              <Label className="text-sm text-muted-foreground">Upload Capstone Brief PDF (Optional)</Label>
-                              <FileUploadField
-                                label=""
-                                value={cp.file_url || ""}
-                                onChange={(url) => updateCapstoneProject(cpIndex, { file_url: url })}
-                                accept=".pdf"
-                                placeholder="Upload or paste PDF URL"
-                                courseId={courseId || undefined}
-                                lessonId={`capstone-${cp.id || `new-${cpIndex}`}`}
-                              />
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))}
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={addCapstoneProject}
-                        className="w-full border-dashed border-2 border-eucalyptus/60 text-forest hover:bg-sage/50 hover:border-eucalyptus/60 h-12"
-                      >
-                        <Plus className="h-5 w-5 mr-2" />
-                        Add Another Capstone Project
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="text-center py-8">
-                      <Award className="h-12 w-12 text-muted-foreground/60 mx-auto mb-3" />
-                      <p className="text-muted-foreground">No capstone project</p>
-                      <p className="text-sm text-muted-foreground">Enable to add a final project</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <div className="flex justify-between">
-                <Button variant="outline" onClick={() => setActiveStep(1)}>
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Back
-                </Button>
-                <Button onClick={handleSubmit} disabled={loading} className="bg-forest hover:bg-primary-hover">
-                  <Save className="h-4 w-4 mr-2" />
-                  {loading ? "Saving..." : (isEditMode ? "Update Course" : "Create Course")}
-                </Button>
-              </div>
-            </div>
-          )}
-        </form>
-      </div>
-
-      {/* Preview Dialog */}
-      <Dialog open={showPreview} onOpenChange={setShowPreview}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden p-0">
-          <div className="flex flex-col h-[85vh]">
-            {/* Preview Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b bg-muted/60">
-              <div className="flex items-center gap-3">
-                <Eye className="h-5 w-5 text-muted-foreground" />
-                <div>
-                  <h2 className="font-semibold text-foreground">Course Preview</h2>
-                  <p className="text-xs text-muted-foreground">How students will see your course</p>
-                </div>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => setShowPreview(false)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-
-            {/* Preview Content */}
-            <div className="flex-1 overflow-y-auto">
-              {/* Course Header */}
-              <div className="bg-gradient-to-r from-[#006d2c] to-[#008d3c] text-white p-8">
-                <div className="max-w-3xl">
-                  <Badge className="bg-white/20 text-white mb-3 capitalize">{courseData.level}</Badge>
-                  <h1 className="text-2xl font-semibold mb-3">{courseData.title || "Course Title"}</h1>
-                  <p className="text-white/90 mb-4 line-clamp-2">{courseData.description || "Course description will appear here"}</p>
-                  <div className="flex items-center gap-4 text-sm text-white/80">
-                    <div className="flex items-center gap-1">
-                      <Layers className="h-4 w-4" />
-                      <span>{chapters.length} chapters</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <BookOpen className="h-4 w-4" />
-                      <span>{chapters.reduce((sum, c) => sum + c.lessons.length, 0)} lessons</span>
-                    </div>
-                    {courseData.language && (
-                      <div className="flex items-center gap-1">
-                        <Globe className="h-4 w-4" />
-                        <span>{courseData.language}</span>
+                                  )}
+                                </LessonEditor>
+                              );
+                            })}
+                          </ul>
+                        )}
+                        <div className="border-t px-5 py-3">
+                          <Button type="button" size="sm" variant="ghost" className="-ml-2" onClick={() => addLesson(chapterIndex)}><Plus />Add a lesson</Button>
+                        </div>
                       </div>
                     )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-6 grid grid-cols-3 gap-6">
-                {/* Main Content */}
-                <div className="col-span-2 space-y-6">
-                  {/* Welcome Video Preview */}
-                  {courseData.welcome_video_url && (
-                    <Card>
-                      <CardContent className="p-4">
-                        <div className="aspect-video bg-forest rounded-lg flex items-center justify-center">
-                          <div className="text-center text-white">
-                            <Play className="h-12 w-12 mx-auto mb-2 opacity-80" />
-                            <p className="text-sm opacity-60">Welcome Video</p>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-
-                  {/* Course Curriculum */}
-                  <Card>
-                    <CardContent className="p-4">
-                      <h3 className="font-semibold text-foreground mb-4">Course Curriculum</h3>
-                      {chapters.length === 0 ? (
-                        <p className="text-sm text-muted-foreground text-center py-6">No chapters added yet</p>
-                      ) : (
-                        <div className="space-y-3">
-                          {chapters.map((chapter, idx) => {
-                            const totalDuration = chapter.lessons.reduce((sum, l) => sum + (l.duration || 0), 0);
-                            return (
-                              <div key={idx} className="border rounded-lg">
-                                <div className="p-3 bg-muted/60 flex items-center justify-between">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-6 h-6 rounded bg-leaf flex items-center justify-center">
-                                      <span className="text-xs font-semibold text-forest">{idx + 1}</span>
-                                    </div>
-                                    <span className="font-medium text-sm">{chapter.title || `Chapter ${idx + 1}`}</span>
-                                  </div>
-                                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                                    <span>{chapter.lessons.length} lessons</span>
-                                    {totalDuration > 0 && (
-                                      <span className="flex items-center gap-1">
-                                        <Clock className="h-3 w-3" />
-                                        {totalDuration} min
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className="divide-y">
-                                  {chapter.lessons.map((lesson, lIdx) => {
-                                    const Icon = contentTypeIcons[lesson.content_type] || FileText;
-                                    return (
-                                      <div key={lIdx} className="p-3 flex items-center gap-3 hover:bg-muted/60">
-                                        <Icon className="h-4 w-4 text-muted-foreground" />
-                                        <span className="text-sm text-slate-green flex-1">{lesson.title || `Lesson ${lIdx + 1}`}</span>
-                                        {lesson.duration && (
-                                          <span className="text-xs text-muted-foreground">{lesson.duration} min</span>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* Capstone Preview */}
-                  {includeCapstone && capstoneProjects.filter(cp => cp.title).length > 0 && (
-                    <Card className="border-eucalyptus/60">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Award className="h-5 w-5 text-forest" />
-                          <h3 className="font-semibold text-foreground">Capstone Projects ({capstoneProjects.filter(cp => cp.title).length})</h3>
-                        </div>
-                        {capstoneProjects.filter(cp => cp.title).map((cp, idx) => (
-                          <div key={idx} className={idx > 0 ? "mt-3 pt-3 border-t" : ""}>
-                            <h4 className="font-medium text-foreground mb-1">{cp.title}</h4>
-                            <p className="text-sm text-muted-foreground">{cp.description}</p>
-                          </div>
-                        ))}
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-
-                {/* Sidebar */}
-                <div className="space-y-4">
-                  {/* Thumbnail */}
-                  <Card>
-                    <CardContent className="p-0">
-                      {courseData.thumbnail_url ? (
-                        <img
-                          src={courseData.thumbnail_url}
-                          alt="Course thumbnail"
-                          className="w-full aspect-video object-cover rounded-t-lg"
-                        />
-                      ) : (
-                        <div className="w-full aspect-video bg-gradient-to-br from-[#006d2c] to-[#008d3c] rounded-t-lg flex items-center justify-center">
-                          <BookOpen className="h-12 w-12 text-white/50" />
-                        </div>
-                      )}
-                      <div className="p-4">
-                        <Button className="w-full bg-forest hover:bg-primary-hover">
-                          Enroll Now
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Course Info */}
-                  <Card>
-                    <CardContent className="p-4 space-y-3">
-                      <h4 className="font-medium text-foreground">This course includes</h4>
-                      <div className="space-y-2 text-sm">
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Layers className="h-4 w-4" />
-                          <span>{chapters.length} chapters</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <BookOpen className="h-4 w-4" />
-                          <span>{chapters.reduce((sum, c) => sum + c.lessons.length, 0)} lessons</span>
-                        </div>
-                        <div className="flex items-center gap-2 text-muted-foreground">
-                          <Clock className="h-4 w-4" />
-                          <span>{chapters.reduce((sum, c) => sum + c.lessons.reduce((s, l) => s + (l.duration || 0), 0), 0)} min total</span>
-                        </div>
-                        {includeCapstone && (
-                          <div className="flex items-center gap-2 text-muted-foreground">
-                            <Award className="h-4 w-4" />
-                            <span>Capstone project</span>
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Requirements */}
-                  {courseData.requirements && (
-                    <Card>
-                      <CardContent className="p-4">
-                        <h4 className="font-medium text-foreground mb-2">Requirements</h4>
-                        <div className="text-sm text-muted-foreground space-y-1">
-                          {courseData.requirements.split('\n').filter(r => r.trim()).map((req, idx) => (
-                            <div key={idx} className="flex items-start gap-2">
-                              <Target className="h-3 w-3 mt-1 text-muted-foreground" />
-                              <span>{req}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-              </div>
+                  </section>
+                );
+              })}
+              <Button type="button" variant="outline" onClick={addChapter}><Plus />Add a chapter</Button>
             </div>
+          )}
+          <div className="mt-8 flex gap-3">
+            <Button type="button" variant="outline" onClick={() => setActiveStep(0)}>Back</Button>
+            <Button type="button" onClick={() => setActiveStep(2)}>Continue to capstone<ArrowRight /></Button>
           </div>
-        </DialogContent>
-      </Dialog>
-    </div>
+        </TabsContent>
+
+        <TabsContent value="capstone">
+          <label className="surface mb-6 flex cursor-pointer items-start gap-4 px-5 py-4">
+            <Switch checked={includeCapstone} onCheckedChange={setIncludeCapstone} className="mt-0.5" />
+            <span>
+              <span className="block text-sm font-semibold leading-6 text-forest">End the course with a capstone project</span>
+              <span className="block text-sm leading-6 text-muted-foreground">Students submit it after the lessons, and you grade it.</span>
+            </span>
+          </label>
+          {includeCapstone && (
+            <div className="space-y-6">
+              {capstoneProjects.map((project, index) => (
+                <CapstoneEditor
+                  key={index}
+                  project={project}
+                  index={index}
+                  total={capstoneProjects.length}
+                  courseId={courseId || undefined}
+                  onChange={(updates) => updateCapstoneProject(index, updates)}
+                  onRemove={() => removeCapstoneProject(index)}
+                />
+              ))}
+              <Button type="button" variant="outline" onClick={addCapstoneProject}><Plus />Add another project</Button>
+            </div>
+          )}
+          <div className="mt-8 flex gap-3">
+            <Button type="button" variant="outline" onClick={() => setActiveStep(1)}>Back</Button>
+            <Button type="button" onClick={handleSubmit} disabled={loading}>{saveLabel}</Button>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      <CoursePreview
+        open={showPreview}
+        onOpenChange={setShowPreview}
+        course={courseData}
+        chapters={chapters}
+        capstones={includeCapstone ? capstoneProjects.filter((project) => project.title) : []}
+      />
+    </AppShell>
   );
 }

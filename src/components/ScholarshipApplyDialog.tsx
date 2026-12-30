@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
     Select,
@@ -17,7 +16,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Loader2 } from "lucide-react";
+import { Field } from "@/components/shell/page";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -96,37 +95,33 @@ export function ScholarshipApplyDialog({
         }
     };
 
+    const words = motivation.trim().split(/\s+/).filter(Boolean).length;
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>Apply for Scholarship</DialogTitle>
+                    <DialogTitle>Apply for a scholarship</DialogTitle>
                     <DialogDescription>{courseTitle}</DialogDescription>
                 </DialogHeader>
-
-                <div className="space-y-4">
-                    <div className="space-y-2">
-                        <Label>Full name *</Label>
-                        <Input value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                <form onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }} className="space-y-5">
+                    <div className="grid gap-5 sm:grid-cols-2">
+                        <Field label="Full name" htmlFor="scholarship-name" required>
+                            <Input id="scholarship-name" autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} />
+                        </Field>
+                        <Field label="Email" htmlFor="scholarship-email" required>
+                            <Input id="scholarship-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+                        </Field>
+                        <Field label="Phone" htmlFor="scholarship-phone">
+                            <Input id="scholarship-phone" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
+                        </Field>
+                        <Field label="Organisation" htmlFor="scholarship-organisation">
+                            <Input id="scholarship-organisation" autoComplete="organization" value={organisation} onChange={(event) => setOrganisation(event.target.value)} />
+                        </Field>
                     </div>
-                    <div className="space-y-2">
-                        <Label>Email *</Label>
-                        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Phone</Label>
-                        <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0788123456" />
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Organisation / institution</Label>
-                        <Input value={organisation} onChange={(e) => setOrganisation(e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Income band (optional)</Label>
+                    <Field label="Income" htmlFor="scholarship-income">
                         <Select value={incomeBand} onValueChange={setIncomeBand}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select..." />
-                            </SelectTrigger>
+                            <SelectTrigger id="scholarship-income"><SelectValue placeholder="Choose a range" /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="low">Low income</SelectItem>
                                 <SelectItem value="medium">Medium income</SelectItem>
@@ -134,26 +129,23 @@ export function ScholarshipApplyDialog({
                                 <SelectItem value="prefer_not">Prefer not to say</SelectItem>
                             </SelectContent>
                         </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Motivation statement * (max 300 words)</Label>
-                        <Textarea
-                            rows={5}
-                            value={motivation}
-                            onChange={(e) => setMotivation(e.target.value)}
-                            placeholder="Why do you need this scholarship and how will this course help you?"
-                        />
-                        <p className="text-xs text-muted-foreground">{motivation.trim().split(/\s+/).filter(Boolean).length} / 300 words</p>
-                    </div>
-
-                    <Button
-                        className="w-full bg-forest hover:bg-primary-hover"
-                        onClick={handleSubmit}
-                        disabled={loading}
+                    </Field>
+                    <Field
+                        label="Why do you need this scholarship?"
+                        htmlFor="scholarship-motivation"
+                        required
+                        hint={<span className={words > 300 ? "text-destructive-ink" : undefined}>{words} of 300 words</span>}
                     >
-                        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Submit Application"}
-                    </Button>
-                </div>
+                        <Textarea
+                            id="scholarship-motivation"
+                            rows={6}
+                            value={motivation}
+                            onChange={(event) => setMotivation(event.target.value)}
+                            placeholder="Say how the course will help you, and why you cannot pay for it."
+                        />
+                    </Field>
+                    <Button type="submit" size="lg" className="w-full" disabled={loading}>{loading ? "Sending..." : "Send application"}</Button>
+                </form>
             </DialogContent>
         </Dialog>
     );

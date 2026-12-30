@@ -260,7 +260,7 @@ const StudentOnboarding = () => {
             <legend className="sr-only">Interests</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               {interestOptions.map((interest) => (
-                <label key={interest} className="flex cursor-pointer items-center gap-3 rounded-lg border border-input bg-card px-4 py-3.5 transition-colors hover:border-eucalyptus has-[[data-state=checked]]:border-forest has-[[data-state=checked]]:bg-leaf/60">
+                <label key={interest} className="choice items-center">
                   <Checkbox checked={formData.interests.includes(interest)} onCheckedChange={() => toggleInterest(interest)} />
                   <span className="text-sm font-semibold text-forest">{interest}</span>
                 </label>

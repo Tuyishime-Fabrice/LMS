@@ -2,10 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { format } from "date-fns";
 import {
-  ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardList, Clock, Download, ExternalLink,
-  FileText, GraduationCap, Link2, ListChecks, MessageSquare, PanelLeft, PlayCircle, Send, X, type LucideIcon,
+  ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, CircleHelp, Clock, Download, ExternalLink, GraduationCap, MessageSquare, PanelLeft, Send, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,13 +17,11 @@ import { ErrorState, ProgressBar, SkeletonBlock, StatusPill } from "@/components
 import { CapstoneSubmission } from "@/components/CapstoneSubmission";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import {
-  flattenLessons, recordLessonVisit, resolveLessonFileUrl, setLessonCompleted,
-  type CourseOutline, type LessonType,
+  flattenLessons, recordLessonVisit, resolveLessonFileUrl, setLessonCompleted, type CourseOutline,
 } from "@/features/learning/api";
-import { useCourseOutline, useDateLocale } from "@/features/learning/hooks";
-import { PdfReader } from "@/features/learning/PdfReader";
-import { VideoLesson } from "@/features/learning/VideoLesson";
-import { QuizPanel } from "@/features/learning/QuizPanel";
+import { useCourseOutline } from "@/features/learning/hooks";
+import { LessonBody } from "@/features/learning/LessonBody";
+import { lessonTypes } from "@/features/learning/lessonTypes";
 import { cn } from "@/lib/utils";
 
 function useMediaQuery(query: string) {
@@ -39,15 +35,6 @@ function useMediaQuery(query: string) {
   }, [query]);
   return matches;
 }
-
-const typeMeta: Record<LessonType, { icon: LucideIcon; key: string; label: string }> = {
-  video: { icon: PlayCircle, key: "room.type.video", label: "Video" },
-  pdf: { icon: FileText, key: "room.type.pdf", label: "Reading" },
-  document: { icon: FileText, key: "room.type.document", label: "Document" },
-  url: { icon: Link2, key: "room.type.url", label: "Resource" },
-  quiz: { icon: ListChecks, key: "room.type.quiz", label: "Quiz" },
-  assignment: { icon: ClipboardList, key: "room.type.assignment", label: "Assignment" },
-};
 
 type FlatLesson = ReturnType<typeof flattenLessons>[number];
 
@@ -116,7 +103,7 @@ function Curriculum({ outline, currentLessonId, capstoneActive, onNavigate }: {
               {isOpen && (
                 <ol className="pb-2">
                   {chapter.lessons.map((lesson) => {
-                    const meta = typeMeta[lesson.type] || typeMeta.document;
+                    const meta = lessonTypes[lesson.type] || lessonTypes.document;
                     const current = lesson.id === currentLessonId && !capstoneActive;
                     return (
                       <li key={lesson.id}>
@@ -288,100 +275,6 @@ function HelpPanel({ outline, lesson, fileUrl, canAsk }: {
 }
 
 /* ----------------------------------------------------------------------- */
-/* Lesson body                                                             */
-/* ----------------------------------------------------------------------- */
-
-function LessonBody({ lesson, fileUrl, fileLoading, preview, onQuizPassed, onPosition }: {
-  lesson: FlatLesson; fileUrl: string | null; fileLoading: boolean; preview: boolean;
-  onQuizPassed: () => void; onPosition: (seconds: number) => void;
-}) {
-  const { t } = useTranslation();
-  const locale = useDateLocale();
-  const [readerFailed, setReaderFailed] = useState(false);
-  useEffect(() => setReaderFailed(false), [lesson.id]);
-
-  const docUrl = fileUrl || (lesson.type !== "video" ? lesson.contentUrl : null);
-  const looksLikePdf = Boolean(docUrl) && (lesson.type === "pdf" || /\.pdf(\?|$)/i.test(docUrl || ""));
-
-  if (lesson.type === "quiz") {
-    return <QuizPanel lessonId={lesson.id} preview={preview} onPassed={onQuizPassed} />;
-  }
-
-  return (
-    <div className="space-y-6">
-      {lesson.type === "video" && lesson.contentUrl && (
-        <VideoLesson url={lesson.contentUrl} title={lesson.title} startAt={lesson.lastPosition} onPosition={preview ? undefined : onPosition} />
-      )}
-
-      {lesson.type === "assignment" && (
-        <div className="surface flex flex-wrap items-center gap-4 p-5">
-          <ClipboardList className="h-6 w-6 shrink-0 text-primary" />
-          <div className="min-w-0 flex-1">
-            <p className="text-card-title">{t("room.assignment.title", "Submit your work")}</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {lesson.dueDate
-                ? t("room.assignment.due", "Due {{date}}", { date: format(new Date(lesson.dueDate), "EEEE d MMMM, HH:mm", { locale }) })
-                : t("room.assignment.noDue", "Upload your file or share a link when you are ready.")}
-            </p>
-          </div>
-          {!preview && (
-            <Button asChild><Link to="/student/assignments">{t("room.assignment.cta", "Go to submission")}<ArrowRight /></Link></Button>
-          )}
-        </div>
-      )}
-
-      {lesson.description && (
-        <div className="max-w-[68ch]">
-          <h2 className="text-section-title">{t("room.about", "About this lesson")}</h2>
-          <p className="mt-2 whitespace-pre-line text-[0.9375rem] leading-7 text-foreground/85">{lesson.description}</p>
-        </div>
-      )}
-
-      {lesson.type === "url" && lesson.contentUrl && (
-        <div className="surface flex flex-wrap items-center gap-4 p-5">
-          <Link2 className="h-6 w-6 shrink-0 text-primary" />
-          <div className="min-w-0 flex-1">
-            <p className="text-card-title">{t("room.url.title", "External resource")}</p>
-            <p className="mt-0.5 truncate text-sm text-muted-foreground">{lesson.contentUrl}</p>
-          </div>
-          <Button asChild variant="outline">
-            <a href={lesson.contentUrl} target="_blank" rel="noreferrer">{t("room.url.open", "Open in a new tab")}<ExternalLink /></a>
-          </Button>
-        </div>
-      )}
-
-      {lesson.type !== "url" && (fileLoading ? (
-        <SkeletonBlock className="h-[50vh]" />
-      ) : docUrl ? (
-        looksLikePdf && !readerFailed ? (
-          <section aria-label={t("room.reading", "Reading material")}>
-            {lesson.type === "video" && <h2 className="mb-3 text-section-title">{t("room.attached", "Lesson notes")}</h2>}
-            <PdfReader src={docUrl} title={lesson.title} onError={() => setReaderFailed(true)} />
-          </section>
-        ) : lesson.type !== "video" || fileUrl ? (
-          <div className="surface flex flex-wrap items-center gap-4 p-5">
-            <FileText className="h-6 w-6 shrink-0 text-primary" />
-            <div className="min-w-0 flex-1">
-              <p className="text-card-title">{t("room.file.title", "Lesson document")}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {t("room.file.body", "This file type opens outside the reader.")}
-              </p>
-            </div>
-            <Button asChild variant="outline">
-              <a href={docUrl} target="_blank" rel="noreferrer"><Download />{t("reader.open", "Open document")}</a>
-            </Button>
-          </div>
-        ) : null
-      ) : lesson.type !== "video" && lesson.type !== "assignment" ? (
-        <p className="surface px-5 py-8 text-center text-sm text-muted-foreground">
-          {t("room.noContent", "The content for this lesson has not been added yet.")}
-        </p>
-      ) : null)}
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------------------- */
 /* Page                                                                    */
 /* ----------------------------------------------------------------------- */
 
@@ -506,7 +399,7 @@ export default function LearningRoom() {
   }
 
   const backTo = isStudent ? "/student/my-courses" : `/course/${outline.course.id}`;
-  const meta = lesson ? typeMeta[lesson.type] || typeMeta.document : null;
+  const meta = lesson ? lessonTypes[lesson.type] || lessonTypes.document : null;
   const allDone = lessons.length > 0 && completedCount === lessons.length;
   const curriculum = (
     <Curriculum outline={outline} currentLessonId={lesson?.id || null} capstoneActive={capstoneActive} onNavigate={() => setMobileCurriculum(false)} />

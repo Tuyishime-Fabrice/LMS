@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Timer } from "lucide-react";
 import { formatCountdown } from "@/lib/earlyBirdPricing";
+import { cn } from "@/lib/utils";
 
 interface EarlyBirdCountdownProps {
   endsAt: string;
@@ -19,13 +20,12 @@ export function EarlyBirdCountdown({ endsAt, seatsLeft, className }: EarlyBirdCo
   }, [endsAt]);
 
   return (
-    <div className={className}>
-      <Badge className="bg-warning hover:bg-warning-ink text-white mb-2">
-        Early bird · ends in {formatCountdown(remaining)}
-      </Badge>
-      {seatsLeft != null && seatsLeft <= 20 && (
-        <p className="text-xs text-warning-ink">{seatsLeft} early-bird seats left</p>
-      )}
+    <div className={cn("flex items-start gap-2.5 rounded-lg bg-leaf px-3.5 py-3 text-sm leading-5 text-forest", className)}>
+      <Timer className="mt-px h-[1.125rem] w-[1.125rem] shrink-0" aria-hidden />
+      <p>
+        <span className="tabular font-semibold">Early bird ends in {formatCountdown(remaining)}</span>
+        {seatsLeft != null && seatsLeft <= 20 && <span className="block text-slate-green">{seatsLeft} seats left at this price</span>}
+      </p>
     </div>
   );
 }

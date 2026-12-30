@@ -161,7 +161,7 @@ const SignUp = () => {
         <legend className="mb-2 text-sm font-semibold text-forest">{t("signUp.iAmA", "I am joining as a")}</legend>
         <div className="grid grid-cols-2 gap-3">
           {roles.map((role) => (
-            <label key={role.value} className="flex cursor-pointer flex-col rounded-lg border border-input bg-card px-4 py-3.5 transition-colors hover:border-eucalyptus has-[:checked]:border-forest has-[:checked]:bg-leaf/60 has-[:checked]:shadow-[inset_0_0_0_1px_hsl(var(--forest))] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-forest/15">
+            <label key={role.value} className="choice flex-col !gap-0">
               <input type="radio" name="role" className="sr-only" checked={selectedRole === role.value} onChange={() => setSelectedRole(role.value)} />
               <role.icon className="mb-2.5 h-5 w-5 text-eucalyptus" aria-hidden />
               <span className="text-sm font-semibold text-forest">{t(`signUp.${role.value}`)}</span>
