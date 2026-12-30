@@ -20,7 +20,7 @@ export type ChatMessage = { id: string; sender_id: string; message_text: string;
 /** Two panes: people on the left, one conversation on the right. Phones show one at a time. */
 export function ChatLayout({ list, thread, threadOpen }: { list: ReactNode; thread: ReactNode; threadOpen: boolean }) {
   return (
-    <div className="grid min-h-0 flex-1 bg-card md:grid-cols-[20rem_minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
+    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] bg-card md:grid-cols-[20rem_minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
       <aside className={cn("min-h-0 flex-col border-r bg-background md:flex", threadOpen ? "hidden" : "flex")}>{list}</aside>
       <section className={cn("min-h-0 min-w-0 flex-col md:flex", threadOpen ? "flex" : "hidden")}>{thread}</section>
     </div>

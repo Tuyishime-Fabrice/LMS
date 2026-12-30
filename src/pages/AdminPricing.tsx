@@ -173,7 +173,7 @@ export default function AdminPricing() {
                                 <TableRow>
                                     <TableCell>
                                         <p className="font-medium text-forest">Standard</p>
-                                        <p className="text-meta">Everyone without a tier price below</p>
+                                        <p className="text-meta max-sm:hidden">Everyone without a tier price below</p>
                                     </TableCell>
                                     <TableCell className="tabular text-right font-semibold text-forest">{formatPrice(selectedCourse.price, selectedCourse.currency)}</TableCell>
                                     <TableCell className="text-right text-muted-foreground">–</TableCell>

@@ -70,117 +70,123 @@ async function imageDataUrl(path: string): Promise<{ data: string; width: number
   }
 }
 
-const FOREST: [number, number, number] = [15, 42, 29];
-const GREEN: [number, number, number] = [0, 109, 44];
-const MUTED: [number, number, number] = [94, 107, 99];
+/** Loads a font file as the base64 text jsPDF expects. */
+async function fontData(path: string): Promise<string | null> {
+  try {
+    const response = await fetch(path);
+    if (!response.ok) return null;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    let binary = "";
+    for (let start = 0; start < bytes.length; start += 0x8000) binary += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+    return btoa(binary);
+  } catch {
+    return null;
+  }
+}
+
+type Colour = [number, number, number];
+const FOREST: Colour = [18, 61, 53];
+const IVORY: Colour = [245, 244, 236];
+const MIST: Colour = [201, 211, 203];
+const MUTED: Colour = [87, 101, 95];
+const SAGE: Colour = [185, 216, 200];
+
+export const ISSUER = "DATA+ Academy";
 
 /**
- * Draws the certificate as a vector A4 landscape PDF and saves it.
+ * Draws the certificate as a vector A4 landscape PDF and saves it. The layout
+ * matches CertificatePreview: the award on ivory, the proof on a forest panel.
  * The PDF and QR libraries are downloaded only when a learner asks for the file.
  */
 export async function downloadCertificatePdf(certificate: Certificate, language: string) {
-  const [{ jsPDF }, QRCode] = await Promise.all([import("jspdf"), import("qrcode")]);
+  const [{ jsPDF }, QRCode, regular, semibold, logo, mark] = await Promise.all([
+    import("jspdf"),
+    import("qrcode"),
+    fontData("/fonts/Onest-Regular.ttf"),
+    fontData("/fonts/Onest-SemiBold.ttf"),
+    imageDataUrl("/images/brand/logo.png"),
+    imageDataUrl("/images/brand/mark-on-forest.png"),
+  ]);
   const fr = language.startsWith("fr");
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
   const W = 297;
   const H = 210;
+  const LEFT = 24;
+  const PANEL = 213;
+  const PANEL_LEFT = PANEL + 14;
+  const TEXT_WIDTH = PANEL - LEFT - 18;
 
-  doc.setFillColor(252, 252, 249);
+  const branded = Boolean(regular && semibold);
+  if (regular && semibold) {
+    doc.addFileToVFS("Onest-Regular.ttf", regular);
+    doc.addFont("Onest-Regular.ttf", "Onest", "normal");
+    doc.addFileToVFS("Onest-SemiBold.ttf", semibold);
+    doc.addFont("Onest-SemiBold.ttf", "Onest", "bold");
+  }
+  const type = (weight: "normal" | "bold", size: number, colour: Colour) => {
+    doc.setFont(branded ? "Onest" : "helvetica", weight);
+    doc.setFontSize(size);
+    doc.setTextColor(...colour);
+  };
+
+  doc.setFillColor(...IVORY);
   doc.rect(0, 0, W, H, "F");
-  doc.setDrawColor(...FOREST);
-  doc.setLineWidth(1.4);
-  doc.rect(9, 9, W - 18, H - 18);
-  doc.setDrawColor(...GREEN);
-  doc.setLineWidth(0.35);
-  doc.rect(12.5, 12.5, W - 25, H - 25);
-
-  const logo = await imageDataUrl("/images/dataplus-logo.png");
+  doc.setFillColor(...FOREST);
+  doc.rect(PANEL, 0, W - PANEL, H, "F");
+  if (mark) {
+    const height = 106;
+    doc.addImage(mark.data, "PNG", PANEL_LEFT, 22, (mark.width / mark.height) * height, height, undefined, "FAST");
+  }
   if (logo) {
-    const height = 26;
-    const width = (logo.width / logo.height) * height;
-    doc.addImage(logo.data, "PNG", (W - width) / 2, 21, width, height);
+    const height = 13;
+    doc.addImage(logo.data, "PNG", LEFT, 22, (logo.width / logo.height) * height, height, undefined, "FAST");
   }
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11);
-  doc.setTextColor(...MUTED);
-  doc.text("DataPlus Academy", W / 2, 54, { align: "center" });
+  type("bold", 17, FOREST);
+  doc.text(fr ? "Certificat de réussite" : "Certificate of completion", LEFT, 66);
+  type("normal", 11.5, MUTED);
+  doc.text(fr ? "Ce certificat est décerné à" : "This certificate is awarded to", LEFT, 75);
 
-  doc.setFont("times", "bold");
-  doc.setFontSize(31);
-  doc.setTextColor(...FOREST);
-  doc.text(fr ? "Certificat de réussite" : "Certificate of Completion", W / 2, 70, { align: "center" });
+  let nameSize = 40;
+  type("bold", nameSize, FOREST);
+  while (doc.getTextWidth(certificate.holderName) > TEXT_WIDTH && nameSize > 20) { nameSize -= 1; doc.setFontSize(nameSize); }
+  doc.text(certificate.holderName, LEFT, 97);
 
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(12);
-  doc.setTextColor(...MUTED);
-  doc.text(fr ? "Ce certificat est décerné à" : "This certificate is awarded to", W / 2, 84, { align: "center" });
+  type("normal", 11.5, MUTED);
+  doc.text(fr ? "pour avoir terminé avec succès le programme" : "for successfully completing the programme", LEFT, 114);
+  type("bold", 20, FOREST);
+  const titleLines = (doc.splitTextToSize(certificate.courseTitle, TEXT_WIDTH) as string[]).slice(0, 2);
+  doc.text(titleLines, LEFT, 125, { lineHeightFactor: 1.25 });
 
-  doc.setFont("times", "bolditalic");
-  doc.setTextColor(...GREEN);
-  let nameSize = 36;
-  doc.setFontSize(nameSize);
-  while (doc.getTextWidth(certificate.holderName) > W - 80 && nameSize > 20) { nameSize -= 2; doc.setFontSize(nameSize); }
-  doc.text(certificate.holderName, W / 2, 101, { align: "center" });
-  const nameWidth = Math.min(W - 80, Math.max(90, doc.getTextWidth(certificate.holderName) + 16));
-  doc.setDrawColor(...GREEN);
+  const dateText = new Intl.DateTimeFormat(fr ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(certificate.issuedAt));
+  doc.setDrawColor(...MIST);
   doc.setLineWidth(0.3);
-  doc.line((W - nameWidth) / 2, 105.5, (W + nameWidth) / 2, 105.5);
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(12);
-  doc.setTextColor(...MUTED);
-  doc.text(fr ? "pour avoir terminé avec succès le programme" : "for successfully completing the programme", W / 2, 116, { align: "center" });
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(19);
-  doc.setTextColor(...FOREST);
-  const titleLines = doc.splitTextToSize(certificate.courseTitle, W - 90).slice(0, 2) as string[];
-  doc.text(titleLines, W / 2, 128, { align: "center" });
-
-  const issued = new Date(certificate.issuedAt);
-  const dateText = new Intl.DateTimeFormat(fr ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric" }).format(issued);
-
-  const baseY = 172;
-  doc.setDrawColor(...MUTED);
-  doc.setLineWidth(0.25);
-  doc.line(32, baseY, 92, baseY);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(...FOREST);
-  doc.text(dateText, 62, baseY - 3, { align: "center" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...MUTED);
-  doc.text(fr ? "Date de délivrance" : "Date of issue", 62, baseY + 5, { align: "center" });
-
-  doc.line(118, baseY, 178, baseY);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(...FOREST);
-  doc.text("DataPlus Academy", 148, baseY - 3, { align: "center" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...MUTED);
-  doc.text(fr ? "Autorité de délivrance" : "Issuing authority", 148, baseY + 5, { align: "center" });
+  doc.line(LEFT, 170, PANEL - 18, 170);
+  const facts: [string, string][] = [
+    [fr ? "Date de délivrance" : "Date of issue", dateText],
+    [fr ? "Autorité de délivrance" : "Issuing authority", ISSUER],
+    ...(certificate.number ? [[fr ? "Certificat n°" : "Certificate no.", certificate.number] as [string, string]] : []),
+  ];
+  facts.forEach(([label, value], index) => {
+    const x = LEFT + index * 60;
+    type("normal", 9, MUTED);
+    doc.text(label, x, 179);
+    type("bold", 11, FOREST);
+    doc.text(value, x, 186);
+  });
 
   if (certificate.code) {
     const url = verificationUrl(certificate.code);
-    const qr = await QRCode.toDataURL(url, { margin: 0, width: 360, color: { dark: "#0F2A1D", light: "#FCFCF9" } });
-    doc.addImage(qr, "PNG", 232, 148, 30, 30);
-    doc.setFontSize(8);
-    doc.setTextColor(...MUTED);
-    doc.text(fr ? "Scannez pour vérifier" : "Scan to verify", 247, 183, { align: "center" });
-    doc.setFontSize(8.5);
-    doc.text(`${fr ? "Vérification" : "Verify at"}: ${url.replace(/^https?:\/\//, "")}`, W / 2, 191, { align: "center" });
-  }
-  if (certificate.number) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(...FOREST);
-    doc.text(`${fr ? "Certificat n°" : "Certificate no."} ${certificate.number}`, 32, 191);
+    const qr = await QRCode.toDataURL(url, { margin: 0, width: 480, color: { dark: "#123D35", light: "#FFFFFF" } });
+    doc.setFillColor(255, 255, 255);
+    doc.roundedRect(PANEL_LEFT, 138, 34, 34, 1.6, 1.6, "F");
+    doc.addImage(qr, "PNG", PANEL_LEFT + 2.5, 140.5, 29, 29, undefined, "FAST");
+    type("bold", 10, [255, 255, 255]);
+    doc.text(fr ? "Scannez pour vérifier" : "Scan to verify", PANEL_LEFT, 179);
+    type("normal", 7.5, SAGE);
+    doc.text(doc.splitTextToSize(url.replace(/^https?:\/\//, ""), W - PANEL_LEFT - 12) as string[], PANEL_LEFT, 184.5, { lineHeightFactor: 1.35 });
   }
 
   const safe = certificate.courseTitle.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").slice(0, 60);
-  doc.save(`DataPlus-Certificate-${safe || "course"}.pdf`);
+  doc.save(`DATA-Plus-Certificate-${safe || "course"}.pdf`);
 }

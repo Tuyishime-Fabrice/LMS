@@ -30,11 +30,11 @@ function EventChip({ event, conflicted, onOpen, compact }: {
       onClick={(e) => { e.stopPropagation(); onOpen(event); }}
       className={cn(
         "flex w-full items-center gap-1.5 truncate rounded-md border-l-[3px] px-1.5 py-1 text-left text-xs leading-4 transition-[filter] hover:brightness-95",
-        meta.className, event.cancelled && "opacity-55 line-through", conflicted && "ring-1 ring-destructive",
+        event.cancelled ? "border-l-muted-foreground/50 bg-muted text-muted-foreground line-through" : meta.className, conflicted && "ring-1 ring-destructive",
       )}
     >
       {!event.allDay && !compact && <span className="tabular shrink-0 font-semibold">{format(event.start, "HH:mm", { locale })}</span>}
-      <span className="truncate font-medium text-forest">{event.title}</span>
+      <span className={cn("truncate font-medium", event.cancelled ? "text-muted-foreground" : "text-forest")}>{event.title}</span>
     </button>
   );
 }
@@ -57,7 +57,7 @@ function EventDetails({ event, conflicted, onClose }: { event: CalendarEvent | n
           </div>
           <DialogTitle className="text-left font-display text-xl text-forest">{event.title}</DialogTitle>
           <DialogDescription className="text-left">
-            {event.courseTitle || t("calendar2.noCourse", "DataPlus Academy")}
+            {event.courseTitle || t("calendar2.noCourse", "DATA+ Academy")}
           </DialogDescription>
         </DialogHeader>
 
@@ -251,7 +251,7 @@ function WeekGrid({ days, events, conflicts, onOpen }: {
                       }}
                       className={cn(
                         "absolute overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-left text-xs leading-4 transition-[filter] hover:brightness-95",
-                        meta.className, event.cancelled && "opacity-55 line-through", conflicts.has(event.id) && "ring-1 ring-destructive",
+                        event.cancelled ? "border-l-muted-foreground/50 bg-muted text-muted-foreground line-through" : meta.className, conflicts.has(event.id) && "ring-1 ring-destructive",
                       )}
                     >
                       <span className="block truncate font-semibold text-forest">{event.title}</span>
@@ -385,23 +385,26 @@ export function CalendarView({ role, toolbarExtra }: { role: AppRole; toolbarExt
                 return (
                   <div
                     key={day.toISOString()}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedDay(day)}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedDay(day); } }}
-                    aria-label={`${format(day, "EEEE d MMMM", { locale })}, ${items.length}`}
                     className={cn(
-                      "min-h-[4.25rem] cursor-pointer border-b border-r p-1.5 text-left transition-colors hover:bg-muted/40 md:min-h-[7.25rem]",
+                      "relative min-h-[4.25rem] border-b border-r p-1.5 text-left transition-colors hover:bg-muted/40 md:min-h-[7.25rem]",
                       index % 7 === 6 && "border-r-0",
                       !isSameMonth(day, anchor) && "bg-muted/30 text-muted-foreground",
                       selected && "bg-leaf/50",
                     )}
                   >
+                    {/* The whole cell opens the day; events sit above it as their own buttons. */}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDay(day)}
+                      aria-pressed={Boolean(selected)}
+                      aria-label={`${format(day, "EEEE d MMMM", { locale })}, ${t("calendar2.eventCount", "{{count}} events", { count: items.length })}`}
+                      className="absolute inset-0 focus-visible:-outline-offset-2"
+                    />
                     <span className={cn("tabular flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold",
                       isToday(day) ? "bg-primary text-primary-foreground" : isSameMonth(day, anchor) ? "text-forest" : "")}>
                       {format(day, "d")}
                     </span>
-                    <div className="mt-1 hidden space-y-1 md:block">
+                    <div className="relative mt-1 hidden space-y-1 md:block">
                       {items.slice(0, 3).map((event) => (
                         <EventChip key={event.id} event={event} conflicted={conflicts.has(event.id)} onOpen={setActive} />
                       ))}

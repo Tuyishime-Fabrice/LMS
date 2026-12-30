@@ -25,7 +25,7 @@ function ContinueLearning({ course }: { course: EnrolledCourse }) {
   const started = course.completedLessons > 0 || Boolean(course.lastActivityAt);
   return (
     <section aria-labelledby="continue-heading" className="on-forest overflow-hidden rounded-xl bg-forest text-forest-foreground">
-      <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="min-w-0 p-6 sm:p-8 lg:p-10">
           <p id="continue-heading" className="text-sm font-medium text-sage">
             {started ? t("home.continue.label", "Continue learning") : t("home.continue.startLabel", "Start learning")}
@@ -57,7 +57,7 @@ function ContinueLearning({ course }: { course: EnrolledCourse }) {
             </Link>
           </Button>
         </div>
-        <div className="relative hidden min-h-[17rem] md:block">
+        <div className="relative hidden min-h-[17rem] lg:block">
           <CourseThumb src={course.thumbnailUrl} title={course.title} eager className="absolute inset-0 rounded-none" />
         </div>
       </div>

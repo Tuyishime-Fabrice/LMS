@@ -537,7 +537,7 @@ export default function LearningRoom() {
         <aside
           className={cn(
             "hidden shrink-0 overflow-y-auto border-l bg-card transition-[width] duration-200 ease-out xl:block",
-            helpOpen ? "w-80" : "w-0 border-l-0",
+            helpOpen ? "w-80" : "invisible w-0 border-l-0",
           )}
           aria-hidden={!helpOpen}
         >

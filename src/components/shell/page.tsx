@@ -74,24 +74,25 @@ export type Stat = {
 export function StatStrip({ stats, className, loading = false }: { stats: Stat[]; className?: string; loading?: boolean }) {
   const columns = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" }[stats.length] || "lg:grid-cols-4";
   return (
-    <dl className={cn("surface mb-7 grid grid-cols-2 overflow-hidden bg-border [gap:1px]", stats.length === 3 && "grid-cols-3", columns, className)}>
+    <div className={cn("surface mb-7 grid grid-cols-2 overflow-hidden bg-border [gap:1px]", stats.length === 3 && "grid-cols-3", columns, className)}>
       {stats.map((stat, index) => {
         const body = (
           <>
-            <dt className="text-[0.8125rem] leading-5 text-muted-foreground">{stat.label}</dt>
-            <dd className={cn(
-              "tabular mt-1.5 font-display text-[1.625rem] font-semibold leading-8 tracking-[-0.025em] text-forest sm:text-[1.875rem] sm:leading-9",
+            <span className="block text-[0.8125rem] leading-5 text-muted-foreground">{stat.label}</span>
+            <span className={cn(
+              "block tabular mt-1.5 font-display text-[1.625rem] font-semibold leading-8 tracking-[-0.025em] text-forest sm:text-[1.875rem] sm:leading-9",
+              typeof stat.value === "string" && stat.value.length > 9 && "max-sm:text-xl max-sm:leading-8 lg:text-2xl lg:leading-9 xl:text-[1.875rem]",
               stat.tone === "negative" && "text-destructive-ink",
               stat.tone === "positive" && "text-success",
             )}>
-              {loading ? <SkeletonBlock className="mt-1 h-7 w-16" /> : (
+              {loading ? <span className="mt-1 block h-7 w-16 animate-pulse rounded-lg bg-forest/[0.07]" /> : (
                 <span className="inline-flex items-center gap-2">
                   {stat.value}
                   {stat.tone === "attention" && <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-lime ring-1 ring-forest/15" />}
                 </span>
               )}
-            </dd>
-            {stat.hint && !loading && <dd className="mt-1 truncate text-[0.8125rem] leading-5 text-muted-foreground">{stat.hint}</dd>}
+            </span>
+            {stat.hint && !loading && <span className="mt-1 block truncate text-[0.8125rem] leading-5 text-muted-foreground">{stat.hint}</span>}
           </>
         );
         const cell = cn("min-w-0 bg-card px-4 py-4 text-left sm:px-5 sm:py-5", stats.length % 2 === 1 && stats.length > 3 && index === stats.length - 1 && "max-lg:col-span-2");
@@ -99,7 +100,7 @@ export function StatStrip({ stats, className, loading = false }: { stats: Stat[]
           ? <button key={index} type="button" onClick={stat.onClick} className={cn(cell, "transition-colors hover:bg-leaf/50 focus-visible:-outline-offset-2")}>{body}</button>
           : <div key={index} className={cell}>{body}</div>;
       })}
-    </dl>
+    </div>
   );
 }
 

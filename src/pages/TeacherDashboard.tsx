@@ -162,7 +162,7 @@ const TeacherDashboard = () => {
           )}
         </section>
 
-        <div className="grid content-start gap-8 sm:grid-cols-2 xl:grid-cols-1">
+        <div className="grid content-start gap-8 lg:grid-cols-2 xl:grid-cols-1">
           <section aria-labelledby="upcoming-classes">
             <SectionHeader
               id="upcoming-classes"

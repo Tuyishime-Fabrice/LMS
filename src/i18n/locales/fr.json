@@ -77,7 +77,11 @@
     "invalidEmail": "Adresse email invalide",
     "passwordTooShort": "Le mot de passe doit contenir au moins 6 caractères",
     "passwordsDontMatch": "Les mots de passe ne correspondent pas",
-    "usedLast": "Utilisé en dernier"
+    "usedLast": "Utilisé en dernier",
+    "aside": "Des compétences pratiques en données et en IA, avec un projet final à montrer.",
+    "asideImage": "Un étudiant lit un livre sur Python dans une bibliothèque",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
   },
   "dashboard": {
     "welcome": "Bienvenue",
@@ -245,7 +249,10 @@
     "message": "Message",
     "yesterday": "Hier",
     "noMessagesYet": "Aucun message pour le moment",
-    "startTheConversation": "Commencez la conversation !"
+    "startTheConversation": "Commencez la conversation !",
+    "teacher": "Enseignant",
+    "new": "Nouveau message",
+    "open": "Discussion ouverte"
   },
   "schedule": {
     "schedule": "Emploi du temps",
@@ -341,7 +348,9 @@
     "signOut": "Se déconnecter",
     "signOutConfirm": "Êtes-vous sûr de vouloir vous déconnecter ?",
     "signOutSuccess": "Déconnexion réussie",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "nameHint": "Modifiez votre nom depuis le menu de votre photo, en haut à droite.",
+    "signOutHint": "Il vous faudra votre e-mail et votre mot de passe pour revenir."
   },
   "courseCard": {
     "enrolled": "Inscrit",
@@ -356,7 +365,10 @@
     "allLevels": "Tous niveaux",
     "by": "Par",
     "viewCourseDetails": "Voir les détails du cours",
-    "exploreDescription": "Explorez ce cours pour acquérir de nouvelles compétences et approfondir vos connaissances."
+    "exploreDescription": "Explorez ce cours pour acquérir de nouvelles compétences et approfondir vos connaissances.",
+    "free": "Gratuit",
+    "enrol": "S'inscrire",
+    "enrolling": "Inscription..."
   },
   "gradesTable": {
     "loadingGrades": "Chargement des notes...",
@@ -415,7 +427,17 @@
     "reject": "Refuser",
     "requestApproved": "Demande approuvée",
     "requestRejected": "Demande refusée",
-    "studentMessage": "Message de l'étudiant"
+    "studentMessage": "Message de l'étudiant",
+    "howToPay": "Comment souhaitez-vous payer {{price}} ?",
+    "requested": "Demande envoyée",
+    "track": {
+      "full": "Payer en une fois",
+      "fullDetail": "Vous payez sur la page du cours pendant l'examen de votre demande",
+      "instalment": "Paiement échelonné",
+      "instalmentDetail": "Un acompte, puis des paiements mensuels",
+      "scholarship": "Bourse",
+      "scholarshipDetail": "Demande séparée sur la page du cours"
+    }
   },
   "studentAssignments": {
     "uploadAssignment": "Télécharger un devoir",
@@ -470,7 +492,13 @@
     "goToMyCourses": "Aller à Mes cours",
     "enrolledSuccess": "Inscription réussie ! Redirection vers le cours...",
     "failedToEnroll": "Échec de l'inscription au cours",
-    "failedToLoad": "Échec du chargement des cours"
+    "failedToLoad": "Échec du chargement des cours",
+    "allTracks": "Tous",
+    "search": "Rechercher par titre ou par sujet",
+    "track": "Parcours",
+    "noMatch": "Aucun cours ne correspond",
+    "noMatchBody": "Essayez un autre mot ou parcourez tous les parcours.",
+    "clear": "Effacer la recherche et les filtres"
   },
   "studentSettings": {
     "privacyLegal": "Confidentialité et légal",
@@ -506,7 +534,12 @@
     "accountCreated": "Compte créé ! Veuillez vérifier votre email pour confirmer votre compte.",
     "accountCreatedSuccess": "Compte créé avec succès !",
     "joinCommunity": "Rejoignez notre communauté d'apprentissage",
-    "connectWorldwide": "Connectez-vous avec des étudiants et enseignants du monde entier"
+    "connectWorldwide": "Connectez-vous avec des étudiants et enseignants du monde entier",
+    "createYourAccount": "Créez votre compte",
+    "lead": "Un seul compte pour vos cours, vos classes et vos certificats.",
+    "iAmA": "Je m'inscris en tant que",
+    "studentDetail": "Suivre des cours et obtenir des certificats",
+    "teacherDetail": "Créer des cours et animer des cohortes"
   },
   "certificates": {
     "certificates": "Certificats",
@@ -557,10 +590,11 @@
     "welcomeAdmin": "Bienvenue Admin !",
     "signedInSuccess": "Connexion réussie !",
     "joinCommunity": "Rejoignez notre communauté d'apprentissage",
-    "connectWorldwide": "Connectez-vous avec des étudiants et enseignants du monde entier"
+    "connectWorldwide": "Connectez-vous avec des étudiants et enseignants du monde entier",
+    "lead": "Retrouvez vos cours et vos classes."
   },
   "onboarding": {
-    "welcome": "Bienvenue sur TutorSpace",
+    "welcome": "Bienvenue sur DATA+ Academy",
     "getStarted": "Commencer",
     "completeProfile": "Complétez votre profil",
     "selectRole": "Sélectionnez votre rôle",
@@ -759,7 +793,11 @@
       "failedToLoad": "Échec du chargement des cours",
       "failedToLoadSubmissions": "Échec du chargement des soumissions",
       "failedToLoadStudents": "Échec du chargement des étudiants inscrits",
-      "enterValidGrade": "Entrez une note valide entre 0 et 100"
+      "enterValidGrade": "Entrez une note valide entre 0 et 100",
+      "feedbackPlaceholder": "Ce qui est réussi, et ce qu'il faut améliorer",
+      "linksAndFiles": "Liens et fichiers",
+      "open": "Ouvrir",
+      "download": "Télécharger"
     },
     "cohort": {
       "joinCohort": "Rejoindre une cohorte",
@@ -903,7 +941,8 @@
       "deleted": "Cohorte supprimée avec succès",
       "failedToDelete": "Échec de la suppression de la cohorte",
       "deleteConfirm": "Êtes-vous sûr de vouloir supprimer cette cohorte ?",
-      "noCourseLinked": "Cette cohorte n'a pas de cours lié. Veuillez lier un cours pour inscrire des étudiants."
+      "noCourseLinked": "Cette cohorte n'a pas de cours lié. Veuillez lier un cours pour inscrire des étudiants.",
+      "cohorts": "Cohortes"
     }
   },
   "calendar2": {
@@ -952,7 +991,9 @@
     "when": "Quand",
     "where": "Où",
     "zone": "Les heures sont affichées dans votre fuseau horaire : {{zone}}",
-    "due": "Échéance"
+    "due": "Échéance",
+    "eventCount_one": "{{count}} événement",
+    "eventCount_other": "{{count}} événements"
   },
   "certificate": {
     "authority": "Autorité de délivrance",
@@ -1231,7 +1272,12 @@
       "unreadLabel": "Notifications, {{count}} non lues"
     },
     "primaryNav": "Navigation principale",
-    "toggleMenu": "Afficher ou masquer le menu"
+    "toggleMenu": "Afficher ou masquer le menu",
+    "account": {
+      "editName": "Modifier le nom",
+      "signOut": "Se déconnecter",
+      "signingOut": "Déconnexion..."
+    }
   },
   "verify": {
     "codeLabel": "Code de vérification",
@@ -1253,5 +1299,54 @@
     "submit": "Vérifier",
     "title": "Vérifier un certificat",
     "valid": "Ce certificat est valide"
+  },
+  "notFound": {
+    "code": "Erreur 404",
+    "title": "Cette page n'existe pas",
+    "body": "Le lien est peut-être ancien, ou l'adresse contient une faute de frappe.",
+    "home": "Aller à l'accueil"
+  },
+  "site": {
+    "skip": "Aller au contenu",
+    "nav": {
+      "label": "Principale",
+      "home": "DATA+ Academy, accueil",
+      "courses": "Cours",
+      "how": "Comment ça marche",
+      "exhibition": "Exposition",
+      "about": "À propos",
+      "contact": "Contact",
+      "dashboard": "Mon espace",
+      "login": "Se connecter",
+      "signup": "Commencer",
+      "menu": "Menu",
+      "openMenu": "Ouvrir le menu"
+    },
+    "footer": {
+      "learn": "Apprendre",
+      "allCourses": "Tous les cours",
+      "bundles": "Packs de cours",
+      "exhibition": "Exposition des projets",
+      "verify": "Vérifier un certificat",
+      "academy": "Académie",
+      "about": "À propos",
+      "contact": "Contact",
+      "login": "Se connecter",
+      "signup": "Créer un compte",
+      "about1": "Des compétences pratiques en données, en IA et en gestion de projet pour les professionnels d'Afrique.",
+      "seal": "Label de confiance DBI Certified EdTech",
+      "connect": "Nous suivre",
+      "privacy": "Politique de confidentialité",
+      "terms": "Conditions d'utilisation",
+      "rights": "Tous droits réservés."
+    }
+  },
+  "instalments": {
+    "title": "Paiements à venir",
+    "toPay": "{{amount}} à payer",
+    "number": "Échéance {{number}}",
+    "overdue": "En retard depuis le {{date}}",
+    "due": "À payer le {{date}}",
+    "pay": "Payer"
   }
 }

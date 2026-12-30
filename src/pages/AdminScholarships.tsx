@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { AppShell } from "@/components/shell/AppShell";
 import { GraduationCap } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState, PageHeader, PageSkeleton, Person, SkeletonBlock, StatusPill } from "@/components/shell/page";
 
 interface Application {
@@ -146,46 +146,47 @@ export default function AdminScholarships() {
         <AppShell role="admin">
             <PageHeader title="Scholarships" description="Read each application and issue a scholarship code." />
 
-            <Tabs value={filter} onValueChange={setFilter} className="mb-6">
-                <TabsList variant="line">
+            <Tabs value={filter} onValueChange={setFilter}>
+                <TabsList variant="line" className="mb-6">
                     <TabsTrigger value="pending">Pending</TabsTrigger>
                     <TabsTrigger value="approved">Approved</TabsTrigger>
                     <TabsTrigger value="redeemed">Redeemed</TabsTrigger>
                     <TabsTrigger value="rejected">Rejected</TabsTrigger>
                     <TabsTrigger value="all">All</TabsTrigger>
                 </TabsList>
+                <TabsContent value={filter}>
+                    {loading && applications.length === 0 ? (
+                        <div className="space-y-3" aria-busy="true"><SkeletonBlock className="h-36" /><SkeletonBlock className="h-36" /></div>
+                    ) : applications.length === 0 ? (
+                        <EmptyState icon={GraduationCap} title="No applications here" description="Students can apply on courses that have scholarships open." />
+                    ) : (
+                        <ul className="surface divide-y" aria-busy={loading}>
+                            {applications.map((app) => (
+                                <li key={app.id} className="grid gap-x-10 gap-y-5 px-5 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+                                    <div className="min-w-0">
+                                        <Person name={app.full_name} detail={[app.email, app.phone].filter(Boolean).join(" · ")} size="md" />
+                                        <p className="mt-4 text-sm font-semibold text-forest">{app.course_title}</p>
+                                        <p className="mt-1 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-slate-green">{app.motivation}</p>
+                                        <p className="mt-2 text-meta">Applied {format(new Date(app.created_at), "d MMMM yyyy")}</p>
+                                    </div>
+                                    {app.status === "pending" ? (
+                                        <div className="flex flex-wrap items-start gap-2">
+                                            <Button size="sm" disabled={processingId === app.id} onClick={() => approve(app, "full")}>Award 100%</Button>
+                                            <Button size="sm" variant="outline" disabled={processingId === app.id} onClick={() => approve(app, "partial")}>Award 50%</Button>
+                                            <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive-surface hover:text-destructive-ink" disabled={processingId === app.id} onClick={() => reject(app)}>Reject</Button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-start gap-3 lg:flex-col lg:items-end">
+                                            <StatusPill tone={app.status === "rejected" ? "red" : app.status === "redeemed" ? "blue" : "green"} className="capitalize">{app.status}</StatusPill>
+                                            {app.generated_code && <p className="text-sm font-semibold tracking-wide text-forest">{app.generated_code}</p>}
+                                        </div>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </TabsContent>
             </Tabs>
-
-            {loading && applications.length === 0 ? (
-                <div className="space-y-3" aria-busy="true"><SkeletonBlock className="h-36" /><SkeletonBlock className="h-36" /></div>
-            ) : applications.length === 0 ? (
-                <EmptyState icon={GraduationCap} title="No applications here" description="Students can apply on courses that have scholarships open." />
-            ) : (
-                <ul className="surface divide-y" aria-busy={loading}>
-                    {applications.map((app) => (
-                        <li key={app.id} className="grid gap-x-10 gap-y-5 px-5 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto]">
-                            <div className="min-w-0">
-                                <Person name={app.full_name} detail={[app.email, app.phone].filter(Boolean).join(" · ")} size="md" />
-                                <p className="mt-4 text-sm font-semibold text-forest">{app.course_title}</p>
-                                <p className="mt-1 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-slate-green">{app.motivation}</p>
-                                <p className="mt-2 text-meta">Applied {format(new Date(app.created_at), "d MMMM yyyy")}</p>
-                            </div>
-                            {app.status === "pending" ? (
-                                <div className="flex flex-wrap items-start gap-2">
-                                    <Button size="sm" disabled={processingId === app.id} onClick={() => approve(app, "full")}>Award 100%</Button>
-                                    <Button size="sm" variant="outline" disabled={processingId === app.id} onClick={() => approve(app, "partial")}>Award 50%</Button>
-                                    <Button size="sm" variant="ghost" className="text-destructive hover:bg-destructive-surface hover:text-destructive-ink" disabled={processingId === app.id} onClick={() => reject(app)}>Reject</Button>
-                                </div>
-                            ) : (
-                                <div className="flex items-start gap-3 lg:flex-col lg:items-end">
-                                    <StatusPill tone={app.status === "rejected" ? "red" : app.status === "redeemed" ? "blue" : "green"} className="capitalize">{app.status}</StatusPill>
-                                    {app.generated_code && <p className="text-sm font-semibold tracking-wide text-forest">{app.generated_code}</p>}
-                                </div>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
         </AppShell>
     );
 }

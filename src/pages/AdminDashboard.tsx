@@ -8,7 +8,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import {
   EmptyState, PageHeader, PageSkeleton, Panel, SectionHeader, StatStrip,
 } from "@/components/shell/page";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GrowthChart, type GrowthPoint } from "@/components/admin/GrowthChart";
 import { Link } from "react-router-dom";
 import { Ban, Check, Plus } from "lucide-react";
@@ -296,21 +296,21 @@ const AdminDashboard = () => {
       ]} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <Panel
-          title="User growth"
-          description="Accounts on the platform at the end of each period."
-          action={
-            <Tabs value={timePeriod} onValueChange={(value) => setTimePeriod(value as TimePeriod)}>
+        <Tabs value={timePeriod} onValueChange={(value) => setTimePeriod(value as TimePeriod)} className="min-w-0">
+          <Panel
+            title="User growth"
+            description="Accounts on the platform at the end of each period."
+            action={
               <TabsList className="h-9">
                 <TabsTrigger value="week">Week</TabsTrigger>
                 <TabsTrigger value="month">Month</TabsTrigger>
                 <TabsTrigger value="year">Year</TabsTrigger>
               </TabsList>
-            </Tabs>
-          }
-        >
-          <GrowthChart data={userGrowth} />
-        </Panel>
+            }
+          >
+            <TabsContent value={timePeriod}><GrowthChart data={userGrowth} /></TabsContent>
+          </Panel>
+        </Tabs>
 
         <Panel flush title="Needs attention">
           {attention.length === 0 ? (

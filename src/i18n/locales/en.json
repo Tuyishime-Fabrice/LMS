@@ -77,7 +77,11 @@
     "invalidEmail": "Invalid email address",
     "passwordTooShort": "Password must be at least 6 characters",
     "passwordsDontMatch": "Passwords don't match",
-    "usedLast": "Used last"
+    "usedLast": "Used last",
+    "aside": "Practical data and AI skills, finished with a capstone you can show.",
+    "asideImage": "A student reading a Python book in a library",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "dashboard": {
     "welcome": "Welcome",
@@ -126,7 +130,7 @@
     "category": "Category",
     "enrolled": "Enrolled",
     "enroll": "Enrol",
-    "unenroll": "Unenroll",
+    "unenroll": "Leave course",
     "startDate": "Start date",
     "endDate": "End date",
     "syllabus": "Syllabus",
@@ -245,7 +249,10 @@
     "message": "Message",
     "yesterday": "Yesterday",
     "noMessagesYet": "No messages yet",
-    "startTheConversation": "Start the conversation!"
+    "startTheConversation": "Start the conversation!",
+    "teacher": "Teacher",
+    "new": "New message",
+    "open": "Open chat"
   },
   "schedule": {
     "schedule": "Schedule",
@@ -341,7 +348,9 @@
     "signOut": "Sign out",
     "signOutConfirm": "Are you sure you want to sign out?",
     "signOutSuccess": "Signed out successfully",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "nameHint": "Change your name from the menu on your picture, top right.",
+    "signOutHint": "You will need your email and password to come back."
   },
   "courseCard": {
     "enrolled": "Enrolled",
@@ -356,7 +365,10 @@
     "allLevels": "All levels",
     "by": "By",
     "viewCourseDetails": "View course details",
-    "exploreDescription": "Explore this course to learn new skills and advance your knowledge."
+    "exploreDescription": "Explore this course to learn new skills and advance your knowledge.",
+    "free": "Free",
+    "enrol": "Enrol",
+    "enrolling": "Enrolling..."
   },
   "gradesTable": {
     "loadingGrades": "Loading grades...",
@@ -415,7 +427,17 @@
     "reject": "Reject",
     "requestApproved": "Request approved",
     "requestRejected": "Request rejected",
-    "studentMessage": "Student message"
+    "studentMessage": "Student message",
+    "howToPay": "How do you want to pay {{price}}?",
+    "requested": "Request sent",
+    "track": {
+      "full": "Pay in full",
+      "fullDetail": "You pay on the course page while your request is reviewed",
+      "instalment": "Instalments",
+      "instalmentDetail": "A deposit first, then monthly payments",
+      "scholarship": "Scholarship",
+      "scholarshipDetail": "Apply separately on the course page"
+    }
   },
   "studentAssignments": {
     "uploadAssignment": "Upload assignment",
@@ -470,7 +492,13 @@
     "goToMyCourses": "Go to my courses",
     "enrolledSuccess": "Enrolled successfully! Redirecting to course...",
     "failedToEnroll": "Failed to enrol in course",
-    "failedToLoad": "Failed to load courses"
+    "failedToLoad": "Failed to load courses",
+    "allTracks": "All",
+    "search": "Search by title or topic",
+    "track": "Course track",
+    "noMatch": "No courses match",
+    "noMatchBody": "Try a different word, or look at every track.",
+    "clear": "Clear search and filters"
   },
   "studentSettings": {
     "privacyLegal": "Privacy & legal",
@@ -506,7 +534,12 @@
     "accountCreated": "Account created! Please check your email to verify your account.",
     "accountCreatedSuccess": "Account created successfully!",
     "joinCommunity": "Join our learning community",
-    "connectWorldwide": "Connect with students and teachers worldwide"
+    "connectWorldwide": "Connect with students and teachers worldwide",
+    "createYourAccount": "Create your account",
+    "lead": "One account for your courses, classes and certificates.",
+    "iAmA": "I am joining as a",
+    "studentDetail": "Take courses and earn certificates",
+    "teacherDetail": "Create courses and run cohorts"
   },
   "certificates": {
     "certificates": "Certificates",
@@ -557,7 +590,8 @@
     "welcomeAdmin": "Welcome admin!",
     "signedInSuccess": "Signed in successfully!",
     "joinCommunity": "Join our learning community",
-    "connectWorldwide": "Connect with students and teachers worldwide"
+    "connectWorldwide": "Connect with students and teachers worldwide",
+    "lead": "Go back to your courses and classes."
   },
   "onboarding": {
     "welcome": "Welcome to DATA+ Academy",
@@ -759,7 +793,11 @@
       "failedToLoad": "Failed to load courses",
       "failedToLoadSubmissions": "Failed to load submissions",
       "failedToLoadStudents": "Failed to load enrolled students",
-      "enterValidGrade": "Enter a valid grade 0-100"
+      "enterValidGrade": "Enter a valid grade 0-100",
+      "feedbackPlaceholder": "What worked, and what to improve",
+      "linksAndFiles": "Links and files",
+      "open": "Open",
+      "download": "Download"
     },
     "cohort": {
       "joinCohort": "Join a cohort",
@@ -903,7 +941,8 @@
       "deleted": "Cohort deleted successfully",
       "failedToDelete": "Failed to delete cohort",
       "deleteConfirm": "Are you sure you want to delete this cohort?",
-      "noCourseLinked": "This cohort has no linked course. Please link a course to enrol students."
+      "noCourseLinked": "This cohort has no linked course. Please link a course to enrol students.",
+      "cohorts": "Cohorts"
     }
   },
   "calendar2": {
@@ -952,7 +991,9 @@
     "when": "When",
     "where": "Where",
     "zone": "Times are shown in your time zone: {{zone}}",
-    "due": "Due"
+    "due": "Due",
+    "eventCount_one": "{{count}} event",
+    "eventCount_other": "{{count}} events"
   },
   "certificate": {
     "authority": "Issuing authority",
@@ -1231,7 +1272,12 @@
       "unreadLabel": "Notifications, {{count}} unread"
     },
     "primaryNav": "Primary",
-    "toggleMenu": "Toggle menu"
+    "toggleMenu": "Toggle menu",
+    "account": {
+      "editName": "Edit name",
+      "signOut": "Sign out",
+      "signingOut": "Signing out..."
+    }
   },
   "verify": {
     "codeLabel": "Verification code",
@@ -1253,5 +1299,54 @@
     "submit": "Verify",
     "title": "Verify a certificate",
     "valid": "This certificate is valid"
+  },
+  "notFound": {
+    "code": "Error 404",
+    "title": "This page isn't here",
+    "body": "The link may be old, or the address may have a typing mistake.",
+    "home": "Go to the home page"
+  },
+  "site": {
+    "skip": "Skip to content",
+    "nav": {
+      "label": "Main",
+      "home": "DATA+ Academy, home",
+      "courses": "Courses",
+      "how": "How it works",
+      "exhibition": "Exhibition",
+      "about": "About",
+      "contact": "Contact",
+      "dashboard": "My dashboard",
+      "login": "Log in",
+      "signup": "Get started",
+      "menu": "Menu",
+      "openMenu": "Open menu"
+    },
+    "footer": {
+      "learn": "Learn",
+      "allCourses": "All courses",
+      "bundles": "Course bundles",
+      "exhibition": "Capstone exhibition",
+      "verify": "Verify a certificate",
+      "academy": "Academy",
+      "about": "About",
+      "contact": "Contact",
+      "login": "Log in",
+      "signup": "Create an account",
+      "about1": "Empowering Africa's workforce with practical data, AI and project management skills.",
+      "seal": "DBI Certified EdTech trust seal",
+      "connect": "Connect",
+      "privacy": "Privacy policy",
+      "terms": "Terms of service",
+      "rights": "All rights reserved."
+    }
+  },
+  "instalments": {
+    "title": "Pending instalments",
+    "toPay": "{{amount}} to pay",
+    "number": "Instalment {{number}}",
+    "overdue": "Overdue since {{date}}",
+    "due": "Due {{date}}",
+    "pay": "Pay now"
   }
 }

@@ -40,25 +40,23 @@ function CourseCard({ course }: { course: EnrolledCourse }) {
         <h2 className="text-card-title leading-snug">
           <Link to={href} className="hover:text-primary">{course.title}</Link>
         </h2>
-        <dl className="mt-2 space-y-1 text-meta">
+        {(course.teacherName || course.startsAt || course.endsAt) && <dl className="mt-2 space-y-1 text-meta">
           {course.teacherName && (
             <div className="flex items-center gap-1.5">
-              <UserRound className="h-3.5 w-3.5 shrink-0" />
-              <dt className="sr-only">{t("myCourses.instructor", "Instructor")}</dt>
+              <dt><UserRound className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">{t("myCourses.instructor", "Instructor")}</span></dt>
               <dd className="truncate">{course.teacherName}</dd>
             </div>
           )}
           {(course.startsAt || course.endsAt) && (
             <div className="flex items-center gap-1.5">
-              <CalendarRange className="h-3.5 w-3.5 shrink-0" />
-              <dt className="sr-only">{t("myCourses.schedule", "Schedule")}</dt>
+              <dt><CalendarRange className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">{t("myCourses.schedule", "Schedule")}</span></dt>
               <dd>
                 {course.startsAt ? format(new Date(course.startsAt), "d MMM yyyy", { locale }) : ""}
                 {course.endsAt ? ` – ${format(new Date(course.endsAt), "d MMM yyyy", { locale })}` : ""}
               </dd>
             </div>
           )}
-        </dl>
+        </dl>}
 
         <div className="mt-auto pt-5">
           <div className="mb-1.5 flex items-baseline justify-between text-xs">

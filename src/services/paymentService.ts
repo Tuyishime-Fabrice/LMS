@@ -223,5 +223,6 @@ export function formatPrice(amount: number, currency: string = 'RWF'): string {
         return `$${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
-    return `RWF ${amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+    // The no-break space keeps the currency and the amount on one line.
+    return `RWF\u00a0${amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 }

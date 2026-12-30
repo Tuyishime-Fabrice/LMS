@@ -46,8 +46,8 @@ export function LessonBody({ lesson, fileUrl, fileLoading, preview, onQuizPassed
 
       {lesson.type === "assignment" && (
         <div className="surface flex flex-wrap items-center gap-4 p-5">
-          <ClipboardList className="h-6 w-6 shrink-0 text-primary" />
-          <div className="min-w-0 flex-1">
+          <ClipboardList className="h-6 w-6 shrink-0 text-primary" aria-hidden />
+          <div className="min-w-0 flex-1 max-sm:basis-[70%]">
             <p className="text-card-title">{t("room.assignment.title", "Submit your work")}</p>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {lesson.dueDate
@@ -56,7 +56,7 @@ export function LessonBody({ lesson, fileUrl, fileLoading, preview, onQuizPassed
             </p>
           </div>
           {!preview && (
-            <Button asChild><Link to="/student/assignments">{t("room.assignment.cta", "Go to submission")}<ArrowRight /></Link></Button>
+            <Button asChild className="max-sm:w-full"><Link to="/student/assignments">{t("room.assignment.cta", "Go to submission")}<ArrowRight /></Link></Button>
           )}
         </div>
       )}

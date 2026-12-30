@@ -69,7 +69,7 @@ const Testimony = ({ testimonial: item, large }: { testimonial: Testimonial; lar
             </p>
         )}
         <div className="mt-auto flex items-center gap-3.5 pt-8">
-            <InitialsAvatar name={item.student_name} src={item.student_image_url} className="h-12 w-12 text-sm" />
+            <InitialsAvatar name={item.student_name} src={item.student_image_url} className="h-12 w-12 bg-sage text-sm" />
             <div className="min-w-0">
                 <p className={cn("font-semibold", large ? "text-white" : "text-forest")}>{item.student_name}</p>
                 {(item.profession || item.programs_participated) && (

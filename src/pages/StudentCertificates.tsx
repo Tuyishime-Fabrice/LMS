@@ -145,12 +145,12 @@ const StudentCertificates = () => {
               const grade = status?.submission?.grade ?? null;
               const submitted = Boolean(status?.submission);
               return (
-                <li key={course.courseId} className="flex flex-wrap items-center gap-4 p-4">
+                <li key={course.courseId} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     <Lock className="h-4 w-4" />
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-forest">{course.title}</p>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold leading-6 text-forest">{course.title}</p>
                     <p className="mt-0.5 text-meta">
                       {!status
                         ? t("certificates2.progress.noCapstone", "This course has no capstone yet. Your instructor will tell you how it is certified.")
@@ -162,9 +162,9 @@ const StudentCertificates = () => {
                     </p>
                   </div>
                   {status && grade === null && submitted
-                    ? <StatusPill tone="amber">{t("certificates2.progress.waiting", "Awaiting grade")}</StatusPill>
+                    ? <StatusPill tone="amber" className="justify-self-start max-sm:col-start-2">{t("certificates2.progress.waiting", "Awaiting grade")}</StatusPill>
                     : status && (
-                      <Button asChild variant="outline" size="sm">
+                      <Button asChild variant="outline" size="sm" className="justify-self-start max-sm:col-start-2">
                         <Link to={`/learn/${course.courseId}?capstone=1`}><GraduationCap />{t("room.allDone.cta", "Open capstone")}</Link>
                       </Button>
                     )}
